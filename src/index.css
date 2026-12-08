@@ -1402,3 +1402,186 @@ table img,
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* === Fix Contrast Collisions & Mobile AI Layout (Solid, No Gradients, No Shine) === */
+
+/* 1. Force high-contrast light text on all dark navy cards and headings */
+.section-card h1,
+.section-card h2,
+.section-card h3,
+.section-card h4,
+.section-card .card-title,
+.section-card .section-title,
+.section-card .muted,
+.section-card p,
+.section-card span {
+  color: #F8FAFC;
+}
+
+.section-card .muted {
+  color: rgba(226, 232, 240, 0.78) !important;
+}
+
+/* Qualification & relegation rows: keep solid dark navy so white names stay readable */
+.section-card tbody tr.qual-row,
+.section-card tbody tr.qual-row td,
+.section-card tbody tr.qual-row .sticky-col {
+  background-color: #0D3366 !important;
+  color: #FFFFFF !important;
+}
+
+.section-card tbody tr.rel-row,
+.section-card tbody tr.rel-row td,
+.section-card tbody tr.rel-row .sticky-col {
+  background-color: #3B1228 !important;
+  color: #FFFFFF !important;
+}
+
+.section-card tbody tr td.sticky-col,
+.section-card thead th.sticky-col {
+  background-color: #071B54 !important;
+  color: #FFFFFF !important;
+}
+
+.zone-tag-g {
+  background-color: rgba(34, 197, 94, 0.22) !important;
+  color: #4ADE80 !important;
+  border: 1px solid rgba(74, 222, 128, 0.45) !important;
+}
+
+.zone-tag-r {
+  background-color: rgba(239, 68, 68, 0.22) !important;
+  color: #F87171 !important;
+  border: 1px solid rgba(248, 113, 113, 0.45) !important;
+}
+
+/* 2. AI Assistant Page: solid navy header, clean chat box, crisp bottom bar */
+.ai-page-shell {
+  background-color: #071B54 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 18px !important;
+  padding: 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+.ai-page-top {
+  background-color: #0B2575 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+
+.ai-page-title {
+  color: #FFFFFF !important;
+  font-size: 1.15rem !important;
+  font-weight: 700 !important;
+  margin: 0 !important;
+}
+
+.ai-page-sub {
+  color: rgba(226, 232, 240, 0.85) !important;
+  font-size: 0.82rem !important;
+  margin: 3px 0 0 !important;
+}
+
+.ai-page-shell .link-btn {
+  background-color: #FFE600 !important;
+  color: #061A5C !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 7px 12px !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.ai-page-messages {
+  background-color: #051447 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 14px !important;
+  padding: 12px !important;
+  min-height: 200px !important;
+  max-height: 340px !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.gpt-msg.bot {
+  background-color: #FFFFFF !important;
+  color: #061A5C !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  max-width: 88% !important;
+}
+
+.gpt-msg.user {
+  background-color: #FFE600 !important;
+  color: #061A5C !important;
+  font-weight: 600 !important;
+  max-width: 88% !important;
+}
+
+.gpt-bottom {
+  background-color: #0B2575 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 14px !important;
+  padding: 12px !important;
+  margin-top: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.gpt-chips {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+
+.gpt-chip {
+  background-color: #051447 !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 230, 0, 0.4) !important;
+  border-radius: 999px !important;
+  padding: 6px 11px !important;
+  font-size: 0.78rem !important;
+}
+
+.gpt-composer {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  background-color: #FFFFFF !important;
+  border-radius: 999px !important;
+  padding: 5px 6px 5px 12px !important;
+}
+
+.gpt-composer textarea {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 24px !important;
+  line-height: 24px !important;
+  color: #061A5C !important;
+  font-size: 0.86rem !important;
+}
+
+.gpt-send {
+  flex-shrink: 0 !important;
+  background-color: #061A5C !important;
+  color: #FFE600 !important;
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+}
