@@ -1138,3 +1138,24 @@ img.visual-crest-ring,
   margin: 0 auto 2px auto !important;
   flex-shrink: 0;
 }
+
+/* Prevent oversized club crests in tables and hero showcase */
+table img,
+.table-wrap img,
+.standings img {
+  width: 24px;
+  height: 24px;
+  max-width: 24px;
+  max-height: 24px;
+  object-fit: contain;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.showcase-crest-img {
+  width: 56px;
+  height: 56px;
+  max-width: 56px;
+  max-height: 56px;
+  object-fit: contain;
+}
