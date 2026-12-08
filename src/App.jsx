@@ -121,6 +121,168 @@ function CrestIcon({ player }) {
   }
   return <span className="crest-fallback">{initials}</span>
 }
+function getFormIndicator(row) {
+  if (!row || !row.mp) return "none"
+  if (row.w > row.l) return "up"
+  if (row.l > row.w) return "down"
+  return "none"
+}
+
+function ShowcaseCrest({ src, fallbackCode }) {
+  const [failed, setFailed] = useState(false)
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={fallbackCode || "Club crest"}
+        loading="eager"
+        decoding="async"
+        className="showcase-crest-img"
+        onError={() => setFailed(true)}
+      />
+    )
+  }
+  return <span className="crest-fallback">{fallbackCode || "FC"}</span>
+}
+
+function VisitorHome() {
+  const [players, setPlayers] = useState([])
+  const [matches, setMatches] = useState([])
+  const [ratings, setRatings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [err, setErr] = useState("")
+  const [tab, setTab] = useState("home")
+  const [teamFilter, setTeamFilter] = useState("ALL")
+  const [messages, setMessages] = useState([
+    { role: "bot", text: "Ask me about standings, top scorers, fixtures, or player ratings." },
+  ])
+  const [question, setQuestion] = useState("")
+  const [chatBusy, setChatBusy] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    async function loadHub() {
+      setLoading(true)
+      setErr("")
+      try {
+        const [pRes, mRes, rRes] = await Promise.all([
+          supabase.from("players").select("*").order("seat"),
+          supabase.from("matches").select("*").order("matchday").order("id"),
+          supabase.from("player_ratings").select("*"),
+        ])
+        if (!active) return
+        if (pRes.error) throw pRes.error
+        if (mRes.error) throw mRes.error
+        setPlayers(pRes.data || [])
+        setMatches(mRes.data || [])
+        setRatings(rRes.error ? [] : (rRes.data || []))
+      } catch (e) {
+        if (active) setErr(e?.message || "Failed to load tournament data.")
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    loadHub()
+    return () => { active = false }
+  }, [])
+
+  const nameOf = (id) => players.find((p) => p.id === id)?.name || "TBD"
+
+  const standings = useMemo(
+    () => computeStandingsFromMatches(players, matches),
+    [players, matches]
+  )
+
+  const teamScopedRatings = useMemo(() => {
+    const map = new Map()
+    for (const r of ratings) {
+      const val = Number(r.rating)
+      if (!r.player_name || !Number.isFinite(val)) continue
+      const teamName = String(r.team_name || "Unknown Team").trim()
+      const playerName = String(r.player_name).trim()
+      const key = `${teamName.toLowerCase()}::${playerName.toLowerCase()}`
+      if (!map.has(key)) {
+        map.set(key, {
+          team_name: teamName,
+          player_name: playerName,
+          appearances: 0,
+          sum: 0,
+          minRating: val,
+          maxRating: val,
+        })
+      }
+      const entry = map.get(key)
+      entry.appearances += 1
+      entry.sum += val
+      entry.minRating = Math.min(entry.minRating, val)
+      entry.maxRating = Math.max(entry.maxRating, val)
+    }
+    return Array.from(map.values())
+      .map((x) => ({ ...x, avgRating: x.sum / x.appearances }))
+      .sort((a, b) => b.avgRating - a.avgRating || b.appearances - a.appearances)
+  }, [ratings])
+
+  const ratingTeams = useMemo(() => {
+    const set = new Set(teamScopedRatings.map((x) => x.team_name))
+    return ["ALL", ...Array.from(set)]
+  }, [teamScopedRatings])
+
+  const filteredRatings = useMemo(() => {
+    if (teamFilter === "ALL") return teamScopedRatings
+    return teamScopedRatings.filter((x) => x.team_name === teamFilter)
+  }, [teamScopedRatings, teamFilter])
+
+  const leaders = useMemo(() => {
+    const topScorerRow = [...standings].sort((a, b) => b.gf - a.gf || b.pts - a.pts)[0]
+    const topPossRow = [...standings]
+      .filter((p) => p.statCounts.possession > 0)
+      .sort(
+        (a, b) =>
+          b.statTotals.possession / b.statCounts.possession -
+          a.statTotals.possession / a.statCounts.possession
+      )[0]
+    const topSavesRow = [...standings].sort(
+      (a, b) => (b.statTotals.saves || 0) - (a.statTotals.saves || 0)
+    )[0]
+    return [
+      {
+        title: "Top Scorer",
+        label: topScorerRow ? `${topScorerRow.gf} Goals` : "—",
+        sub: topScorerRow?.name || "—",
+      },
+      {
+        title: "Highest Possession",
+        label: topPossRow
+          ? `${(topPossRow.statTotals.possession / topPossRow.statCounts.possession).toFixed(1)}%`
+          : "—",
+        sub: topPossRow?.name || "—",
+      },
+      {
+        title: "Most Saves",
+        label: topSavesRow ? `${topSavesRow.statTotals.saves || 0} Saves` : "—",
+        sub: topSavesRow?.name || "—",
+      },
+    ]
+  }, [standings])
+
+  const tickerCards = useMemo(() => {
+    const cards = []
+    if (standings[0]) {
+      cards.push({ k: "1st Place", v: standings[0].name, m: `${standings[0].pts} pts` })
+    }
+    if (leaders[0]?.sub && leaders[0].sub !== "—") {
+      cards.push({ k: "Golden Boot", v: leaders[0].sub, m: leaders[0].label })
+    }
+    if (teamScopedRatings[0]) {
+      cards.push({
+        k: "Top Rated",
+        v: teamScopedRatings[0].player_name,
+        m: teamScopedRatings[0].avgRating.toFixed(2),
+      })
+    }
+    return cards
+  }, [standings, leaders, teamScopedRatings])
+
   // Visual showcase slides inside the blue hero box (players, crests, participants)
   const showcaseSlides = useMemo(() => {
     const themes = ["pitch-a", "pitch-b", "pitch-c", "pitch-d"]
@@ -315,6 +477,7 @@ function CrestIcon({ player }) {
         </div>
       </>
     )
+  }
 
   return (
     <main>
