@@ -1,0 +1,511 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase.js'
+
+const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
+  'free_kicks','passes','successful_passes','crosses','interceptions','tackles','saves']
+const clean = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+const num = v => (v === '' || v == null ? null : Number(v))
+const EMPTY = { hs: '', as: '', hp: '', ap: '', h: {}, a: {} }
+const MAX_RATING_PHOTOS = 4
+
+const toBase64 = (file) => new Promise((res, rej) => {
+  const img = new Image()
+  const url = URL.createObjectURL(file)
+  img.onload = () => {
+    URL.revokeObjectURL(url)
+    const maxW = 1024
+    const scale = img.width > maxW ? maxW / img.width : 1
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(img.width * scale)
+    canvas.height = Math.round(img.height * scale)
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.75)
+    res(dataUrl.split(',')[1])
+  }
+  img.onerror = rej
+  img.src = url
+})
+
+function mergeExtractedPlayers(existingRows, incomingList) {
+  const next = [...existingRows]
+  for (const p of incomingList) {
+    const pName = String(p.player_name || '').trim()
+    if (!pName) continue
+    const normalized = {
+      player_name: pName,
+      rating: p.rating ?? '',
+      starter: p.starter !== false,
+    }
+    const foundIdx = next.findIndex(r => clean(r.player_name) === clean(pName))
+    if (foundIdx >= 0) {
+      next[foundIdx] = { ...next[foundIdx], ...normalized }
+    } else {
+      next.push(normalized)
+    }
+  }
+  return next
+}
+
+export default function Admin() {
+  const [session, setSession] = useState(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [players, setPlayers] = useState([])
+  const [matches, setMatches] = useState([])
+  const [file, setFile] = useState(null)
+  const [matchId, setMatchId] = useState('')
+  const [form, setForm] = useState(EMPTY)
+  const [read, setRead] = useState(null)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [legs, setLegs] = useState(1)
+
+  const [ratingMatchId, setRatingMatchId] = useState('')
+  const [homeTeamName, setHomeTeamName] = useState('')
+  const [awayTeamName, setAwayTeamName] = useState('')
+  const [homeCustomTeam, setHomeCustomTeam] = useState(false)
+  const [awayCustomTeam, setAwayCustomTeam] = useState(false)
+  const [homeFiles, setHomeFiles] = useState([])
+  const [awayFiles, setAwayFiles] = useState([])
+  const [homeRows, setHomeRows] = useState([])
+  const [awayRows, setAwayRows] = useState([])
+  const [ratingMsg, setRatingMsg] = useState('')
+  const [ratingBusy, setRatingBusy] = useState(false)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  async function load() {
+    const p = await supabase.from('players').select('*').order('seat')
+    const m = await supabase.from('matches').select('*').order('matchday').order('id')
+    if (p.error || m.error) return setMsg((p.error || m.error).message)
+    setPlayers(p.data)
+    setMatches(m.data)
+    setLegs(Math.max(1, ...m.data.map(x => x.leg)))
+  }
+  useEffect(() => { if (session) load() }, [session])
+
+  const name = id => players.find(p => p.id === id)?.name || ''
+  const match = matches.find(m => m.id === Number(matchId))
+
+  async function login() {
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    setMsg(error ? error.message : '')
+  }
+
+  function pick(id) {
+    setMatchId(id)
+    const m = matches.find(x => x.id === Number(id))
+    if (!read && m) setForm({ hs: m.home_score ?? '', as: m.away_score ?? '',
+      hp: m.home_pens ?? '', ap: m.away_pens ?? '', h: m.home_stats || {}, a: m.away_stats || {} })
+  }
+
+  const fromSides = (h, a) => ({ hs: h.score ?? '', as: a.score ?? '', hp: h.pens ?? '',
+    ap: a.pens ?? '', h: h.stats || {}, a: a.stats || {} })
+
+  async function readShot() {
+    if (!file) return
+    setBusy(true); setMsg('Reading screenshot...'); setRead(null); setMatchId(''); setForm(EMPTY)
+    try {
+      const { data, error } = await supabase.functions.invoke('read-match', {
+        body: { image: await toBase64(file), mimeType: 'image/jpeg' }
+      })
+      if (error) {
+        const body = await error.context?.json?.().catch(() => null)
+        throw new Error(body?.error || body?.message || error.message)
+      }
+      if (!data.valid) throw new Error('That is not a match stats screen.')
+      const l = players.find(p => clean(p.name) === clean(data.left.name))
+      const r = players.find(p => clean(p.name) === clean(data.right.name))
+      const found = matches.filter(m => l && r &&
+        [m.home_id, m.away_id].includes(l.id) && [m.home_id, m.away_id].includes(r.id))
+      const m = found.find(x => x.status === 'scheduled') || found[0]
+      const flip = m && m.home_id === r.id
+      setRead(data)
+      setMatchId(m ? String(m.id) : '')
+      setForm(flip ? fromSides(data.right, data.left) : fromSides(data.left, data.right))
+      setMsg(m ? 'Check everything before saving.'
+        : `No fixture found for ${data.left.name} v ${data.right.name}. Choose it yourself.`)
+    } catch (e) { setMsg(e.message) }
+    setBusy(false)
+  }
+
+  const swap = () => setForm(f => ({ hs: f.as, as: f.hs, hp: f.ap, ap: f.hp, h: f.a, a: f.h }))
+
+  async function update(values, done) {
+    setBusy(true)
+    const { error } = await supabase.from('matches').update(values).eq('id', match.id)
+    setMsg(error ? error.message : done)
+    if (!error) { setRead(null); setMatchId(''); setForm(EMPTY); setFile(null); await load() }
+    setBusy(false)
+  }
+
+  async function save() {
+    if (num(form.hs) === null || num(form.as) === null) return setMsg('Enter both scores.')
+    if (match.status === 'played' && !confirm('Replace the saved result?')) return
+    let path = match.screenshot_path
+    if (file && read) {
+      path = `${match.id}-${Date.now()}`
+      const { error } = await supabase.storage.from('screenshots').upload(path, file)
+      if (error) return setMsg(error.message)
+    }
+    update({ home_score: num(form.hs), away_score: num(form.as), home_pens: num(form.hp),
+      away_pens: num(form.ap), home_stats: form.h, away_stats: form.a,
+      screenshot_path: path, status: 'played' }, 'Result saved.')
+  }
+
+  function clearResult() {
+    if (!confirm('Clear this result?')) return
+    update({ home_score: null, away_score: null, home_pens: null, away_pens: null,
+      home_stats: null, away_stats: null, screenshot_path: null, status: 'scheduled' }, 'Result cleared.')
+  }
+
+  async function applyLegs() {
+    const n = players.length
+    const current = matches.filter(m => m.stage === 'league').length
+    const next = (n * (n - 1) / 2) * legs
+    if (!confirm(`League matches will go from ${current} to ${next}. Continue?`)) return
+    const { error } = await supabase.rpc('generate_fixtures', { p_legs: legs })
+    setMsg(error ? error.message : 'Fixtures updated.')
+    load()
+  }
+
+  function setTeamFromPicker(side, selectedVal) {
+    const isHome = side === 'home'
+    const setTeam = isHome ? setHomeTeamName : setAwayTeamName
+    const setCustom = isHome ? setHomeCustomTeam : setAwayCustomTeam
+
+    if (selectedVal === '__CUSTOM__') {
+      setCustom(true)
+      setTeam('')
+    } else {
+      setCustom(false)
+      setTeam(selectedVal)
+    }
+  }
+
+  function pickRatingMatch(id) {
+    setRatingMatchId(id)
+    const m = matches.find(x => x.id === Number(id))
+    if (m) {
+      const hName = name(m.home_id)
+      const aName = name(m.away_id)
+      setHomeCustomTeam(false)
+      setAwayCustomTeam(false)
+      setHomeTeamName(hName)
+      setAwayTeamName(aName)
+    }
+  }
+
+  function onSelectRatingFiles(side, fileList) {
+    const chosen = Array.from(fileList || [])
+    if (chosen.length > MAX_RATING_PHOTOS) {
+      setRatingMsg(`Up to ${MAX_RATING_PHOTOS} screenshots allowed per side; taking the first ${MAX_RATING_PHOTOS}.`)
+    }
+    const capped = chosen.slice(0, MAX_RATING_PHOTOS)
+    if (side === 'home') setHomeFiles(capped)
+    else setAwayFiles(capped)
+  }
+
+  async function extractSideRatings(side) {
+    const targetFiles = side === 'home' ? homeFiles : awayFiles
+    const expectedTeam = (side === 'home' ? homeTeamName : awayTeamName).trim()
+    if (!targetFiles.length) {
+      return setRatingMsg(`Select 1 to ${MAX_RATING_PHOTOS} ${side.toUpperCase()} ratings screenshots first.`)
+    }
+
+    setRatingBusy(true)
+    let accumulated = []
+    let detectedTeam = ''
+    let totalExtractedCount = 0
+
+    try {
+      for (let i = 0; i < targetFiles.length; i++) {
+        setRatingMsg(`Reading ${side.toUpperCase()} screenshot ${i + 1} of ${targetFiles.length}...`)
+        const { data, error } = await supabase.functions.invoke('read-ratings', {
+          body: { image: await toBase64(targetFiles[i]), mimeType: 'image/jpeg' }
+        })
+        if (error) {
+          const body = await error.context?.json?.().catch(() => null)
+          throw new Error(body?.error || body?.message || error.message)
+        }
+        if (!data?.valid || !Array.isArray(data.players)) {
+          throw new Error(`Screenshot ${i + 1} is not a valid player ratings screen.`)
+        }
+        if (!detectedTeam && data.team_name) detectedTeam = String(data.team_name).trim()
+        totalExtractedCount += data.players.length
+        accumulated = mergeExtractedPlayers(accumulated, data.players)
+      }
+
+      if (!accumulated.length) {
+        throw new Error('Could not read any player ratings from the selected screenshots.')
+      }
+
+      if (side === 'home') {
+        if (!homeTeamName.trim() && detectedTeam) setHomeTeamName(detectedTeam)
+        setHomeRows(accumulated)
+      } else {
+        if (!awayTeamName.trim() && detectedTeam) setAwayTeamName(detectedTeam)
+        setAwayRows(accumulated)
+      }
+
+      const teamLabel = expectedTeam || detectedTeam || side.toUpperCase()
+      setRatingMsg(
+        `Processed ${targetFiles.length} ${side.toUpperCase()} screenshot(s) (${totalExtractedCount} readings → ${accumulated.length} unique players for ${teamLabel}). Review and save.`
+      )
+    } catch (e) {
+      setRatingMsg(e.message)
+    }
+    setRatingBusy(false)
+  }
+
+  function addRatingRow(side) {
+    const blank = { player_name: '', rating: '6.5', starter: false }
+    if (side === 'home') setHomeRows(prev => [...prev, blank])
+    else setAwayRows(prev => [...prev, blank])
+  }
+
+  function editRatingRow(side, idx, field, val) {
+    const setter = side === 'home' ? setHomeRows : setAwayRows
+    setter(prev => prev.map((row, i) => i === idx ? { ...row, [field]: val } : row))
+  }
+
+  function removeRatingRow(side, idx) {
+    const setter = side === 'home' ? setHomeRows : setAwayRows
+    setter(prev => prev.filter((_, i) => i !== idx))
+  }
+
+  async function saveSideRatings(side) {
+    const teamLabel = (side === 'home' ? homeTeamName : awayTeamName).trim()
+    const rows = side === 'home' ? homeRows : awayRows
+    if (!teamLabel) return setRatingMsg(`Pick or enter the ${side.toUpperCase()} team first.`)
+
+    const validRows = rows
+      .map(r => ({
+        match_id: ratingMatchId ? Number(ratingMatchId) : null,
+        side,
+        team_name: teamLabel,
+        player_name: String(r.player_name || '').trim(),
+        rating: Number(r.rating),
+        starter: Boolean(r.starter),
+      }))
+      .filter(r => r.player_name && Number.isFinite(r.rating) && r.rating >= 1 && r.rating <= 10)
+
+    if (!validRows.length) {
+      return setRatingMsg(`Add at least one valid player name and rating (1.0–10.0) for ${teamLabel}.`)
+    }
+
+    setRatingBusy(true)
+    setRatingMsg(`Saving ${validRows.length} ratings for ${teamLabel}...`)
+    try {
+      if (ratingMatchId) {
+        const { error: delErr } = await supabase
+          .from('player_ratings')
+          .delete()
+          .eq('match_id', Number(ratingMatchId))
+          .eq('side', side)
+        if (delErr) throw delErr
+      }
+
+      const { error: insErr } = await supabase
+        .from('player_ratings')
+        .insert(validRows)
+      if (insErr) throw insErr
+
+      setRatingMsg(`Saved ${validRows.length} player ratings under team "${teamLabel}" (${side.toUpperCase()}).`)
+      if (side === 'home') { setHomeRows([]); setHomeFiles([]) }
+      else { setAwayRows([]); setAwayFiles([]) }
+    } catch (e) {
+      setRatingMsg(e.message)
+    }
+    setRatingBusy(false)
+  }
+
+  if (!session) return (
+    <main>
+      <section>
+        <h1>Admin Login</h1>
+        <label className="admin-label">Email</label>
+        <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
+        <label className="admin-label">Password</label>
+        <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
+        <button onClick={login}>Log in</button>
+        {msg && <p className="warn">{msg}</p>}
+      </section>
+    </main>
+  )
+
+  const poss = Number(form.h.possession) + Number(form.a.possession)
+  const field = (key) => <input inputMode="numeric" value={form[key]}
+    onChange={e => setForm({ ...form, [key]: e.target.value })} />
+  const stat = (side, k) => <input inputMode="numeric" value={form[side][k] ?? ''}
+    onChange={e => setForm({ ...form, [side]: { ...form[side], [k]: num(e.target.value) } })} />
+
+  const renderRatingsSide = (
+    side,
+    label,
+    teamVal,
+    setTeamVal,
+    isCustom,
+    filesVal,
+    setFilesVal,
+    rows
+  ) => {
+    const matchesList = players.some(p => p.name === teamVal)
+    const selectValue = isCustom ? '__CUSTOM__' : (matchesList ? teamVal : '')
+
+    return (
+      <div className="admin-section">
+        <h3>{label} Team Ratings</h3>
+        <label className="admin-label">Pick {label} Team from Tournament Players</label>
+        <select value={selectValue} onChange={e => setTeamFromPicker(side, e.target.value)}>
+          <option value="">Select {label.toLowerCase()} player/team...</option>
+          {players.map(p => (
+            <option key={p.id} value={p.name}>{p.name}</option>
+          ))}
+          <option value="__CUSTOM__">Other / Type custom name...</option>
+        </select>
+
+        {isCustom && (
+          <input
+            type="text"
+            placeholder={`Custom ${label.toLowerCase()} team name`}
+            value={teamVal}
+            onChange={e => setTeamVal(e.target.value)}
+          />
+        )}
+
+        <label className="admin-label">Upload {label} Ratings Screenshots (up to {MAX_RATING_PHOTOS} photos)</label>
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={e => onSelectRatingFiles(side, e.target.files)}
+        />
+        {filesVal.length > 0 && (
+          <div style={{ fontSize: 12, marginTop: 4 }}>
+            Selected ({filesVal.length}/{MAX_RATING_PHOTOS}): {filesVal.map(f => f.name).join(', ')}{' '}
+            <button type="button" className="alt" onClick={() => setFilesVal([])}>Clear files</button>
+          </div>
+        )}
+        <button disabled={!filesVal.length || ratingBusy} onClick={() => extractSideRatings(side)}>
+          Read {label} Ratings ({filesVal.length || 0} {filesVal.length === 1 ? 'photo' : 'photos'})
+        </button>
+
+        {rows.length > 0 && (
+          <div style={{ marginTop: 10 }}>
+            <div style={{ fontSize: 12, marginBottom: 6 }}>
+              <b>{rows.length}</b> player{rows.length === 1 ? '' : 's'} ready to save for <b>{teamVal || label}</b>:
+            </div>
+            {rows.map((r, idx) => (
+              <div className="row" key={idx} style={{ gap: 6, marginBottom: 6 }}>
+                <input
+                  type="text"
+                  placeholder="Player name"
+                  value={r.player_name}
+                  onChange={e => editRatingRow(side, idx, 'player_name', e.target.value)}
+                />
+                <input
+                  type="number"
+                  step="0.1"
+                  min="1"
+                  max="10"
+                  style={{ maxWidth: 76 }}
+                  value={r.rating}
+                  onChange={e => editRatingRow(side, idx, 'rating', e.target.value)}
+                />
+                <label style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+                  <input
+                    type="checkbox"
+                    checked={r.starter}
+                    onChange={e => editRatingRow(side, idx, 'starter', e.target.checked)}
+                  />{' '}
+                  XI
+                </label>
+                <button type="button" className="alt" onClick={() => removeRatingRow(side, idx)}>
+                  ×
+                </button>
+              </div>
+            ))}
+            <button type="button" className="alt" onClick={() => addRatingRow(side)}>
+              + Add player / sub
+            </button>
+            <button disabled={ratingBusy} onClick={() => saveSideRatings(side)}>
+              Save {rows.length} {label} Ratings ({teamVal || side})
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <main>
+      <section>
+        <h1>Match Stats Upload</h1>
+        <input type="file" accept="image/*" onChange={e => setFile(e.target.files[0])} />
+        <button disabled={!file || busy} onClick={readShot}>Read screenshot</button>
+        {msg && <p className="warn">{msg}</p>}
+        {read && <p>Screenshot shows {read.left.name} {read.left.score} : {read.right.score} {read.right.name}</p>}
+        {read && !read.full_time && <p className="warn">This may not be a full time screen.</p>}
+
+        <label className="admin-label">Fixture</label>
+        <select value={matchId} onChange={e => pick(e.target.value)}>
+          <option value="">Choose a fixture</option>
+          {matches.map(m => <option key={m.id} value={m.id}>
+            {m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase()} {name(m.home_id)} v {name(m.away_id)}
+            {m.status === 'played' ? ' (played)' : ''}
+          </option>)}
+        </select>
+
+        {match && <>
+          <div className="row" style={{ marginTop: 8 }}><b>{name(match.home_id)}</b><span /><b>{name(match.away_id)}</b></div>
+          <div className="row">{field('hs')}<span>Score</span>{field('as')}</div>
+          {match.stage !== 'league' && <div className="row">{field('hp')}<span>Penalties</span>{field('ap')}</div>}
+          {KEYS.map(k => <div className="row" key={k}>
+            {stat('h', k)}<span>{k.replaceAll('_', ' ')}</span>{stat('a', k)}
+          </div>)}
+          {poss > 0 && Math.abs(poss - 100) > 1 && <p className="warn">Possession does not add up to 100.</p>}
+          {match.status === 'played' && <p className="warn">This fixture already has a result.</p>}
+          <button className="alt" onClick={swap}>Swap sides</button>
+          <button disabled={busy} onClick={save}>Save result</button>
+          {match.status === 'played' && <button className="alt" onClick={clearResult}>Clear result</button>}
+        </>}
+      </section>
+
+      <section>
+        <h2>Player Ratings Upload (Home &amp; Away)</h2>
+        <p className="muted">
+          Pick a fixture or choose Home and Away teams from the tournament player list, then upload up to {MAX_RATING_PHOTOS} ratings screenshots per side.
+        </p>
+
+        <label className="admin-label">Link to Match Fixture (Optional)</label>
+        <select value={ratingMatchId} onChange={e => pickRatingMatch(e.target.value)}>
+          <option value="">Optional: Link to a match fixture</option>
+          {matches.map(m => <option key={m.id} value={m.id}>
+            {m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase()} {name(m.home_id)} v {name(m.away_id)}
+          </option>)}
+        </select>
+
+        {renderRatingsSide('home', 'Home', homeTeamName, setHomeTeamName, homeCustomTeam, homeFiles, setHomeFiles, homeRows)}
+        {renderRatingsSide('away', 'Away', awayTeamName, setAwayTeamName, awayCustomTeam, awayFiles, setAwayFiles, awayRows)}
+
+        {ratingMsg && <p className="warn" style={{ marginTop: 10 }}>{ratingMsg}</p>}
+      </section>
+
+      <section>
+        <h2>League Rounds &amp; Session</h2>
+        <label className="admin-label">League Legs</label>
+        <select value={legs} onChange={e => setLegs(Number(e.target.value))}>
+          {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <button onClick={applyLegs}>Apply</button>
+        <button className="alt" onClick={() => supabase.auth.signOut()}>Log out</button>
+      </section>
+    </main>
+  )
+}

@@ -1,0 +1,811 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { supabase } from './supabase.js'
+import Admin from './Admin.jsx'
+import { subscribeConnection } from './netGuard.js'
+
+function computeStandingsFromMatches(playersList, matchList) {
+  const base = {}
+  for (const p of playersList) {
+    base[p.id] = {
+      id: p.id,
+      name: p.name,
+      club_name: p.club_name || p.club || "",
+      crest_url: p.crest_url || p.crest || "",
+      mp: 0, w: 0, d: 0, l: 0,
+      gf: 0, ga: 0, gd: 0, pts: 0,
+      statTotals: {},
+      statCounts: {},
+    }
+  }
+
+  const addStat = (pid, statsObj) => {
+    if (!base[pid] || !statsObj || typeof statsObj !== 'object') return
+    for (const [k, v] of Object.entries(statsObj)) {
+      const n = Number(v)
+      if (Number.isFinite(n)) {
+        base[pid].statTotals[k] = (base[pid].statTotals[k] || 0) + n
+        base[pid].statCounts[k] = (base[pid].statCounts[k] || 0) + 1
+      }
+    }
+  }
+
+  for (const m of matchList) {
+    if (m.status !== 'played' || m.home_score == null || m.away_score == null) continue
+    const h = base[m.home_id]
+    const a = base[m.away_id]
+
+    if (m.stage === 'league' && h && a) {
+      h.mp += 1; a.mp += 1
+      h.gf += m.home_score; h.ga += m.away_score
+      a.gf += m.away_score; a.ga += m.home_score
+
+      if (m.home_score > m.away_score) {
+        h.w += 1; h.pts += 3; a.l += 1
+      } else if (m.away_score > m.home_score) {
+        a.w += 1; a.pts += 3; h.l += 1
+      } else {
+        h.d += 1; a.d += 1; h.pts += 1; a.pts += 1
+      }
+    }
+
+    addStat(m.home_id, m.home_stats)
+    addStat(m.away_id, m.away_stats)
+  }
+
+  const list = Object.values(base).map((row) => ({
+    ...row,
+    gd: row.gf - row.ga,
+  }))
+
+  list.sort((x, y) =>
+    y.pts - x.pts ||
+    y.gd - x.gd ||
+    y.gf - x.gf ||
+    y.w - x.w ||
+    x.name.localeCompare(y.name)
+  )
+
+  return list
+}
+
+const PLAYER_CLUB_INFO = {
+  "sammyetoo": { club: "AC Milan", crest: "/crests/ac-milan.png" },
+  "joseph": { club: "Inter Milan", crest: "/crests/inter-milan.png" },
+  "chiemerie": { club: "Atalanta", crest: "/crests/atalanta.png" },
+  "roddy": { club: "Barcelona", crest: "/crests/barcelona.png" },
+  "divine": { club: "Ipswich", crest: "/crests/ipswich.png" },
+  "blaqpope": { club: "Dortmund", crest: "/crests/dortmund.png" },
+  "c_e_n_s_o_r": { club: "Como", crest: "/crests/como.png" },
+  "davidrollex": { club: "PSG", crest: "/crests/psg.png" },
+  "leo alex": { club: "Botafogo", crest: "/crests/botafogo.png" },
+  "ios legend": { club: "Manchester United", crest: "/crests/man-united.png" },
+  "rhomello": { club: "Enugu Rangers", crest: "/crests/enugu-rangers.png" },
+  "cyprain": { club: "Sporting", crest: "/crests/sporting.png" },
+}
+
+function getClubForPlayer(player) {
+  if (!player) return ""
+  if (player.club_name) return player.club_name
+  if (player.club) return player.club
+  const key = String(player.name || "").trim().toLowerCase()
+  return PLAYER_CLUB_INFO[key]?.club || ""
+}
+
+function getPlayerCrest(player) {
+  if (!player) return ""
+  if (player.crest_url) return player.crest_url
+  if (player.crest) return player.crest
+  const key = String(player.name || "").trim().toLowerCase()
+  return PLAYER_CLUB_INFO[key]?.crest || ""
+}
+
+function CrestIcon({ player }) {
+  const [imgFailed, setImgFailed] = useState(false)
+  const src = getPlayerCrest(player)
+  const club = getClubForPlayer(player)
+  const label = club && club !== "TBD" ? club : player?.name || "FC"
+  const initials = label.trim().slice(0, 2).toUpperCase()
+
+  if (src && !imgFailed) {
+    return (
+      <img
+        src={src}
+        alt={club || player?.name || "Club crest"}
+        loading="eager"
+        decoding="async"
+        className="crest-img"
+        onError={() => setImgFailed(true)}
+      />
+    )
+  }
+  return <span className="crest-fallback">{initials}</span>
+}
+  // Visual showcase slides inside the blue hero box (players, crests, participants)
+  const showcaseSlides = useMemo(() => {
+    const themes = ["pitch-a", "pitch-b", "pitch-c", "pitch-d"]
+    const entries = Object.entries(PLAYER_CLUB_INFO)
+    if (players.length > 0) {
+      return players.map((p, i) => {
+        const clubName = getClubForPlayer(p) || p.name
+        const crestSrc = getPlayerCrest(p)
+        return {
+          tag: clubName,
+          title: p.name,
+          crestSrc,
+          code: clubName.slice(0, 2).toUpperCase(),
+          theme: themes[i % themes.length],
+        }
+      })
+    }
+    return entries.map(([playerKey, info], i) => ({
+      tag: info.club,
+      title: playerKey,
+      crestSrc: info.crest,
+      code: info.club.slice(0, 2).toUpperCase(),
+      theme: themes[i % themes.length],
+    }))
+  }, [players])
+
+  const playedMatches = matches.filter((m) => m.status === 'played')
+  const upcomingMatches = matches.filter((m) => m.status !== 'played')
+  const knockoutMatches = matches.filter((m) => m.stage && m.stage !== 'league')
+
+  const totalTeams = standings.length
+  const qualCutoff = totalTeams >= 4 ? 4 : Math.max(1, totalTeams)
+  const relStart = totalTeams >= 8 ? totalTeams - 2 : totalTeams >= 6 ? totalTeams - 1 : totalTeams + 1
+
+  const topRated = teamScopedRatings[0]
+  const topScorer = leaders.find((x) => x.title === 'Top Scorer')
+  const topPoss = leaders.find((x) => x.title === 'Highest Possession')
+
+  async function askText(rawText) {
+    const trimmed = rawText.trim()
+    if (!trimmed || chatBusy) return
+
+    setQuestion('')
+    setChatBusy(true)
+    setMessages((prev) => [...prev, { role: 'user', text: trimmed }])
+
+    const tournamentData = {
+      standings: standings.map(({ id, statTotals, statCounts, ...rest }, idx) => ({
+        rank: idx + 1,
+        indicator: getFormIndicator(rest),
+        zone: idx + 1 <= qualCutoff ? 'Qualification Zone' : idx + 1 >= relStart ? 'Relegation Zone' : 'Mid Table',
+        ...rest,
+      })),
+      playerStatTotals: standings.map((p) => ({
+        player: p.name,
+        wins: p.w,
+        goalsFor: p.gf,
+        goalsAgainst: p.ga,
+        avgPossession: p.statCounts.possession
+          ? Number((p.statTotals.possession / p.statCounts.possession).toFixed(1))
+          : null,
+        totals: p.statTotals,
+      })),
+      teamScopedPlayerRatings: teamScopedRatings,
+      playedMatches: playedMatches.slice(-30).map((m) => ({
+        stage: m.stage,
+        matchday: m.matchday,
+        home: nameOf(m.home_id),
+        away: nameOf(m.away_id),
+        home_score: m.home_score,
+        away_score: m.away_score,
+        home_pens: m.home_pens,
+        away_pens: m.away_pens,
+      })),
+      upcomingFixtures: upcomingMatches.slice(0, 30).map((m) => ({
+        stage: m.stage,
+        matchday: m.matchday,
+        home: nameOf(m.home_id),
+        away: nameOf(m.away_id),
+      })),
+    }
+
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 25000)
+
+    try {
+      const baseUrl = import.meta.env.VITE_SUPABASE_URL
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+      if (!baseUrl || !anonKey) {
+        throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY in .env')
+      }
+
+      const fnUrl = `${baseUrl}/functions/v1/tournament-chat`
+      const res = await fetch(fnUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`,
+        },
+        body: JSON.stringify({ question: trimmed, tournamentData }),
+        signal: controller.signal,
+      })
+
+      const rawResp = await res.text()
+      let data = null
+      try {
+        data = JSON.parse(rawResp)
+      } catch {
+        data = { error: rawResp || `HTTP ${res.status}` }
+      }
+
+      if (!res.ok) {
+        throw new Error(data?.error || data?.message || `HTTP ${res.status}`)
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        { role: 'bot', text: data?.answer || 'No answer returned.' },
+      ])
+    } catch (err) {
+      const baseUrl = import.meta.env.VITE_SUPABASE_URL || '(missing VITE_SUPABASE_URL)'
+      const msg = err?.name === 'AbortError'
+        ? `Request timed out calling ${baseUrl}/functions/v1/tournament-chat.`
+        : `${err?.message || String(err)} (URL: ${baseUrl}/functions/v1/tournament-chat)`
+      setMessages((prev) => [...prev, { role: 'bot', text: `Error: ${msg}` }])
+    } finally {
+      clearTimeout(timer)
+      setChatBusy(false)
+    }
+  }
+
+  function renderStandingsTable(limitRows = null) {
+    const rows = limitRows ? standings.slice(0, limitRows) : standings
+    return (
+      <>
+        <div className="zone-bar">
+          <span><i className="zone-dot-g" />Qualification Zone (Top {qualCutoff})</span>
+          {relStart <= totalTeams && (
+            <span><i className="zone-dot-r" />Relegation Zone</span>
+          )}
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th className="sticky-col">Team / Player</th>
+                <th className="num">P</th>
+                <th className="num">W</th>
+                <th className="num">D</th>
+                <th className="num">L</th>
+                <th className="num">GF</th>
+                <th className="num">GA</th>
+                <th className="num">GD</th>
+                <th className="num">Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, idx) => {
+                const pos = idx + 1
+                const indicator = getFormIndicator(row)
+                const isQual = pos <= qualCutoff
+                const isRel = pos >= relStart
+                return (
+                  <tr key={row.id} className={isQual ? 'qual-row' : isRel ? 'rel-row' : ''}>
+                    <td><span className="pos-num">{pos}</span></td>
+                    <td className="sticky-col">
+                      <span className="team-cell-inline">
+                        <CrestIcon player={row} />
+                        <span className="team-name-bold">{row.name}</span>
+                        {indicator === 'up' && <span className="form-arrow-up" title="Winning form">▲</span>}
+                        {indicator === 'down' && <span className="form-arrow-dn" title="Losing form">▼</span>}
+                        {indicator === 'none' && <span className="form-dash" title="Draw / Unplayed">–</span>}
+                        {isQual && <span className="zone-tag-g">Qual</span>}
+                        {isRel && <span className="zone-tag-r">Rel</span>}
+                      </span>
+                    </td>
+                    <td className="num">{row.mp}</td>
+                    <td className="num">{row.w}</td>
+                    <td className="num">{row.d}</td>
+                    <td className="num">{row.l}</td>
+                    <td className="num">{row.gf}</td>
+                    <td className="num">{row.ga}</td>
+                    <td className="num">{row.gd > 0 ? `+${row.gd}` : row.gd}</td>
+                    <td className="num"><b>{row.pts}</b></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </>
+    )
+
+  return (
+    <main>
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark">e</div>
+          <div>
+            <div className="brand-title">eFootball</div>
+            <div className="brand-sub">League Hub</div>
+          </div>
+        </div>
+        <nav className="nav-pills" aria-label="Sections">
+          <button className={`nav-pill ${tab === 'home' ? 'active' : ''}`} onClick={() => setTab('home')}>Home</button>
+          <button className={`nav-pill ${tab === 'standings' ? 'active' : ''}`} onClick={() => setTab('standings')}>Standings</button>
+          <button className={`nav-pill ${tab === 'stats' ? 'active' : ''}`} onClick={() => setTab('stats')}>Stats</button>
+          <button className={`nav-pill ${tab === 'ratings' ? 'active' : ''}`} onClick={() => setTab('ratings')}>Ratings</button>
+          <button className={`nav-pill ${tab === 'matches' ? 'active' : ''}`} onClick={() => setTab('matches')}>Fixtures</button>
+          {knockoutMatches.length > 0 && (
+            <button className={`nav-pill ${tab === 'knockout' ? 'active' : ''}`} onClick={() => setTab('knockout')}>Knockouts</button>
+          )}
+          <button className={`nav-pill ${tab === 'ai' ? 'active' : ''}`} onClick={() => setTab('ai')}>AI Assistant</button>
+        </nav>
+      </header>
+
+      {tickerCards.length > 0 && (
+        <div className="ticker-bar" aria-label="Live tournament statistics ticker">
+          <span className="live-tag"><span className="live-dot" /> Live Stats</span>
+          <div className="ticker-viewport">
+            <div className="ticker-track">
+              {[0, 1].map((dup) => (
+                <div className="ticker-group" key={dup} aria-hidden={dup === 1}>
+                  {tickerCards.map((c, idx) => (
+                    <div className="ticker-card" key={`${dup}-${idx}`}>
+                      <span className="ticker-k">{c.k}</span>
+                      <span className="ticker-v">{c.v}</span>
+                      <span className="ticker-m">{c.m}</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {loading && <div className="section-card"><p className="muted">Loading tournament data...</p></div>}
+      {err && <div className="section-card"><p>{err}</p></div>}
+
+      {!loading && !err && (
+        <div className="tab-stage">
+          <div key={tab} className="tab-panel-slide">
+            {tab === 'home' && (
+              <>
+                <section className="hero-extended">
+                  <div>
+                    <span className="hero-badge">Official Matchday Broadcast</span>
+                    <h1>eFootball League Hub</h1>
+                    <p>Live standings, qualification &amp; relegation zones, and team-scoped player ratings.</p>
+                    <div className="hero-actions">
+                      <button type="button" className="explore-standings-btn" onClick={() => setTab('standings')}>
+                        Explore Standings →
+                      </button>
+                      <button type="button" className="ai-jump-btn" onClick={() => setTab('ai')}>
+                        Open AI Assistant →
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="showcase-slider-wrap" aria-label="Tournament visual showcase slider">
+                    <div className="showcase-track">
+                      {[0, 1].map((dup) => (
+                        <div className="showcase-group" key={dup} aria-hidden={dup === 1}>
+                          {showcaseSlides.map((s, idx) => (
+                            <div className={`visual-slide-card ${s.theme}`} key={`${dup}-${idx}`}>
+                              <ShowcaseCrest src={s.crestSrc} fallbackCode={s.code} />
+                              <span className="visual-tag">{s.tag}</span>
+                              <div className="visual-title">{s.title}</div>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="hero-meta">
+                    <div className="hero-stat">
+                      <span>Leader</span>
+                      <strong>{standings[0]?.name || '—'}</strong>
+                    </div>
+                    <div className="hero-stat">
+                      <span>Played</span>
+                      <strong>{playedMatches.length} / {matches.length || 0}</strong>
+                    </div>
+                    <div className="hero-stat">
+                      <span>Top Rating</span>
+                      <strong>{topRated ? `${topRated.avgRating.toFixed(2)}` : '—'}</strong>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="bento-grid">
+                  <div className="section-card">
+                    <div className="card-header">
+                      <h2>Tournament Standings</h2>
+                      <button type="button" className="link-btn" onClick={() => setTab('standings')}>
+                        View Full Table →
+                      </button>
+                    </div>
+                    {renderStandingsTable(8)}
+                  </div>
+
+                  <div className="side-stack">
+                    <div className="section-card">
+                      <div className="card-header">
+                        <h2>Recent Results</h2>
+                        <button type="button" className="link-btn" onClick={() => setTab('matches')}>
+                          All Matches →
+                        </button>
+                      </div>
+                      {playedMatches.length === 0 ? (
+                        <p className="muted">No played matches yet.</p>
+                      ) : (
+                        playedMatches.slice(-3).reverse().map((m) => (
+                          <div className="match-item" key={m.id}>
+                            <span>
+                              <span className="pill-tag">{m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase()}</span>
+                              <b className="team-name-bold">{nameOf(m.home_id)}</b> vs <b className="team-name-bold">{nameOf(m.away_id)}</b>
+                            </span>
+                            <span className="score-chip">{m.home_score} - {m.away_score}</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="section-card">
+                      <div className="card-header">
+                        <h2>Performance Leaders</h2>
+                        <button type="button" className="link-btn" onClick={() => setTab('stats')}>
+                          All Stats →
+                        </button>
+                      </div>
+
+                      {topRated && (
+                        <div className="spotlight-row">
+                          <div>
+                            <div className="spotlight-name">{topRated.player_name}</div>
+                            <div className="spotlight-sub">Highest Rating · {topRated.team_name}</div>
+                          </div>
+                          <div className="spotlight-metric">
+                            <div className="spotlight-val">{topRated.avgRating.toFixed(2)}</div>
+                            <div className="spotlight-lbl">Avg</div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="spotlight-row">
+                        <div>
+                          <div className="spotlight-name">{topScorer?.sub || '—'}</div>
+                          <div className="spotlight-sub">Top Scorer</div>
+                        </div>
+                        <div className="spotlight-metric">
+                          <div className="spotlight-val">{topScorer?.label || '—'}</div>
+                          <div className="spotlight-lbl">Goals</div>
+                        </div>
+                      </div>
+
+                      <div className="spotlight-row">
+                        <div>
+                          <div className="spotlight-name">{topPoss?.sub || '—'}</div>
+                          <div className="spotlight-sub">Highest Possession</div>
+                        </div>
+                        <div className="spotlight-metric">
+                          <div className="spotlight-val">{topPoss?.label || '—'}</div>
+                          <div className="spotlight-lbl">Possession</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="section-card">
+                      <div className="card-header">
+                        <h2>Next Matches</h2>
+                        <button type="button" className="link-btn" onClick={() => setTab('matches')}>
+                          Fixtures →
+                        </button>
+                      </div>
+                      {upcomingMatches.length === 0 ? (
+                        <p className="muted">No scheduled fixtures left.</p>
+                      ) : (
+                        upcomingMatches.slice(0, 3).map((m) => (
+                          <div className="match-item" key={m.id}>
+                            <span>
+                              <span className="pill-tag">{m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase()}</span>
+                              <b className="team-name-bold">{nameOf(m.home_id)}</b> vs <b className="team-name-bold">{nameOf(m.away_id)}</b>
+                            </span>
+                            <span className="score-chip">VS</span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </section>
+              </>
+            )}
+
+            {tab === 'standings' && (
+              <section className="section-card">
+                <div className="card-header">
+                  <h2>Full League Standings</h2>
+                </div>
+                {renderStandingsTable(null)}
+              </section>
+            )}
+
+            {tab === 'stats' && (
+              <>
+                <section className="section-card">
+                  <div className="card-header"><h2>Stat Leaders</h2></div>
+                  <div className="leaders-grid">
+                    {leaders.map((item) => (
+                      <div className="stat-tile" key={item.title}>
+                        <div className="stat-tile-k">{item.title}</div>
+                        <div className="stat-tile-v">{item.label}</div>
+                        <div className="stat-tile-s">{item.sub}</div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="section-card">
+                  <div className="card-header"><h2>Player Totals Breakdown</h2></div>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th className="sticky-col">Player</th>
+                          <th className="num">W</th>
+                          <th className="num">GF</th>
+                          <th className="num">Poss %</th>
+                          <th className="num">SOT</th>
+                          <th className="num">Pass</th>
+                          <th className="num">Tackles</th>
+                          <th className="num">Saves</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {standings.map((p) => {
+                          const avgPoss = p.statCounts.possession
+                            ? (p.statTotals.possession / p.statCounts.possession).toFixed(1)
+                            : '—'
+                          return (
+                            <tr key={p.id}>
+                              <td className="sticky-col"><span className="team-name-bold">{p.name}</span></td>
+                              <td className="num">{p.w}</td>
+                              <td className="num">{p.gf}</td>
+                              <td className="num">{avgPoss}</td>
+                              <td className="num">{p.statTotals.shots_on_target ?? 0}</td>
+                              <td className="num">{p.statTotals.successful_passes ?? 0}</td>
+                              <td className="num">{p.statTotals.tackles ?? 0}</td>
+                              <td className="num">{p.statTotals.saves ?? 0}</td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </>
+            )}
+
+            {tab === 'ratings' && (
+              <section className="section-card">
+                <div className="card-header"><h2>Team-Scoped Player Ratings</h2></div>
+                <p className="muted" style={{ marginBottom: 10 }}>
+                  Grouped by team + player so identical names on different teams stay completely separate.
+                </p>
+                <div className="nav-pills" style={{ marginBottom: 12 }}>
+                  {ratingTeams.map((t) => (
+                    <button
+                      type="button"
+                      key={t}
+                      className={`nav-pill ${teamFilter === t ? 'active' : ''}`}
+                      onClick={() => setTeamFilter(t)}
+                    >
+                      {t === 'ALL' ? 'All Teams' : t}
+                    </button>
+                  ))}
+                </div>
+
+                {filteredRatings.length === 0 ? (
+                  <p className="muted">No player ratings uploaded yet.</p>
+                ) : (
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th className="sticky-col">Player</th>
+                          <th>Team</th>
+                          <th className="num">Apps</th>
+                          <th className="num">Avg Rating</th>
+                          <th className="num">Range</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredRatings.map((item, idx) => (
+                          <tr key={`${item.team_name}::${item.player_name}`}>
+                            <td><span className="pos-num">{idx + 1}</span></td>
+                            <td className="sticky-col"><span className="team-name-bold">{item.player_name}</span></td>
+                            <td><span className="pill-tag">{item.team_name}</span></td>
+                            <td className="num">{item.appearances}</td>
+                            <td className="num"><b>{item.avgRating.toFixed(2)}</b></td>
+                            <td className="num">{item.minRating} – {item.maxRating}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {tab === 'matches' && (
+              <>
+                <section className="section-card">
+                  <div className="card-header"><h2>Recent Results ({playedMatches.length})</h2></div>
+                  {playedMatches.length === 0 && <p className="muted">No matches played yet.</p>}
+                  {playedMatches.map((m) => (
+                    <div className="match-item" key={m.id}>
+                      <span>
+                        <span className="pill-tag">{m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase()}</span>
+                        <b className="team-name-bold">{nameOf(m.home_id)}</b> vs <b className="team-name-bold">{nameOf(m.away_id)}</b>
+                      </span>
+                      <span className="score-chip">
+                        {m.home_score} - {m.away_score}
+                        {m.home_pens != null && m.away_pens != null ? ` (${m.home_pens}-${m.away_pens}p)` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </section>
+
+                <section className="section-card">
+                  <div className="card-header"><h2>Upcoming Fixtures ({upcomingMatches.length})</h2></div>
+                  {upcomingMatches.length === 0 && <p className="muted">No scheduled fixtures left.</p>}
+                  {upcomingMatches.map((m) => (
+                    <div className="match-item" key={m.id}>
+                      <span>
+                        <span className="pill-tag">{m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase()}</span>
+                        <b className="team-name-bold">{nameOf(m.home_id)}</b> vs <b className="team-name-bold">{nameOf(m.away_id)}</b>
+                      </span>
+                      <span className="muted">Scheduled</span>
+                    </div>
+                  ))}
+                </section>
+              </>
+            )}
+
+            {tab === 'knockout' && (
+              <section className="section-card">
+                <div className="card-header"><h2>Knockout Stage</h2></div>
+                {knockoutMatches.map((m) => (
+                  <div className="match-item" key={m.id}>
+                    <span>
+                      <span className="pill-tag">{m.stage.toUpperCase()}</span>
+                      <b className="team-name-bold">{nameOf(m.home_id)}</b> vs <b className="team-name-bold">{nameOf(m.away_id)}</b>
+                    </span>
+                    <span className="score-chip">
+                      {m.status === 'played'
+                        ? `${m.home_score} - ${m.away_score}${m.home_pens != null && m.away_pens != null ? ` (${m.home_pens}-${m.away_pens}p)` : ''}`
+                        : 'Upcoming'}
+                    </span>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {tab === 'ai' && (
+              <section className="ai-page-shell" aria-label="Dedicated AI Assistant Page">
+                <div className="ai-page-top">
+                  <div>
+                    <h2 className="ai-page-title">eFootball Tournament AI</h2>
+                    <p className="ai-page-sub">Instant tournament answers grounded in live standings, stats, and ratings</p>
+                  </div>
+                  <button type="button" className="link-btn" onClick={() => setTab('home')}>
+                    ← Back to Hub
+                  </button>
+                </div>
+
+                <div className="ai-page-messages">
+                  {messages.map((m, i) => (
+                    <div className={`gpt-msg ${m.role}`} key={i}>{m.text}</div>
+                  ))}
+                  {chatBusy && <div className="gpt-msg bot">Checking tournament records...</div>}
+                </div>
+
+                <div className="gpt-bottom">
+                  <div className="gpt-chips">
+                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('Who is currently 1st in the standings?')}>
+                      Who is 1st?
+                    </button>
+                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('Who is the top scorer?')}>
+                      Top scorer
+                    </button>
+                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('Who has the highest average player rating by team?')}>
+                      Highest player ratings
+                    </button>
+                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('What are the played match results so far?')}>
+                      Played results
+                    </button>
+                  </div>
+
+                  <form
+                    className="gpt-composer"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      askText(question)
+                    }}
+                  >
+                    <textarea
+                      placeholder="Ask anything about this tournament..."
+                      value={question}
+                      onChange={(e) => setQuestion(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          askText(question)
+                        }
+                      }}
+                      disabled={chatBusy}
+                    />
+                    <button type="submit" className="gpt-send" disabled={chatBusy || !question.trim()}>
+                      Send
+                    </button>
+                  </form>
+                </div>
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false, message: "" }
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || "Unexpected render error" }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 24, fontFamily: "sans-serif" }}>
+          <h2>Low-Signal / Render Recovery</h2>
+          <p>{this.state.message}</p>
+          <button type="button" onClick={() => window.location.reload()}>Retry</button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+export default function App() {
+  const [isOnline, setIsOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true)
+
+  useEffect(() => {
+    return subscribeConnection(({ online }) => {
+      setIsOnline(online)
+      if (online) {
+        window.location.reload()
+      }
+    })
+  }, [])
+
+  return (
+    <AppErrorBoundary>
+      {!isOnline && (
+        <div style={{ padding: "10px 16px", background: "#fef3c7", color: "#78350f", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span>Weak or offline signal — waiting for connection.</span>
+          <button type="button" onClick={() => window.location.reload()}>Retry</button>
+        </div>
+      )}
+      <BrowserRouter>
+        <Routes>
+          <Route path="/admin" element={<Admin />} />
+          <Route path="*" element={<VisitorHome />} />
+        </Routes>
+      </BrowserRouter>
+    </AppErrorBoundary>
+  )
+}
