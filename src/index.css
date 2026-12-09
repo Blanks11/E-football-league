@@ -2757,3 +2757,16 @@ header.topbar {
 .section-card .trend-down{color:#ef4444!important}
 .section-card .trend-flat{background:#9aa3b2!important}
 @media (prefers-reduced-motion: reduce){.trend i{animation:none!important}.trend .a2{display:none}}
+
+/* Arrow pulse now travels with the floating arrow, and everything is slower */
+.trend .mv{position:absolute;inset:0;display:block}
+.trend-up .mv{animation:trendMoverUp 4.4s ease-in-out infinite}
+.trend-down .mv{animation:trendMoverDown 4.4s ease-in-out infinite}
+.trend .mv .a1{animation:none}
+.trend-up .mv .a2{transform:translate(-50%,0) rotate(45deg);animation:trendPulseUp2 3s ease-out infinite}
+.trend-down .mv .a2{transform:translate(-50%,0) rotate(225deg);animation:trendPulseDown2 3s ease-out infinite}
+@keyframes trendMoverUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes trendMoverDown{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+@keyframes trendPulseUp2{0%{opacity:.85;transform:translate(-50%,0) rotate(45deg)}100%{opacity:0;transform:translate(-50%,-11px) rotate(45deg)}}
+@keyframes trendPulseDown2{0%{opacity:.85;transform:translate(-50%,0) rotate(225deg)}100%{opacity:0;transform:translate(-50%,11px) rotate(225deg)}}
+@media (prefers-reduced-motion: reduce){.trend .mv{animation:none!important}}

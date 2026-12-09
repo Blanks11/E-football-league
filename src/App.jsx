@@ -465,7 +465,7 @@ function TrendMark({ kind }) {
   if (kind === 'up' || kind === 'down') {
     return (
       <span className={`trend trend-${kind}`} title={kind === 'up' ? 'Rising / winning' : 'Dropping / losing'}>
-        <i className="a1" /><i className="a2" />
+        <span className="mv"><i className="a1" /><i className="a2" /></span>
       </span>
     )
   }
