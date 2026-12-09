@@ -2689,3 +2689,26 @@ header.topbar {
     animation: none !important;
   }
 }
+
+
+.crest-img {
+  width: 22px !important;
+  height: 22px !important;
+  max-width: 22px !important;
+  max-height: 22px !important;
+  object-fit: contain !important;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.match-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.match-item .score-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
