@@ -702,14 +702,25 @@ function VisitorHome() {
 
   // up = rose in the table or won last, down = dropped or lost last, none = static or draw
   const movement = useMemo(() => {
-    const played = matches
-      .filter((m) => m.stage === 'league' && m.status === 'played' && m.home_score != null && m.away_score != null)
-      .sort((a, b) => (a.matchday - b.matchday) || (a.id - b.id))
-    const out = {}
-    played.forEach((m) => {
+    const played = matches.filter((m) => m.stage === 'league' && m.status === 'played' && m.home_score != null && m.away_score != null)
+    if (!played.length) return {}
+    const md = (m) => Number(m.matchday) || 0
+    const latest = Math.max(...played.map(md))
+    const round = played.filter((m) => md(m) === latest)
+    const before = computeStandingsFromMatches(players, matches.filter((m) => !round.includes(m)))
+    const beforePos = Object.fromEntries(before.map((r, i) => [r.id, i + 1]))
+    const result = {}
+    round.forEach((m) => {
       const h = m.home_score, a = m.away_score
-      out[m.home_id] = h > a ? 'up' : h < a ? 'down' : 'none'
-      out[m.away_id] = a > h ? 'up' : a < h ? 'down' : 'none'
+      result[m.home_id] = h > a ? 'up' : h < a ? 'down' : 'none'
+      result[m.away_id] = a > h ? 'up' : a < h ? 'down' : 'none'
+    })
+    const out = {}
+    standings.forEach((r, i) => {
+      const delta = beforePos[r.id] != null ? beforePos[r.id] - (i + 1) : 0
+      const res = result[r.id]
+      if (res === 'up' || res === 'down') out[r.id] = res
+      else out[r.id] = delta > 0 ? 'up' : delta < 0 ? 'down' : 'none'
     })
     return out
   }, [players, matches, standings])
