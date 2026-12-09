@@ -76,7 +76,7 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
 
   let bodyH = 120
   if (Array.isArray(fixtureRows)) {
-    bodyH = Math.max(fixtureRows.length, 1) * 54 + 16
+    bodyH = Math.max(fixtureRows.length, 1) * 114 + 16
   } else if (Array.isArray(cards) && cards.length > 0) {
     const cols = 2
     const rCount = Math.ceil(cards.length / cols)
@@ -154,7 +154,8 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
     })
   } else if (Array.isArray(fixtureRows)) {
     const safeFixtures = fixtureRows.length > 0 ? fixtureRows : []
-    const rowH = 54
+    const cardH = 104
+    const cardGap = 10
     const tableW = width - padX * 2
     const matchCrests = [
       ...new Set(safeFixtures.flatMap((f) => [f.homeCrest, f.awayCrest]).filter(Boolean)),
@@ -170,55 +171,69 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
 
     if (safeFixtures.length === 0) {
       ctx.fillStyle = "rgba(255, 255, 255, 0.05)"
-      ctx.fillRect(padX, contentTop, tableW, rowH)
+      ctx.fillRect(padX, contentTop, tableW, 54)
       ctx.fillStyle = "rgba(226, 232, 240, 0.8)"
       ctx.font = "600 15px system-ui, -apple-system, sans-serif"
-      ctx.fillText("No fixtures available for this matchday.", padX + 16, contentTop + 32)
+      ctx.textAlign = "center"
+      ctx.fillText("No fixtures available for this matchday.", width / 2, contentTop + 32)
+      ctx.textAlign = "left"
     } else {
       safeFixtures.forEach((f, idx) => {
-        const y = contentTop + idx * rowH
-        ctx.fillStyle = idx % 2 === 0 ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.02)"
-        ctx.fillRect(padX, y, tableW, rowH - 6)
-        ctx.strokeStyle = "rgba(255, 230, 0, 0.18)"
+        const y = contentTop + idx * (cardH + cardGap)
+        ctx.fillStyle = idx % 2 === 0 ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.025)"
+        ctx.fillRect(padX, y, tableW, cardH)
+        ctx.strokeStyle = "rgba(255, 230, 0, 0.22)"
         ctx.lineWidth = 1
-        ctx.strokeRect(padX, y, tableW, rowH - 6)
+        ctx.strokeRect(padX, y, tableW, cardH)
 
-        const midY = y + (rowH - 6) / 2
         const centerX = width / 2
+        const cSize = 20
+        const topLineY = y + 26
+        const midLineY = y + 56
+        const botLineY = y + 86
 
+        // Match badge on top-left
         ctx.fillStyle = "#FFE600"
-        ctx.font = "700 13px system-ui, -apple-system, sans-serif"
+        ctx.font = "700 12px system-ui, -apple-system, sans-serif"
         ctx.textAlign = "left"
-        ctx.fillText(`#${idx + 1}`, padX + 14, midY + 5)
+        ctx.fillText(`#${idx + 1}`, padX + 14, topLineY)
 
-        const centerLabel = f.statusLabel || "VS"
-        ctx.fillStyle = f.isPlayed ? "#FFE600" : "#FFFFFF"
-        ctx.font = "800 16px system-ui, -apple-system, sans-serif"
-        ctx.textAlign = "center"
-        ctx.fillText(centerLabel, centerX, midY + 5)
-
+        // Line 1: Home crest + name centered
+        const homeName = String(f.homeName || "TBD")
         const homeImg = f.homeCrest ? crestMap.get(f.homeCrest) : null
-        const cSize = 22
-        const homeCursorX = centerX - 58
-        ctx.fillStyle = "#FFFFFF"
         ctx.font = "700 15px system-ui, -apple-system, sans-serif"
-        ctx.textAlign = "right"
-        ctx.fillText(String(f.homeName || "TBD"), homeCursorX, midY + 5)
+        const homeTextW = ctx.measureText(homeName).width
+        const homeTotalW = (homeImg ? cSize + 8 : 0) + homeTextW
+        let hx = centerX - homeTotalW / 2
         if (homeImg) {
-          const textW = ctx.measureText(String(f.homeName || "TBD")).width
-          ctx.drawImage(homeImg, homeCursorX - textW - cSize - 10, midY - cSize / 2, cSize, cSize)
-        }
-
-        const awayImg = f.awayCrest ? crestMap.get(f.awayCrest) : null
-        let awayCursorX = centerX + 58
-        if (awayImg) {
-          ctx.drawImage(awayImg, awayCursorX, midY - cSize / 2, cSize, cSize)
-          awayCursorX += cSize + 10
+          ctx.drawImage(homeImg, hx, topLineY - cSize / 2 - 4, cSize, cSize)
+          hx += cSize + 8
         }
         ctx.fillStyle = "#FFFFFF"
-        ctx.font = "700 15px system-ui, -apple-system, sans-serif"
         ctx.textAlign = "left"
-        ctx.fillText(String(f.awayName || "TBD"), awayCursorX, midY + 5)
+        ctx.fillText(homeName, hx, topLineY)
+
+        // Line 2: VS or score centered
+        const centerLabel = f.statusLabel || "VS"
+        ctx.fillStyle = f.isPlayed ? "#FFE600" : "rgba(255, 230, 0, 0.9)"
+        ctx.font = "800 14px system-ui, -apple-system, sans-serif"
+        ctx.textAlign = "center"
+        ctx.fillText(centerLabel, centerX, midLineY)
+
+        // Line 3: Away crest + name centered
+        const awayName = String(f.awayName || "TBD")
+        const awayImg = f.awayCrest ? crestMap.get(f.awayCrest) : null
+        ctx.font = "700 15px system-ui, -apple-system, sans-serif"
+        const awayTextW = ctx.measureText(awayName).width
+        const awayTotalW = (awayImg ? cSize + 8 : 0) + awayTextW
+        let ax = centerX - awayTotalW / 2
+        if (awayImg) {
+          ctx.drawImage(awayImg, ax, botLineY - cSize / 2 - 4, cSize, cSize)
+          ax += cSize + 8
+        }
+        ctx.fillStyle = "#FFFFFF"
+        ctx.textAlign = "left"
+        ctx.fillText(awayName, ax, botLineY)
       })
       ctx.textAlign = "left"
     }
@@ -1608,18 +1623,21 @@ function VisitorHome() {
                       const awayObj = players.find((pl) => pl.id === m.away_id) || { name: nameOf(m.away_id) }
                       const played = m.status === "played" && m.home_score != null && m.away_score != null
                       return (
-                        <div className="match-item" key={m.id || idx}>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                            <span className="pill-tag">MD{activeMatchdayGroup.matchday} · #{idx + 1}</span>
+                        <div className="match-item match-item-vertical" key={m.id || idx}>
+                          <span className="pill-tag">MD{activeMatchdayGroup.matchday} · #{idx + 1}</span>
+                          <div className="match-team-line">
                             <CrestIcon player={homeObj} />
                             <b className="team-name-bold">{homeObj.name}</b>
-                            <span className="muted">vs</span>
+                          </div>
+                          <div className="match-vs-line">
+                            <span className="score-chip">
+                              {played ? `${m.home_score} - ${m.away_score}` : "VS"}
+                            </span>
+                          </div>
+                          <div className="match-team-line">
                             <CrestIcon player={awayObj} />
                             <b className="team-name-bold">{awayObj.name}</b>
-                          </span>
-                          <span className="score-chip">
-                            {played ? `${m.home_score} - ${m.away_score}` : "Upcoming"}
-                          </span>
+                          </div>
                         </div>
                       )
                     })
