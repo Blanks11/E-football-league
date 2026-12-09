@@ -726,7 +726,7 @@ function VisitorHome() {
   }, [players, matches, standings])
 
   const matchdayGroups = useMemo(() => {
-    const FIXTURES_PER_MD = 6
+    const FIXTURES_PER_MD = Math.max(1, Math.floor((players?.length || 14) / 2))
     const leagueOnly = (matches || []).filter((m) => m.stage === "league")
     const sourceList = leagueOnly.length > 0 ? leagueOnly : (matches || [])
 
@@ -1707,7 +1707,7 @@ function VisitorHome() {
               <>
                 <section className="section-card">
                   <div className="card-header">
-                    <h2>Matchdays Hub (6 Fixtures / Matchday)</h2>
+                    <h2>{`Matchdays Hub (${FIXTURES_PER_MD} Fixtures / Matchday)`}</h2>
                     <button
                       type="button"
                       className="link-btn"
