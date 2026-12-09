@@ -5,18 +5,32 @@ import Admin from './Admin.jsx'
 import { subscribeConnection } from './netGuard.js'
 
 
-function loadHeroWatermark() {
+function loadCanvasImage(src) {
   return new Promise((resolve) => {
+    if (!src) return resolve(null)
     const img = new Image()
     img.crossOrigin = "anonymous"
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
-    img.src = "/hero-logo.png"
+    img.src = src
   })
 }
 
 async function downloadStatPng({ filename, title, subtitle, columns, rows, cards }) {
-  const watermark = await loadHeroWatermark()
+  const watermark = await loadCanvasImage("/hero-logo.png")
+  const safeRows = rows && rows.length > 0 ? rows : null
+
+  const crestMap = new Map()
+  if (safeRows) {
+    const uniqueCrests = [...new Set(safeRows.map((r) => r.crest).filter(Boolean))]
+    await Promise.all(
+      uniqueCrests.map(async (url) => {
+        const img = await loadCanvasImage(url)
+        if (img) crestMap.set(url, img)
+      })
+    )
+  }
+
   const width = 960
   const padX = 36
   const topH = 112
@@ -28,8 +42,8 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
     const rCount = Math.ceil(cards.length / cols)
     bodyH = rCount * 104 + 24
   } else {
-    const list = rows || []
-    bodyH = 44 + Math.max(list.length, 1) * 44 + 20
+    const count = safeRows ? safeRows.length : 1
+    bodyH = 44 + Math.max(count, 1) * 44 + 20
   }
 
   const height = topH + bodyH + footerH
@@ -92,9 +106,17 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
       }
     })
   } else {
-    const safeRows = rows && rows.length > 0 ? rows : [columns.map((_, i) => (i === 0 ? "No data yet" : "—"))]
+    const normalizedRows = safeRows
+      ? safeRows.map((r) => (Array.isArray(r) ? { cells: r, crest: "" } : { cells: r.cells || [], crest: r.crest || "" }))
+      : [{ cells: columns.map((_, i) => (i === 0 ? "No data yet" : "—")), crest: "" }]
+
     const tableW = width - padX * 2
-    const colW = tableW / columns.length
+    const firstColW = 280
+    const restCols = Math.max(columns.length - 1, 1)
+    const restColW = (tableW - firstColW) / restCols
+
+    const colX = (i) => (i === 0 ? padX : padX + firstColW + (i - 1) * restColW)
+    const colWidth = (i) => (i === 0 ? firstColW : restColW)
 
     // Header bar
     ctx.fillStyle = "rgba(255, 230, 0, 0.16)"
@@ -103,23 +125,35 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
     ctx.fillStyle = "#FFE600"
     ctx.font = "700 13px system-ui, -apple-system, sans-serif"
     columns.forEach((col, i) => {
-      const textX = i === 0 ? padX + 12 : padX + i * colW + colW - 12
-      ctx.textAlign = i === 0 ? "left" : "right"
+      const rightAlign = i >= 2
+      const textX = rightAlign ? colX(i) + colWidth(i) - 12 : colX(i) + 12
+      ctx.textAlign = rightAlign ? "right" : "left"
       ctx.fillText(String(col).toUpperCase(), textX, contentTop + 24)
     })
 
     // Rows
-    safeRows.forEach((r, rIdx) => {
+    normalizedRows.forEach((r, rIdx) => {
       const y = contentTop + 38 + rIdx * 42
       ctx.fillStyle = rIdx % 2 === 0 ? "rgba(255, 255, 255, 0.04)" : "rgba(255, 255, 255, 0.015)"
       ctx.fillRect(padX, y, tableW, 42)
 
-      ctx.fillStyle = "#FFFFFF"
-      ctx.font = rIdx === 0 ? "700 15px system-ui, -apple-system, sans-serif" : "500 15px system-ui, -apple-system, sans-serif"
-      r.forEach((cell, cIdx) => {
-        const textX = cIdx === 0 ? padX + 12 : padX + cIdx * colW + colW - 12
-        ctx.textAlign = cIdx === 0 ? "left" : "right"
-        if (cIdx === r.length - 1 && rIdx === 0) ctx.fillStyle = "#FFE600"
+      const crestImg = r.crest ? crestMap.get(r.crest) : null
+
+      r.cells.forEach((cell, cIdx) => {
+        const rightAlign = cIdx >= 2
+        let textX = rightAlign ? colX(cIdx) + colWidth(cIdx) - 12 : colX(cIdx) + 12
+
+        if (cIdx === 1 && crestImg) {
+          const iconSize = 22
+          const iconX = colX(cIdx) + 10
+          const iconY = y + Math.round((42 - iconSize) / 2)
+          ctx.drawImage(crestImg, iconX, iconY, iconSize, iconSize)
+          textX = iconX + iconSize + 8
+        }
+
+        ctx.textAlign = rightAlign ? "right" : "left"
+        ctx.font = rIdx === 0 ? "700 15px system-ui, -apple-system, sans-serif" : "500 15px system-ui, -apple-system, sans-serif"
+        if (cIdx === r.cells.length - 1 && rIdx === 0) ctx.fillStyle = "#FFE600"
         else ctx.fillStyle = "#FFFFFF"
         ctx.fillText(String(cell ?? "—"), textX, y + 26)
       })
@@ -971,16 +1005,10 @@ function VisitorHome() {
                               title: "Tournament Standings",
                               subtitle: "Top 8 League Table",
                               columns: ["#", "Player", "P", "W", "D", "L", "GD", "PTS"],
-                              rows: standings.slice(0, 8).map((p, idx) => [
-                                idx + 1,
-                                p.name,
-                                p.p,
-                                p.w,
-                                p.d,
-                                p.l,
-                                p.gd,
-                                p.pts,
-                              ]),
+                              rows: standings.slice(0, 8).map((p, idx) => ({
+                                crest: getPlayerCrest(p),
+                                cells: [idx + 1, p.name, p.p, p.w, p.d, p.l, p.gd, p.pts],
+                              })),
                             })
                           }
                         >
@@ -1100,18 +1128,10 @@ function VisitorHome() {
                         title: "Full League Standings",
                         subtitle: "Complete Standings Table",
                         columns: ["#", "Player", "P", "W", "D", "L", "GF", "GA", "GD", "PTS"],
-                        rows: standings.map((p, idx) => [
-                          idx + 1,
-                          p.name,
-                          p.p,
-                          p.w,
-                          p.d,
-                          p.l,
-                          p.gf,
-                          p.ga,
-                          p.gd,
-                          p.pts,
-                        ]),
+                        rows: standings.map((p, idx) => ({
+                          crest: getPlayerCrest(p),
+                          cells: [idx + 1, p.name, p.p, p.w, p.d, p.l, p.gf, p.ga, p.gd, p.pts],
+                        })),
                       })
                     }
                   >
