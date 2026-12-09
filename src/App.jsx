@@ -941,7 +941,7 @@ function VisitorHome() {
           'apikey': anonKey,
           'Authorization': `Bearer ${anonKey}`,
         },
-        body: JSON.stringify({ question: trimmed, tournamentData }),
+        body: JSON.stringify({ question: trimmed }),
         signal: controller.signal,
       })
 
