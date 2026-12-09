@@ -111,12 +111,21 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
       : [{ cells: columns.map((_, i) => (i === 0 ? "No data yet" : "—")), crest: "" }]
 
     const tableW = width - padX * 2
-    const firstColW = 280
-    const restCols = Math.max(columns.length - 1, 1)
-    const restColW = (tableW - firstColW) / restCols
+    const rankColW = 56
+    const playerColW = 340
+    const statColsCount = Math.max(columns.length - 2, 1)
+    const statColW = (tableW - rankColW - playerColW) / statColsCount
 
-    const colX = (i) => (i === 0 ? padX : padX + firstColW + (i - 1) * restColW)
-    const colWidth = (i) => (i === 0 ? firstColW : restColW)
+    const colX = (i) => {
+      if (i === 0) return padX
+      if (i === 1) return padX + rankColW
+      return padX + rankColW + playerColW + (i - 2) * statColW
+    }
+    const colWidth = (i) => {
+      if (i === 0) return rankColW
+      if (i === 1) return playerColW
+      return statColW
+    }
 
     // Header bar
     ctx.fillStyle = "rgba(255, 230, 0, 0.16)"
@@ -141,11 +150,18 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
 
       r.cells.forEach((cell, cIdx) => {
         const rightAlign = cIdx >= 2
-        let textX = rightAlign ? colX(cIdx) + colWidth(cIdx) - 12 : colX(cIdx) + 12
+        const x0 = colX(cIdx)
+        const w0 = colWidth(cIdx)
+        let textX = rightAlign ? x0 + w0 - 12 : x0 + 10
+
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(x0, y, w0, 42)
+        ctx.clip()
 
         if (cIdx === 1 && crestImg) {
           const iconSize = 22
-          const iconX = colX(cIdx) + 10
+          const iconX = x0 + 10
           const iconY = y + Math.round((42 - iconSize) / 2)
           ctx.drawImage(crestImg, iconX, iconY, iconSize, iconSize)
           textX = iconX + iconSize + 8
@@ -156,6 +172,7 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
         if (cIdx === r.cells.length - 1 && rIdx === 0) ctx.fillStyle = "#FFE600"
         else ctx.fillStyle = "#FFFFFF"
         ctx.fillText(String(cell ?? "—"), textX, y + 26)
+        ctx.restore()
       })
     })
     ctx.textAlign = "left"
