@@ -90,6 +90,42 @@ export default function Admin() {
     }
   })
 
+  async function syncAnnouncementFromDb() {
+    try {
+      const { data, error } = await supabase
+        .from("announcements")
+        .select("*")
+        .eq("id", 1)
+        .maybeSingle()
+      if (error) return
+      if (!data || !data.active || !String(data.message || "").trim()) {
+        localStorage.removeItem("league_announcement_v1")
+        setActiveAnn(null)
+        return
+      }
+      const exp = data.expires_at ? Number(data.expires_at) : null
+      if (exp && Date.now() >= exp) {
+        localStorage.removeItem("league_announcement_v1")
+        setActiveAnn(null)
+        return
+      }
+      const normalized = {
+        active: true,
+        message: String(data.message),
+        expiresAt: exp,
+      }
+      localStorage.setItem("league_announcement_v1", JSON.stringify(normalized))
+      setActiveAnn(normalized)
+      setAnnMessage((prev) => prev || String(data.message))
+    } catch {
+      // Keep local fallback if network/table is unavailable
+    }
+  }
+
+  useEffect(() => {
+    syncAnnouncementFromDb()
+  }, [])
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = supabase.auth.onAuthStateChange((_, s) => setSession(s))
@@ -97,7 +133,7 @@ export default function Admin() {
   }, [])
 
 
-  function publishAnnouncement(e) {
+  async function publishAnnouncement(e) {
     e.preventDefault()
     const text = annMessage.trim()
     if (!text) {
@@ -106,25 +142,50 @@ export default function Admin() {
     }
     const hrs = Math.max(0.25, Number(annHours) || 24)
     const now = Date.now()
+    const expiresAt = now + hrs * 3600 * 1000
     const payload = {
       active: true,
       message: text,
       createdAt: now,
-      expiresAt: now + hrs * 3600 * 1000,
+      expiresAt,
       durationHours: hrs,
     }
+
+    const { error } = await supabase
+      .from("announcements")
+      .upsert(
+        { id: 1, message: text, active: true, expires_at: expiresAt, updated_at: new Date().toISOString() },
+        { onConflict: "id" }
+      )
+
+    if (error) {
+      setAnnStatus(`Saved locally; DB sync error: ${error.message}`)
+    } else {
+      setAnnStatus(`Published live for ${hrs}h across all devices.`)
+    }
+
     localStorage.setItem("league_announcement_v1", JSON.stringify(payload))
     window.dispatchEvent(new Event("storage"))
     setActiveAnn(payload)
-    setAnnStatus(`Published for ${hrs}h.`)
   }
 
-  function takeDownAnnouncement() {
+  async function takeDownAnnouncement() {
+    const { error } = await supabase
+      .from("announcements")
+      .upsert(
+        { id: 1, message: "", active: false, expires_at: null, updated_at: new Date().toISOString() },
+        { onConflict: "id" }
+      )
+
     localStorage.removeItem("league_announcement_v1")
     window.dispatchEvent(new Event("storage"))
     setActiveAnn(null)
     setAnnMessage("")
-    setAnnStatus("Announcement taken down. Section hidden.")
+    setAnnStatus(
+      error
+        ? `Hidden locally; DB takedown error: ${error.message}`
+        : "Announcement taken down live. Banner hidden for all visitors."
+    )
   }
 
   async function load() {
@@ -611,8 +672,20 @@ export default function Admin() {
         <select value={legs} onChange={e => setLegs(Number(e.target.value))}>
           {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
         </select>
-        <button onClick={applyLegs}>Apply</button>
-        <button className="alt" onClick={() => supabase.auth.signOut()}>Log out</button>
+        <div className="admin-btn-row" style={{ marginTop: 12 }}>
+          <button type="button" className="admin-btn-primary" onClick={applyLegs}>Apply Rounds</button>
+        </div>
+      </section>
+
+      <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>Admin Session</h2>
+          <span className="admin-side-tag">AUTH</span>
+        </div>
+        <p className="muted">Sign out of your admin session on this device.</p>
+        <div className="admin-btn-row" style={{ marginTop: 10 }}>
+          <button type="button" className="admin-btn-danger" onClick={() => supabase.auth.signOut()}>Log out</button>
+        </div>
       </section>
 
       <section className="admin-card">

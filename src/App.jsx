@@ -245,7 +245,7 @@ function VisitorHome() {
   const [chatBusy, setChatBusy] = useState(false)
 
   useEffect(() => {
-    const readAnnouncement = () => {
+    const applyCachedAnnouncement = () => {
       try {
         const raw = localStorage.getItem("league_announcement_v1");
         if (!raw) {
@@ -267,12 +267,45 @@ function VisitorHome() {
         setAnnouncement(null);
       }
     };
-    readAnnouncement();
-    const timer = setInterval(readAnnouncement, 15000);
-    window.addEventListener("storage", readAnnouncement);
+
+    const fetchRemoteAnnouncement = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("announcements")
+          .select("*")
+          .eq("id", 1)
+          .maybeSingle();
+        if (error) return;
+        if (!data || !data.active || !String(data.message || "").trim()) {
+          localStorage.removeItem("league_announcement_v1");
+          setAnnouncement(null);
+          return;
+        }
+        const exp = data.expires_at ? Number(data.expires_at) : null;
+        if (exp && Date.now() >= exp) {
+          localStorage.removeItem("league_announcement_v1");
+          setAnnouncement(null);
+          return;
+        }
+        const normalized = {
+          active: true,
+          message: String(data.message),
+          expiresAt: exp,
+        };
+        localStorage.setItem("league_announcement_v1", JSON.stringify(normalized));
+        setAnnouncement(normalized);
+      } catch {
+        applyCachedAnnouncement();
+      }
+    };
+
+    applyCachedAnnouncement();
+    fetchRemoteAnnouncement();
+    window.addEventListener("storage", applyCachedAnnouncement);
+    const timer = window.setInterval(fetchRemoteAnnouncement, 15000);
     return () => {
-      clearInterval(timer);
-      window.removeEventListener("storage", readAnnouncement);
+      window.removeEventListener("storage", applyCachedAnnouncement);
+      window.clearInterval(timer);
     };
   }, []);
 
