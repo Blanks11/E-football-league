@@ -156,20 +156,22 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
       : [{ cells: columns.map((_, i) => (i === 0 ? "No data yet" : "—")), crest: "" }]
 
     const tableW = width - padX * 2
-    const rankColW = 56
-    const playerColW = 340
-    const statColsCount = Math.max(columns.length - 2, 1)
-    const statColW = (tableW - rankColW - playerColW) / statColsCount
+    const pIdx = columns.findIndex((col) => String(col).toLowerCase() === "player")
+    const hasRankCol = pIdx === 1
+    const rankColW = hasRankCol ? 52 : 0
+    const playerColW = hasRankCol ? 310 : 340
+    const otherColsCount = Math.max(columns.length - (hasRankCol ? 2 : 1), 1)
+    const otherColW = (tableW - rankColW - playerColW) / otherColsCount
 
     const colX = (i) => {
-      if (i === 0) return padX
-      if (i === 1) return padX + rankColW
-      return padX + rankColW + playerColW + (i - 2) * statColW
+      let x = padX
+      for (let k = 0; k < i; k++) x += colWidth(k)
+      return x
     }
     const colWidth = (i) => {
-      if (i === 0) return rankColW
-      if (i === 1) return playerColW
-      return statColW
+      if (hasRankCol && i === 0) return rankColW
+      if (i === pIdx || (!hasRankCol && i === 0)) return playerColW
+      return otherColW
     }
 
     // Header bar
@@ -179,7 +181,7 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
     ctx.fillStyle = "#FFE600"
     ctx.font = "700 13px system-ui, -apple-system, sans-serif"
     columns.forEach((col, i) => {
-      const rightAlign = i >= 2
+      const rightAlign = i > (pIdx >= 0 ? pIdx : 0)
       const textX = rightAlign ? colX(i) + colWidth(i) - 12 : colX(i) + 12
       ctx.textAlign = rightAlign ? "right" : "left"
       ctx.fillText(String(col).toUpperCase(), textX, contentTop + 24)
@@ -194,7 +196,7 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
       const crestImg = r.crest ? crestMap.get(r.crest) : null
 
       r.cells.forEach((cell, cIdx) => {
-        const rightAlign = cIdx >= 2
+        const rightAlign = cIdx > (pIdx >= 0 ? pIdx : 0)
         const x0 = colX(cIdx)
         const w0 = colWidth(cIdx)
         let textX = rightAlign ? x0 + w0 - 12 : x0 + 10
@@ -648,23 +650,27 @@ function VisitorHome() {
     const topSavesRow = [...standings].sort(
       (a, b) => (b.statTotals.saves || 0) - (a.statTotals.saves || 0)
     )[0]
+    const avgPoss = topPossRow
+      ? (topPossRow.statTotals.possession / topPossRow.statCounts.possession).toFixed(1) + "%"
+      : "—"
     return [
       {
         title: "Top Scorer",
         label: topScorerRow ? `${topScorerRow.gf} Goals` : "—",
-        sub: topScorerRow?.name || "—",
+        sub: topScorerRow ? String(topScorerRow.name || "").replace(/[–—-]+$/g, "").trim() : "—",
+        crest: topScorerRow ? getPlayerCrest(topScorerRow) : "",
       },
       {
         title: "Highest Possession",
-        label: topPossRow
-          ? `${(topPossRow.statTotals.possession / topPossRow.statCounts.possession).toFixed(1)}%`
-          : "—",
-        sub: topPossRow?.name || "—",
+        label: avgPoss,
+        sub: topPossRow ? String(topPossRow.name || "").replace(/[–—-]+$/g, "").trim() : "—",
+        crest: topPossRow ? getPlayerCrest(topPossRow) : "",
       },
       {
         title: "Most Saves",
         label: topSavesRow ? `${topSavesRow.statTotals.saves || 0} Saves` : "—",
-        sub: topSavesRow?.name || "—",
+        sub: topSavesRow ? String(topSavesRow.name || "").replace(/[–—-]+$/g, "").trim() : "—",
+        crest: topSavesRow ? getPlayerCrest(topSavesRow) : "",
       },
     ]
   }, [standings])
@@ -1217,8 +1223,8 @@ function VisitorHome() {
                           cards: leaders.map((item) => ({
                             k: item.title,
                             v: item.label,
-                            m: "",
-                            crest: resolveCrestForEntity({ name: item.playerName || item.player_name || item.label, teamName: item.teamName || item.team_name || "", playersList: players }),
+                            m: item.sub && item.sub !== "—" ? item.sub : "",
+                            crest: item.crest || "",
                           }))
                         })}>Download PNG</button>
                       </div>
@@ -1241,7 +1247,10 @@ function VisitorHome() {
                           title: "Player Totals Breakdown",
                           subtitle: "Goals, Assists, Passes, Tackles & Saves",
                           columns: ["Player", "W", "GF", "Assists", "Tackles", "Saves"],
-                          rows: standings.map((p) => [String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.w, p.gf, p.statTotals.assists ?? 0, p.statTotals.tackles ?? 0, p.statTotals.saves ?? 0])
+                          rows: standings.map((p) => ({
+                            crest: getPlayerCrest(p),
+                            cells: [String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.w, p.gf, p.statTotals.assists ?? 0, p.statTotals.tackles ?? 0, p.statTotals.saves ?? 0],
+                          }))
                         })}>Download PNG</button>
                       </div>
                   <div className="table-wrap">
