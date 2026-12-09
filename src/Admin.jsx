@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
@@ -55,6 +55,8 @@ export default function Admin() {
   const [matches, setMatches] = useState([])
   const [file, setFile] = useState(null)
   const [matchId, setMatchId] = useState('')
+  const [fixtureOpen, setFixtureOpen] = useState(false)
+  const fixturePickerRef = useRef(null)
   const [form, setForm] = useState(EMPTY)
   const [read, setRead] = useState(null)
   const [msg, setMsg] = useState('')
@@ -197,6 +199,32 @@ export default function Admin() {
     setLegs(Math.max(1, ...m.data.map(x => x.leg)))
   }
   useEffect(() => { if (session) load() }, [session])
+
+  useEffect(() => {
+    if (!fixtureOpen) return
+    const onDocClick = (e) => {
+      if (fixturePickerRef.current && !fixturePickerRef.current.contains(e.target)) {
+        setFixtureOpen(false)
+      }
+    }
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setFixtureOpen(false)
+    }
+    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('touchstart', onDocClick, { passive: true })
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('touchstart', onDocClick)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [fixtureOpen])
+
+  const unplayedMatches = useMemo(() => {
+    return (matches || []).filter(
+      (m) => m.status !== 'played' && (m.home_score == null || m.away_score == null)
+    )
+  }, [matches])
 
   const name = id => players.find(p => p.id === id)?.name || ''
   const match = matches.find(m => m.id === Number(matchId))
@@ -623,13 +651,65 @@ export default function Admin() {
         {read && !read.full_time && <p className="warn">This may not be a full time screen.</p>}
 
         <label className="admin-label">Fixture</label>
-        <select value={matchId} onChange={e => pick(e.target.value)}>
-          <option value="">Choose a fixture</option>
-          {matches.map(m => <option key={m.id} value={m.id}>
-            {m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase()} {name(m.home_id)} v {name(m.away_id)}
-            {m.status === 'played' ? ' (played)' : ''}
-          </option>)}
-        </select>
+        <div className="fx-picker" ref={fixturePickerRef}>
+          <button
+            type="button"
+            className={`fx-trigger ${fixtureOpen ? 'is-open' : ''}`}
+            onClick={() => setFixtureOpen(o => !o)}
+            aria-expanded={fixtureOpen}
+          >
+            <span className="fx-trigger-main">
+              {match ? (
+                <>
+                  <span className="fx-badge">
+                    {match.stage === 'league' ? `MD${match.matchday}` : (match.stage || 'CUP').toUpperCase()}
+                  </span>
+                  <span className="fx-pair">{name(match.home_id)} vs {name(match.away_id)}</span>
+                </>
+              ) : (
+                <span className="fx-placeholder">
+                  Choose an unplayed fixture ({unplayedMatches.length} available)
+                </span>
+              )}
+            </span>
+            <span className={`fx-chevron ${fixtureOpen ? 'is-open' : ''}`} aria-hidden="true">▾</span>
+          </button>
+
+          <div className={`fx-menu ${fixtureOpen ? 'is-open' : ''}`} role="listbox">
+            <div className="fx-menu-inner">
+              {unplayedMatches.length === 0 ? (
+                <div className="fx-empty">All scheduled fixtures have been played.</div>
+              ) : (
+                unplayedMatches.map((m, idx) => {
+                  const active = String(m.id) === String(matchId)
+                  const tag = m.stage === 'league' ? `MD${m.matchday}` : (m.stage || 'CUP').toUpperCase()
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      className={`fx-option ${active ? 'is-selected' : ''}`}
+                      style={{ '--i': Math.min(idx, 12) }}
+                      onClick={() => {
+                        pick(String(m.id))
+                        setFixtureOpen(false)
+                      }}
+                    >
+                      <span className="fx-badge">{tag}</span>
+                      <span className="fx-option-teams">
+                        <b>{name(m.home_id)}</b>
+                        <span className="fx-vs">v</span>
+                        <b>{name(m.away_id)}</b>
+                      </span>
+                      <span className="fx-check">{active ? '✓' : '→'}</span>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        </div>
 
         {match && <>
           <div className="row" style={{ marginTop: 8 }}><b>{name(match.home_id)}</b><span /><b>{name(match.away_id)}</b></div>
