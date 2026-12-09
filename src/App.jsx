@@ -729,13 +729,12 @@ function VisitorHome() {
 
   const matchdayGroups = useMemo(() => {
     const FIXTURES_PER_MD = fixturesPerMd
-    const leagueOnly = (matches || []).filter((m) => m.stage === "league")
-    const sourceList = leagueOnly.length > 0 ? leagueOnly : (matches || [])
+    const leagueOnly = (matches || []).filter((m) => !m.stage || m.stage === "league")
 
     const byExplicitMd = new Map()
     const unassigned = []
 
-    for (const m of sourceList) {
+    for (const m of leagueOnly) {
       const mdNum = Number(m.matchday)
       if (Number.isInteger(mdNum) && mdNum >= 1) {
         if (!byExplicitMd.has(mdNum)) byExplicitMd.set(mdNum, [])
@@ -747,27 +746,45 @@ function VisitorHome() {
 
     const groups = []
     const orderedKeys = Array.from(byExplicitMd.keys()).sort((a, b) => a - b)
-    const flat = [...orderedKeys.flatMap((k) => byExplicitMd.get(k)), ...unassigned]
 
-    for (let i = 0; i < flat.length; i += FIXTURES_PER_MD) {
-      const mdNumber = Math.floor(i / FIXTURES_PER_MD) + 1
-      const chunk = flat.slice(i, i + FIXTURES_PER_MD)
-      const playedCount = chunk.filter(
+    for (const mdNumber of orderedKeys) {
+      const mdList = (byExplicitMd.get(mdNumber) || []).sort(
+        (a, b) => (Number(a.slot) || 999) - (Number(b.slot) || 999) || (Number(a.id) || 0) - (Number(b.id) || 0)
+      )
+      const playedCount = mdList.filter(
         (x) => x.status === "played" && x.home_score != null && x.away_score != null
       ).length
-      const isCompleted = chunk.length === FIXTURES_PER_MD && playedCount === FIXTURES_PER_MD
       groups.push({
         matchday: mdNumber,
-        fixtures: chunk,
+        fixtures: mdList,
         playedCount,
-        totalCount: chunk.length,
-        isCompleted,
+        totalCount: mdList.length,
+        isCompleted: mdList.length >= FIXTURES_PER_MD && playedCount === mdList.length,
         isUpcoming: playedCount === 0,
       })
     }
 
+    if (unassigned.length > 0) {
+      const baseMd = orderedKeys.length > 0 ? Math.max(...orderedKeys) + 1 : 1
+      for (let i = 0; i < unassigned.length; i += FIXTURES_PER_MD) {
+        const mdNumber = baseMd + Math.floor(i / FIXTURES_PER_MD)
+        const chunk = unassigned.slice(i, i + FIXTURES_PER_MD)
+        const playedCount = chunk.filter(
+          (x) => x.status === "played" && x.home_score != null && x.away_score != null
+        ).length
+        groups.push({
+          matchday: mdNumber,
+          fixtures: chunk,
+          playedCount,
+          totalCount: chunk.length,
+          isCompleted: chunk.length >= FIXTURES_PER_MD && playedCount === chunk.length,
+          isUpcoming: playedCount === 0,
+        })
+      }
+    }
+
     return groups
-  }, [matches])
+  }, [matches, fixturesPerMd])
 
   const activeMatchdayGroup = useMemo(() => {
     if (matchdayGroups.length === 0) {
