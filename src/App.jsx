@@ -1486,7 +1486,7 @@ function VisitorHome() {
                         columns: ["#", "Player", "Team", "Apps", "Avg", "Range"],
                         rows: filteredRatings.map((item, idx) => ({
                           crest: resolveCrestForEntity({ name: item.player_name, teamName: item.team_name, playersList: players }),
-                          cells: [idx + 1, item.player_name, item.team_name, item.apps, item.avgRating.toFixed(2), `${item.minRating} – ${item.maxRating}`],
+                          cells: [idx + 1, item.player_name, item.team_name, item.appearances ?? item.apps ?? 0, item.avgRating.toFixed(2), `${item.minRating} – ${item.maxRating}`],
                         }))
                       })}>Download PNG</button>
                     </div>
