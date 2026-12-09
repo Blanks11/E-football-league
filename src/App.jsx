@@ -146,6 +146,36 @@ function ShowcaseCrest({ src, fallbackCode }) {
 }
 
 function VisitorHome() {
+  const [tickerDrag, setTickerDrag] = React.useState({ active: false, x: 0, y: 0, startX: 0, startY: 0 });
+
+  function handleTickerPointerDown(e) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setTickerDrag({
+      active: true,
+      x: 0,
+      y: 0,
+      startX: e.clientX,
+      startY: e.clientY,
+    });
+  }
+
+  function handleTickerPointerMove(e) {
+    if (!tickerDrag.active) return;
+    setTickerDrag((prev) => ({
+      ...prev,
+      x: e.clientX - prev.startX,
+      y: e.clientY - prev.startY,
+    }));
+  }
+
+  function handleTickerPointerEnd(e) {
+    if (!tickerDrag.active) return;
+    if (e.currentTarget.hasPointerCapture && e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setTickerDrag({ active: false, x: 0, y: 0, startX: 0, startY: 0 });
+  }
+
   const [players, setPlayers] = useState([])
   const [matches, setMatches] = useState([])
   const [ratings, setRatings] = useState([])
@@ -506,7 +536,21 @@ function VisitorHome() {
         <div className="ticker-bar" aria-label="Live tournament statistics ticker">
           <span className="live-tag"><span className="live-dot" /> Live Stats</span>
           <div className="ticker-viewport">
-            <div className="ticker-track">
+            <div
+              className={`ticker-track ${tickerDrag.active ? "is-dragging" : ""}`}
+              onPointerDown={handleTickerPointerDown}
+              onPointerMove={handleTickerPointerMove}
+              onPointerUp={handleTickerPointerEnd}
+              onPointerCancel={handleTickerPointerEnd}
+              style={
+                tickerDrag.active
+                  ? {
+                      animation: "none",
+                      transform: `translate3d(${tickerDrag.x}px, ${tickerDrag.y}px, 0)`,
+                    }
+                  : undefined
+              }
+            >
               {[0, 1].map((dup) => (
                 <div className="ticker-group" key={dup} aria-hidden={dup === 1}>
                   {tickerCards.map((c, idx) => (
@@ -531,50 +575,33 @@ function VisitorHome() {
           <div key={tab} className="tab-panel-slide">
             {tab === 'home' && (
               <>
-                <section className="hero-extended">
-                  <div>
-                    <span className="hero-badge">Official Matchday Broadcast</span>
-                    <h1>eFootball League Hub</h1>
-                    <p>Live standings, qualification &amp; relegation zones, and team-scoped player ratings.</p>
-                    <div className="hero-actions">
-                      <button type="button" className="explore-standings-btn" onClick={() => setTab('standings')}>
-                        Explore Standings →
-                      </button>
-                      <button type="button" className="ai-jump-btn" onClick={() => setTab('ai')}>
-                        Open AI Assistant →
-                      </button>
-                    </div>
+                <section className="hero-extended hero-logo-center">
+                  <div className="hero-logo-wrap">
+                    <img
+                      src="/hero-logo.png"
+                      alt="eFootball League Hub"
+                      className="hero-center-logo"
+                    />
                   </div>
-
-                  <div className="showcase-slider-wrap" aria-label="Tournament visual showcase slider">
-                    <div className="showcase-track">
-                      {[0, 1].map((dup) => (
-                        <div className="showcase-group" key={dup} aria-hidden={dup === 1}>
-                          {showcaseSlides.map((s, idx) => (
-                            <div className={`visual-slide-card ${s.theme}`} key={`${dup}-${idx}`}>
-                              <ShowcaseCrest src={s.crestSrc} fallbackCode={s.code} />
-                              <span className="visual-tag">{s.tag}</span>
-                              <div className="visual-title">{s.title}</div>
-                            </div>
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="hero-meta">
-                    <div className="hero-stat">
-                      <span>Leader</span>
-                      <strong>{standings[0]?.name || '—'}</strong>
-                    </div>
-                    <div className="hero-stat">
-                      <span>Played</span>
-                      <strong>{playedMatches.length} / {matches.length || 0}</strong>
-                    </div>
-                    <div className="hero-stat">
-                      <span>Top Rating</span>
-                      <strong>{topRated ? `${topRated.avgRating.toFixed(2)}` : '—'}</strong>
-                    </div>
+                  <span className="hero-badge">Official Matchday Broadcast</span>
+                  <p className="hero-sub">
+                    Live standings, qualification &amp; relegation zones, and team-scoped player ratings.
+                  </p>
+                  <div className="hero-actions">
+                    <button
+                      type="button"
+                      className="explore-standings-btn"
+                      onClick={() => setTab('standings')}
+                    >
+                      Explore Standings →
+                    </button>
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => setTab('ai')}
+                    >
+                      Open AI Assistant →
+                    </button>
                   </div>
                 </section>
 

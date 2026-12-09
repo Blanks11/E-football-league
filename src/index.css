@@ -207,10 +207,7 @@ main {
   animation: r2lTicker 32s linear infinite;
 }
 
-.ticker-bar:hover .ticker-track,
-.ticker-bar:active .ticker-track {
-  animation-play-state: paused;
-}
+/* Idle animation runs continuously unless user is actively dragging */
 
 .ticker-group {
   display: flex;
@@ -1583,5 +1580,216 @@ table img,
   border-radius: 999px !important;
   padding: 7px 14px !important;
   font-size: 0.82rem !important;
+  font-weight: 700 !important;
+}
+
+/* Interactive 2D Ticker Dragging */
+.ticker-bar,
+.ticker-viewport {
+  overflow: visible;
+}
+
+.ticker-bar {
+  position: relative;
+  z-index: 20;
+}
+
+.ticker-viewport {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.ticker-track {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  will-change: transform;
+}
+
+.ticker-track.is-dragging {
+  cursor: grabbing;
+  z-index: 30;
+}
+
+/* === Centered Hero Logo, Identical Crest Box Fill & Contrast Fixes === */
+.hero-extended.hero-logo-center {
+  background-color: #0A2472 !important;
+  border: 1px solid rgba(255, 230, 0, 0.28) !important;
+  border-radius: 18px !important;
+  padding: 20px 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  gap: 10px !important;
+}
+
+.hero-logo-wrap {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+}
+
+.hero-center-logo {
+  display: block !important;
+  width: auto !important;
+  max-width: 220px !important;
+  max-height: 96px !important;
+  height: auto !important;
+  object-fit: contain !important;
+  border-radius: 12px !important;
+}
+
+.hero-logo-center .hero-sub {
+  margin: 0 !important;
+  max-width: 480px !important;
+  color: #F8FAFC !important;
+  font-size: 0.92rem !important;
+  line-height: 1.45 !important;
+}
+
+.hero-logo-center .hero-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  margin-top: 4px !important;
+}
+
+/* Identical solid fill on sliding/showcase crest boxes with crisp contrasting text */
+.showcase-card,
+.showcase-item,
+.crest-box,
+.showcase-crest-wrap {
+  background-color: #051447 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 14px !important;
+}
+
+.showcase-card *,
+.showcase-item *,
+.crest-box *,
+.showcase-crest-wrap * {
+  color: #FFFFFF !important;
+}
+
+.showcase-crest-img {
+  max-width: 56px !important;
+  max-height: 56px !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+
+/* Force high contrast on Recent Results, Performance Leaders, Next Matches & score/VS pills */
+.section-card .card-head h2,
+.section-card .card-head h3,
+.section-card .section-head h2,
+.section-card .section-head h3,
+.section-card h2,
+.section-card h3 {
+  color: #FFFFFF !important;
+}
+
+.section-card .match-row,
+.section-card .fixture-row,
+.section-card .leader-row,
+.section-card .stat-leader-card {
+  color: #F8FAFC !important;
+}
+
+.section-card .score-pill,
+.section-card .vs-pill,
+.section-card .match-score,
+.section-card .match-vs,
+.section-card button.ghost-btn,
+.section-card a.ghost-btn {
+  background-color: #051447 !important;
+  color: #FFE600 !important;
+  border: 1px solid rgba(255, 230, 0, 0.35) !important;
+}
+
+/* === Final Pass: Identical Crest Box Fill, Contrasting Names & Card Contrast === */
+.hero-extended.hero-logo-center {
+  background-color: #0A2472 !important;
+  border: 1px solid rgba(255, 230, 0, 0.28) !important;
+  border-radius: 18px !important;
+  padding: 20px 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 10px !important;
+}
+
+.hero-center-logo {
+  display: block !important;
+  margin: 0 auto !important;
+  width: auto !important;
+  max-width: 210px !important;
+  max-height: 92px !important;
+  height: auto !important;
+  object-fit: contain !important;
+  border-radius: 10px !important;
+}
+
+/* Identical solid fill on all sliding/showcase crest boxes with high-contrast names */
+.showcase-grid > *,
+.showcase-track > *,
+.showcase-card,
+.showcase-item,
+.crest-tile,
+.crest-box {
+  background-color: #051447 !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 14px !important;
+}
+
+.showcase-grid > * *,
+.showcase-track > * *,
+.showcase-card *,
+.showcase-item *,
+.crest-tile *,
+.crest-box * {
+  color: #FFFFFF !important;
+}
+
+.showcase-card .crest-name,
+.showcase-item .crest-name,
+.crest-tile span,
+.crest-box span {
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+
+/* High contrast on Recent Results, Performance Leaders, Next Matches & pills */
+.section-card,
+.section-card div,
+.section-card span,
+.section-card p,
+.section-card h1,
+.section-card h2,
+.section-card h3,
+.section-card h4 {
+  color: #F8FAFC;
+}
+
+.section-card .md-badge,
+.section-card .matchday-pill,
+.section-card .score-pill,
+.section-card .vs-pill {
+  background-color: #051447 !important;
+  color: #FFE600 !important;
+  border: 1px solid rgba(255, 230, 0, 0.35) !important;
+  font-weight: 700 !important;
+}
+
+.section-card .leader-stat,
+.section-card .stat-value,
+.section-card .stat-accent {
+  color: #FFE600 !important;
   font-weight: 700 !important;
 }
