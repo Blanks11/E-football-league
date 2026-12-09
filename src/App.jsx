@@ -243,6 +243,11 @@ function VisitorHome() {
   ])
   const [question, setQuestion] = useState("")
   const [chatBusy, setChatBusy] = useState(false)
+  const messagesEndRef = useRef(null)
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+  }, [messages, chatBusy, tab])
 
   useEffect(() => {
     const applyCachedAnnouncement = () => {
@@ -560,7 +565,7 @@ function VisitorHome() {
       const msg = err?.name === 'AbortError'
         ? `Request timed out calling ${baseUrl}/functions/v1/tournament-chat.`
         : `${err?.message || String(err)} (URL: ${baseUrl}/functions/v1/tournament-chat)`
-      setMessages((prev) => [...prev, { role: 'bot', text: `Error: ${msg}` }])
+      setMessages((prev) => [...prev, { role: 'bot', text: `Error: ${msg}`, fresh: true }])
     } finally {
       clearTimeout(timer)
       setChatBusy(false)
@@ -1089,9 +1094,17 @@ function VisitorHome() {
 
                 <div className="ai-page-messages">
                   {messages.map((m, i) => (
-                    <div className={`gpt-msg ${m.role}`} key={i}>{m.text}</div>
+                    <div className={`gpt-msg ${m.role} ${m.fresh ? 'ai-answer-landed' : ''}`} key={i}>{m.text}</div>
                   ))}
-                  {chatBusy && <div className="gpt-msg bot">Checking tournament records...</div>}
+                  {chatBusy && (
+                    <div className="gpt-msg bot ai-thinking-bubble" aria-live="polite">
+                      <span className="ai-thinking-label">Checking tournament records</span>
+                      <span className="ai-thinking-dots" aria-hidden="true">
+                        <i /><i /><i />
+                      </span>
+                    </div>
+                  )}
+                  <div ref={messagesEndRef} />
                 </div>
 
                 <div className="gpt-bottom">
