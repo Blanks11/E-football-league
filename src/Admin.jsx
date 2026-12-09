@@ -614,6 +614,48 @@ export default function Admin() {
         <button onClick={applyLegs}>Apply</button>
         <button className="alt" onClick={() => supabase.auth.signOut()}>Log out</button>
       </section>
+
+      <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>Important League Announcement</h2>
+          {activeAnn && <span className="admin-pill-active">Active</span>}
+        </div>
+        <p className="muted">
+          Publish a time-scheduled league notice just below the hero banner, or take it down immediately when done.
+        </p>
+        <form onSubmit={publishAnnouncement} className="admin-ann-form">
+          <label className="admin-label">Announcement Message</label>
+          <textarea
+            rows={3}
+            className="admin-textarea"
+            placeholder="Write an important message for players..."
+            value={annMessage}
+            onChange={(e) => setAnnMessage(e.target.value)}
+          />
+          <div className="admin-ann-controls">
+            <label className="admin-inline-label">
+              Duration (hours)
+              <input
+                type="number"
+                step="0.5"
+                min="0.5"
+                className="admin-num-input"
+                value={annHours}
+                onChange={(e) => setAnnHours(e.target.value)}
+              />
+            </label>
+            <div className="admin-btn-row">
+              <button type="submit" className="admin-btn-primary">Publish Announcement</button>
+              {activeAnn && (
+                <button type="button" className="admin-btn-danger" onClick={takeDownAnnouncement}>
+                  Take Down Now
+                </button>
+              )}
+            </div>
+          </div>
+          {annStatus && <p className="admin-status-msg">{annStatus}</p>}
+        </form>
+      </section>
     </main>
   )
 }
