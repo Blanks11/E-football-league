@@ -149,6 +149,7 @@ function VisitorHome() {
   const [tickerDrag, setTickerDrag] = React.useState({ active: false, x: 0, startX: 0 });
   const [logoDrag, setLogoDrag] = React.useState({ active: false, x: 0, startX: 0 });
   const [fixturesDrag, setFixturesDrag] = React.useState({ active: false, x: 0, startX: 0 });
+  const [fixturesAnimNonce, setFixturesAnimNonce] = React.useState(0);
 
   function handleFixturesPointerDown(e) {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -169,6 +170,7 @@ function VisitorHome() {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     setFixturesDrag({ active: false, x: 0, startX: 0 });
+    setFixturesAnimNonce((n) => n + 1);
   }
 
   function clampHorizontal(dx) {

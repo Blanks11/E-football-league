@@ -1905,14 +1905,19 @@ header.topbar {
   width: max-content !important;
   touch-action: pan-y !important;
   cursor: grab !important;
-  animation: fixturesSlideRightToLeft 36s linear infinite !important;
+  animation: fixturesSlideRightToLeft 120s linear infinite !important;
   transition: transform 0.22s ease-out !important;
 }
 
-.fixtures-marquee-track:hover,
 .fixtures-marquee-track.is-dragging {
-  animation-play-state: paused !important;
   cursor: grabbing !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+.fixtures-marquee-track:not(.is-dragging) {
+  animation: fixturesSlideRightToLeft 120s linear infinite !important;
+  animation-play-state: running !important;
 }
 
 .fixtures-marquee-track.is-dragging {
