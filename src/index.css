@@ -1887,3 +1887,118 @@ header.topbar {
   color: #FFFFFF !important;
   border: 1px solid rgba(255, 255, 255, 0.22) !important;
 }
+
+/* === Upcoming Matchdays Sliding Card (Right-to-Left Idle + Horizontal-Only Drag) === */
+.upcoming-carousel-card {
+  margin-bottom: 16px !important;
+  overflow: hidden !important;
+}
+
+.fixtures-marquee-viewport {
+  overflow: hidden !important;
+  width: 100% !important;
+  padding: 4px 0 !important;
+}
+
+.fixtures-marquee-track {
+  display: flex !important;
+  width: max-content !important;
+  touch-action: pan-y !important;
+  cursor: grab !important;
+  animation: fixturesSlideRightToLeft 36s linear infinite !important;
+  transition: transform 0.22s ease-out !important;
+}
+
+.fixtures-marquee-track:hover,
+.fixtures-marquee-track.is-dragging {
+  animation-play-state: paused !important;
+  cursor: grabbing !important;
+}
+
+.fixtures-marquee-track.is-dragging {
+  animation: none !important;
+  transition: none !important;
+}
+
+.fixtures-marquee-group {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding-right: 10px !important;
+}
+
+@keyframes fixturesSlideRightToLeft {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.fixture-slide-item {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  min-width: 220px !important;
+  padding: 10px 12px !important;
+  border-radius: 14px !important;
+  background-color: #051447 !important;
+  border: 1px solid rgba(255, 230, 0, 0.25) !important;
+  color: #FFFFFF !important;
+}
+
+.fixture-md-chip {
+  align-self: flex-start !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  background-color: #061A5C !important;
+  color: #FFE600 !important;
+  border: 1px solid rgba(255, 230, 0, 0.45) !important;
+}
+
+.fixture-matchup-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+
+.fixture-side {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-width: 68px !important;
+  text-align: center !important;
+}
+
+.fixture-slide-item .crest-img,
+.fixture-slide-item .crest-fallback {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 999px !important;
+  object-fit: cover !important;
+  flex-shrink: 0 !important;
+}
+
+.fixture-team-label {
+  display: block !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  color: #FFFFFF !important;
+  white-space: nowrap !important;
+}
+
+.fixture-vs-badge {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #FFE600 !important;
+  padding: 2px 7px !important;
+  border-radius: 6px !important;
+  background-color: #071B54 !important;
+  flex-shrink: 0 !important;
+}

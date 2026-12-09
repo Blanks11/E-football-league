@@ -148,6 +148,28 @@ function ShowcaseCrest({ src, fallbackCode }) {
 function VisitorHome() {
   const [tickerDrag, setTickerDrag] = React.useState({ active: false, x: 0, startX: 0 });
   const [logoDrag, setLogoDrag] = React.useState({ active: false, x: 0, startX: 0 });
+  const [fixturesDrag, setFixturesDrag] = React.useState({ active: false, x: 0, startX: 0 });
+
+  function handleFixturesPointerDown(e) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setFixturesDrag({ active: true, x: 0, startX: e.clientX });
+  }
+
+  function handleFixturesPointerMove(e) {
+    if (!fixturesDrag.active) return;
+    setFixturesDrag((prev) => ({
+      ...prev,
+      x: Math.max(-180, Math.min(180, e.clientX - prev.startX)),
+    }));
+  }
+
+  function handleFixturesPointerEnd(e) {
+    if (!fixturesDrag.active) return;
+    if (e.currentTarget.hasPointerCapture && e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setFixturesDrag({ active: false, x: 0, startX: 0 });
+  }
 
   function clampHorizontal(dx) {
     return Math.max(-140, Math.min(140, dx));
@@ -635,6 +657,63 @@ function VisitorHome() {
                       Open AI Assistant →
                     </button>
                   </div>
+                </section>
+
+                <section className="section-card upcoming-carousel-card" aria-label="Upcoming Matchday Fixtures">
+                  <div className="card-header">
+                    <h2>Upcoming Matchdays</h2>
+                    <button type="button" className="link-btn" onClick={() => setTab('matches')}>
+                      All Fixtures ({upcomingMatches.length}) →
+                    </button>
+                  </div>
+
+                  {upcomingMatches.length === 0 ? (
+                    <p className="muted">All scheduled fixtures have been played.</p>
+                  ) : (
+                    <div className="fixtures-marquee-viewport">
+                      <div
+                        className={`fixtures-marquee-track ${fixturesDrag.active ? "is-dragging" : ""}`}
+                        onPointerDown={handleFixturesPointerDown}
+                        onPointerMove={handleFixturesPointerMove}
+                        onPointerUp={handleFixturesPointerEnd}
+                        onPointerCancel={handleFixturesPointerEnd}
+                        style={
+                          fixturesDrag.active
+                            ? {
+                                animation: "none",
+                                transform: `translate3d(${fixturesDrag.x}px, 0, 0)`,
+                              }
+                            : undefined
+                        }
+                      >
+                        {[0, 1].map((dup) => (
+                          <div className="fixtures-marquee-group" key={dup} aria-hidden={dup === 1}>
+                            {upcomingMatches.map((m) => {
+                              const homePlayer = (players || []).find((p) => String(p.id) === String(m.home_id)) || { name: nameOf(m.home_id) };
+                              const awayPlayer = (players || []).find((p) => String(p.id) === String(m.away_id)) || { name: nameOf(m.away_id) };
+                              const mdLabel = m.stage === 'league' ? `MD${m.matchday}` : String(m.stage || 'UPCOMING').toUpperCase();
+                              return (
+                                <div className="fixture-slide-item" key={`${dup}-${m.id}`}>
+                                  <span className="fixture-md-chip">{mdLabel}</span>
+                                  <div className="fixture-matchup-row">
+                                    <span className="fixture-side">
+                                      <CrestIcon player={homePlayer} />
+                                      <span className="fixture-team-label">{nameOf(m.home_id)}</span>
+                                    </span>
+                                    <span className="fixture-vs-badge">VS</span>
+                                    <span className="fixture-side">
+                                      <CrestIcon player={awayPlayer} />
+                                      <span className="fixture-team-label">{nameOf(m.away_id)}</span>
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </section>
 
                 <section className="bento-grid">
