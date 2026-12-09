@@ -822,6 +822,63 @@ function VisitorHome() {
     return teamScopedRatings.filter((x) => x.team_name === teamFilter)
   }, [teamScopedRatings, teamFilter])
 
+  const getStatMetric = (row, keys) => {
+    const totals = row?.statTotals || {}
+    const counts = row?.statCounts || {}
+    for (const k of keys) {
+      if (totals[k] != null && Number.isFinite(Number(totals[k]))) {
+        return {
+          total: Number(totals[k]),
+          count: Number(counts[k] || 0),
+          avg: Number(counts[k] || 0) > 0 ? Number(totals[k]) / Number(counts[k]) : 0,
+        }
+      }
+    }
+    return { total: 0, count: 0, avg: 0 }
+  }
+
+  const statCategories = useMemo(() => {
+    return standings.map((p) => {
+      const shots = getStatMetric(p, ["total_shots", "totalShots", "shots"])
+      const sot = getStatMetric(p, ["shots_on_target", "shotsOnTarget", "on_target"])
+      const passes = getStatMetric(p, ["passes", "total_passes", "totalPasses"])
+      const succPasses = getStatMetric(p, ["successful_passes", "successfulPasses", "completed_passes"])
+      const interceptions = getStatMetric(p, ["interceptions"])
+      const tackles = getStatMetric(p, ["tackles"])
+      const corners = getStatMetric(p, ["corner_kicks", "cornerKicks", "corners"])
+      const crosses = getStatMetric(p, ["crosses"])
+      const freeKicks = getStatMetric(p, ["free_kicks", "freeKicks", "freekicks"])
+      const fouls = getStatMetric(p, ["fouls"])
+      const offsides = getStatMetric(p, ["offsides"])
+      const saves = getStatMetric(p, ["saves"])
+      const poss = getStatMetric(p, ["possession"])
+
+      const passAcc = passes.total > 0 ? ((succPasses.total / passes.total) * 100).toFixed(1) + "%" : "—"
+      const shotAcc = shots.total > 0 ? ((sot.total / shots.total) * 100).toFixed(1) + "%" : "—"
+
+      return {
+        id: p.id,
+        name: String(p.name || "").replace(/[–—-]+$/g, "").trim(),
+        crest: getPlayerCrest(p),
+        possAvg: poss.count > 0 ? poss.avg.toFixed(1) + "%" : "—",
+        shotsTotal: shots.total,
+        sotTotal: sot.total,
+        shotAcc,
+        passesTotal: passes.total,
+        succPassesTotal: succPasses.total,
+        passAcc,
+        interceptionsTotal: interceptions.total,
+        tacklesTotal: tackles.total,
+        cornersTotal: corners.total,
+        crossesTotal: crosses.total,
+        freeKicksTotal: freeKicks.total,
+        foulsTotal: fouls.total,
+        offsidesTotal: offsides.total,
+        savesTotal: saves.total,
+      }
+    })
+  }, [standings])
+
   const leaders = useMemo(() => {
     const topScorerRow = [...standings].sort((a, b) => b.gf - a.gf || b.pts - a.pts)[0]
     const topPossRow = [...standings]
@@ -856,8 +913,29 @@ function VisitorHome() {
         sub: topSavesRow ? String(topSavesRow.name || "").replace(/[–—-]+$/g, "").trim() : "—",
         crest: topSavesRow ? getPlayerCrest(topSavesRow) : "",
       },
+      ...[
+        { key: "shotsTotal", title: "Most Shots", unit: "Shots" },
+        { key: "sotTotal", title: "Shots on Target", unit: "On Target" },
+        { key: "succPassesTotal", title: "Successful Passes", unit: "Comp. Passes" },
+        { key: "interceptionsTotal", title: "Most Interceptions", unit: "Interceptions" },
+        { key: "tacklesTotal", title: "Most Tackles", unit: "Tackles" },
+        { key: "cornersTotal", title: "Most Corners", unit: "Corners" },
+        { key: "crossesTotal", title: "Most Crosses", unit: "Crosses" },
+        { key: "freeKicksTotal", title: "Free Kicks Won", unit: "Free Kicks" },
+        { key: "foulsTotal", title: "Most Fouls", unit: "Fouls" },
+        { key: "offsidesTotal", title: "Most Offsides", unit: "Offsides" },
+      ].map((cfg) => {
+        const best = [...statCategories].sort((a, b) => (b[cfg.key] || 0) - (a[cfg.key] || 0))[0]
+        const val = best ? (best[cfg.key] || 0) : 0
+        return {
+          title: cfg.title,
+          label: val > 0 ? `${val} ${cfg.unit}` : "—",
+          sub: best && val > 0 ? best.name : "—",
+          crest: best && val > 0 ? best.crest : "",
+        }
+      }),
     ]
-  }, [standings])
+  }, [standings, statCategories])
 
   const tickerCards = useMemo(() => {
     const cards = []
@@ -1468,6 +1546,92 @@ function VisitorHome() {
                             </tr>
                           )
                         })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <section className="section-card">
+                  <div className="card-header">
+                    <h2>Full Match Stats Breakdown</h2>
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() =>
+                        downloadStatPng({
+                          filename: "full-match-stats.png",
+                          title: "Full Match Stats Breakdown",
+                          subtitle: "Shots, Passing, Defense & Set Pieces",
+                          columns: ["#", "Player", "Shots", "SoT", "Pass %", "Int", "Tkl", "Cor", "Crs", "FK", "Fls", "Off"],
+                          rows: statCategories.map((r, idx) => ({
+                            crest: r.crest,
+                            cells: [
+                              idx + 1,
+                              r.name,
+                              r.shotsTotal,
+                              r.sotTotal,
+                              r.passAcc,
+                              r.interceptionsTotal,
+                              r.tacklesTotal,
+                              r.cornersTotal,
+                              r.crossesTotal,
+                              r.freeKicksTotal,
+                              r.foulsTotal,
+                              r.offsidesTotal,
+                            ],
+                          })),
+                        })
+                      }
+                    >
+                      Download PNG
+                    </button>
+                  </div>
+                  <div className="table-wrap">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Player</th>
+                          <th className="num">Shots</th>
+                          <th className="num">SoT</th>
+                          <th className="num">Shot Acc</th>
+                          <th className="num">Passes</th>
+                          <th className="num">Succ. Pass</th>
+                          <th className="num">Pass Acc</th>
+                          <th className="num">Int</th>
+                          <th className="num">Tkl</th>
+                          <th className="num">Corners</th>
+                          <th className="num">Crosses</th>
+                          <th className="num">Free Kicks</th>
+                          <th className="num">Fouls</th>
+                          <th className="num">Offsides</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {statCategories.map((r, idx) => (
+                          <tr key={r.id || r.name}>
+                            <td className="num">{idx + 1}</td>
+                            <td>
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                {r.crest && <img src={r.crest} alt="" className="crest-img" />}
+                                <b>{r.name}</b>
+                              </span>
+                            </td>
+                            <td className="num">{r.shotsTotal}</td>
+                            <td className="num">{r.sotTotal}</td>
+                            <td className="num">{r.shotAcc}</td>
+                            <td className="num">{r.passesTotal}</td>
+                            <td className="num">{r.succPassesTotal}</td>
+                            <td className="num">{r.passAcc}</td>
+                            <td className="num">{r.interceptionsTotal}</td>
+                            <td className="num">{r.tacklesTotal}</td>
+                            <td className="num">{r.cornersTotal}</td>
+                            <td className="num">{r.crossesTotal}</td>
+                            <td className="num">{r.freeKicksTotal}</td>
+                            <td className="num">{r.foulsTotal}</td>
+                            <td className="num">{r.offsidesTotal}</td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
