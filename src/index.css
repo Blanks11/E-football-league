@@ -2770,3 +2770,11 @@ header.topbar {
 @keyframes trendPulseUp2{0%{opacity:.85;transform:translate(-50%,0) rotate(45deg)}100%{opacity:0;transform:translate(-50%,-11px) rotate(45deg)}}
 @keyframes trendPulseDown2{0%{opacity:.85;transform:translate(-50%,0) rotate(225deg)}100%{opacity:0;transform:translate(-50%,11px) rotate(225deg)}}
 @media (prefers-reduced-motion: reduce){.trend .mv{animation:none!important}}
+
+/* restore arrow colors inside .mv wrapper */
+.trend-up .mv i{border-color:#22c55e!important;color:#22c55e}
+.trend-down .mv i{border-color:#ef4444!important;color:#ef4444}
+
+/* restore arrow colors inside .mv wrapper */
+.trend-up .mv i{border-color:#22c55e!important;color:#22c55e}
+.trend-down .mv i{border-color:#ef4444!important;color:#ef4444}
