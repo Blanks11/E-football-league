@@ -374,8 +374,8 @@ export default function Admin() {
   }
 
   if (!session) return (
-    <main>
-      <section>
+    <main className="admin-shell">
+      <section className="admin-card">
         <h1>Admin Login</h1>
         <label className="admin-label">Email</label>
         <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
@@ -384,6 +384,49 @@ export default function Admin() {
         <button onClick={login}>Log in</button>
         {msg && <p className="warn">{msg}</p>}
       </section>
+    
+      <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>Important League Announcement</h2>
+          {activeAnn && <span className="admin-pill-active">Active</span>}
+        </div>
+        <p className="muted">
+          Publish a time-scheduled league notice just below the hero banner, or take it down immediately when done.
+        </p>
+        <form onSubmit={publishAnnouncement} className="admin-ann-form">
+          <label className="admin-label">Announcement Message</label>
+          <textarea
+            rows={3}
+            className="admin-textarea"
+            placeholder="Write an important message for players..."
+            value={annMessage}
+            onChange={(e) => setAnnMessage(e.target.value)}
+          />
+          <div className="admin-ann-controls">
+            <label className="admin-inline-label">
+              Duration (hours)
+              <input
+                type="number"
+                step="0.5"
+                min="0.5"
+                className="admin-num-input"
+                value={annHours}
+                onChange={(e) => setAnnHours(e.target.value)}
+              />
+            </label>
+            <div className="admin-btn-row">
+              <button type="submit" className="admin-btn-primary">Publish Announcement</button>
+              {activeAnn && (
+                <button type="button" className="admin-btn-danger" onClick={takeDownAnnouncement}>
+                  Take Down Now
+                </button>
+              )}
+            </div>
+          </div>
+          {annStatus && <p className="admin-status-msg">{annStatus}</p>}
+        </form>
+      </section>
+
     </main>
   )
 
@@ -407,8 +450,12 @@ export default function Admin() {
     const selectValue = isCustom ? '__CUSTOM__' : (matchesList ? teamVal : '')
 
     return (
-      <div className="admin-section">
-        <h3>{label} Team Ratings</h3>
+      <div className="admin-subcard">
+        <div className="admin-subcard-head">
+          <h3>{label} Team Ratings</h3>
+          <span className="admin-side-tag">{side.toUpperCase()}</span>
+        </div>
+
         <label className="admin-label">Pick {label} Team from Tournament Players</label>
         <select value={selectValue} onChange={e => setTeamFromPicker(side, e.target.value)}>
           <option value="">Select {label.toLowerCase()} player/team...</option>
@@ -421,6 +468,7 @@ export default function Admin() {
         {isCustom && (
           <input
             type="text"
+            className="admin-text-input"
             placeholder={`Custom ${label.toLowerCase()} team name`}
             value={teamVal}
             onChange={e => setTeamVal(e.target.value)}
@@ -428,29 +476,39 @@ export default function Admin() {
         )}
 
         <label className="admin-label">Upload {label} Ratings Screenshots (up to {MAX_RATING_PHOTOS} photos)</label>
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={e => onSelectRatingFiles(side, e.target.files)}
-        />
-        {filesVal.length > 0 && (
-          <div style={{ fontSize: 12, marginTop: 4 }}>
-            Selected ({filesVal.length}/{MAX_RATING_PHOTOS}): {filesVal.map(f => f.name).join(', ')}{' '}
-            <button type="button" className="alt" onClick={() => setFilesVal([])}>Clear files</button>
-          </div>
-        )}
-        <button disabled={!filesVal.length || ratingBusy} onClick={() => extractSideRatings(side)}>
-          Read {label} Ratings ({filesVal.length || 0} {filesVal.length === 1 ? 'photo' : 'photos'})
-        </button>
+        <div className="admin-file-box">
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={e => onSelectRatingFiles(side, e.target.files)}
+          />
+          {filesVal.length > 0 && (
+            <div className="admin-file-meta">
+              <span>Selected ({filesVal.length}/{MAX_RATING_PHOTOS}): {filesVal.map(f => f.name).join(', ')}</span>
+              <button type="button" className="admin-btn-ghost" onClick={() => setFilesVal([])}>Clear files</button>
+            </div>
+          )}
+        </div>
+
+        <div className="admin-btn-row" style={{ marginTop: 10 }}>
+          <button
+            type="button"
+            className="admin-btn-primary"
+            disabled={!filesVal.length || ratingBusy}
+            onClick={() => extractSideRatings(side)}
+          >
+            Read {label} Ratings ({filesVal.length || 0} {filesVal.length === 1 ? 'photo' : 'photos'})
+          </button>
+        </div>
 
         {rows.length > 0 && (
-          <div style={{ marginTop: 10 }}>
-            <div style={{ fontSize: 12, marginBottom: 6 }}>
-              <b>{rows.length}</b> player{rows.length === 1 ? '' : 's'} ready to save for <b>{teamVal || label}</b>:
+          <div className="admin-ratings-editor">
+            <div className="admin-ratings-summary">
+              <b>{rows.length}</b> player{rows.length === 1 ? '' : 's'} ready to save for <b>{teamVal || label}</b>
             </div>
             {rows.map((r, idx) => (
-              <div className="row" key={idx} style={{ gap: 6, marginBottom: 6 }}>
+              <div className="admin-rating-row" key={idx}>
                 <input
                   type="text"
                   placeholder="Player name"
@@ -462,29 +520,31 @@ export default function Admin() {
                   step="0.1"
                   min="1"
                   max="10"
-                  style={{ maxWidth: 76 }}
+                  className="admin-rating-score"
                   value={r.rating}
                   onChange={e => editRatingRow(side, idx, 'rating', e.target.value)}
                 />
-                <label style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+                <label className="admin-xi-toggle">
                   <input
                     type="checkbox"
                     checked={r.starter}
                     onChange={e => editRatingRow(side, idx, 'starter', e.target.checked)}
-                  />{' '}
-                  XI
+                  />
+                  <span>XI</span>
                 </label>
-                <button type="button" className="alt" onClick={() => removeRatingRow(side, idx)}>
+                <button type="button" className="admin-btn-icon" onClick={() => removeRatingRow(side, idx)} title="Remove">
                   ×
                 </button>
               </div>
             ))}
-            <button type="button" className="alt" onClick={() => addRatingRow(side)}>
-              + Add player / sub
-            </button>
-            <button disabled={ratingBusy} onClick={() => saveSideRatings(side)}>
-              Save {rows.length} {label} Ratings ({teamVal || side})
-            </button>
+            <div className="admin-btn-row" style={{ marginTop: 8 }}>
+              <button type="button" className="admin-btn-ghost" onClick={() => addRatingRow(side)}>
+                + Add player / sub
+              </button>
+              <button type="button" className="admin-btn-primary" disabled={ratingBusy} onClick={() => saveSideRatings(side)}>
+                Save {rows.length} {label} Ratings ({teamVal || side})
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -492,8 +552,8 @@ export default function Admin() {
   }
 
   return (
-    <main>
-      <section>
+    <main className="admin-shell">
+      <section className="admin-card">
         <h1>Match Stats Upload</h1>
         <input type="file" accept="image/*" onChange={e => setFile(e.target.files[0])} />
         <button disabled={!file || busy} onClick={readShot}>Read screenshot</button>
@@ -516,43 +576,7 @@ export default function Admin() {
           {match.stage !== 'league' && <div className="row">{field('hp')}<span>Penalties</span>{field('ap')}</div>}
           {KEYS.map(k => <div className="row" key={k}>
             {stat('h', k)}<span>{k.replaceAll('_', ' ')}</span>{stat('a', k)}
-          
-      <section className="section-card" style={{ marginTop: 16 }}>
-        <div className="card-header">
-          <h2>Important League Announcement</h2>
-          {activeAnn && <span className="pill-tag">Active</span>}
-        </div>
-        <form onSubmit={publishAnnouncement} style={{ display: "grid", gap: 10 }}>
-          <textarea
-            rows={3}
-            placeholder="Write an important message for players..."
-            value={annMessage}
-            onChange={(e) => setAnnMessage(e.target.value)}
-          />
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-            <label style={{ fontSize: 13 }}>
-              Duration (hours):{" "}
-              <input
-                type="number"
-                step="0.5"
-                min="0.5"
-                value={annHours}
-                onChange={(e) => setAnnHours(e.target.value)}
-                style={{ width: 84, marginLeft: 4 }}
-              />
-            </label>
-            <button type="submit">Publish Announcement</button>
-            {activeAnn && (
-              <button type="button" onClick={takeDownAnnouncement}>
-                Take Down Now
-              </button>
-            )}
-          </div>
-          {annStatus && <p className="muted">{annStatus}</p>}
-        </form>
-      </section>
-
-</div>)}
+        </div>)}
           {poss > 0 && Math.abs(poss - 100) > 1 && <p className="warn">Possession does not add up to 100.</p>}
           {match.status === 'played' && <p className="warn">This fixture already has a result.</p>}
           <button className="alt" onClick={swap}>Swap sides</button>
@@ -561,7 +585,7 @@ export default function Admin() {
         </>}
       </section>
 
-      <section>
+      <section className="admin-card">
         <h2>Player Ratings Upload (Home &amp; Away)</h2>
         <p className="muted">
           Pick a fixture or choose Home and Away teams from the tournament player list, then upload up to {MAX_RATING_PHOTOS} ratings screenshots per side.
@@ -581,7 +605,7 @@ export default function Admin() {
         {ratingMsg && <p className="warn" style={{ marginTop: 10 }}>{ratingMsg}</p>}
       </section>
 
-      <section>
+      <section className="admin-card">
         <h2>League Rounds &amp; Session</h2>
         <label className="admin-label">League Legs</label>
         <select value={legs} onChange={e => setLegs(Number(e.target.value))}>
