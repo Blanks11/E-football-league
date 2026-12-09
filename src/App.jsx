@@ -4,6 +4,158 @@ import { supabase } from './supabase.js'
 import Admin from './Admin.jsx'
 import { subscribeConnection } from './netGuard.js'
 
+
+function loadHeroWatermark() {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.crossOrigin = "anonymous"
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = "/hero-logo.png"
+  })
+}
+
+async function downloadStatPng({ filename, title, subtitle, columns, rows, cards }) {
+  const watermark = await loadHeroWatermark()
+  const width = 960
+  const padX = 36
+  const topH = 112
+  const footerH = 74
+
+  let bodyH = 120
+  if (Array.isArray(cards) && cards.length > 0) {
+    const cols = 2
+    const rCount = Math.ceil(cards.length / cols)
+    bodyH = rCount * 104 + 24
+  } else {
+    const list = rows || []
+    bodyH = 44 + Math.max(list.length, 1) * 44 + 20
+  }
+
+  const height = topH + bodyH + footerH
+  const canvas = document.createElement("canvas")
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return
+
+  // Background navy gradient
+  const bg = ctx.createLinearGradient(0, 0, width, height)
+  bg.addColorStop(0, "#071B54")
+  bg.addColorStop(1, "#030D2E")
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, width, height)
+
+  // Gold top accent bar
+  ctx.fillStyle = "#FFE600"
+  ctx.fillRect(0, 0, width, 6)
+
+  // Title & subtitle
+  ctx.fillStyle = "#FFFFFF"
+  ctx.font = "800 28px system-ui, -apple-system, sans-serif"
+  ctx.fillText(title, padX, 52)
+
+  ctx.fillStyle = "rgba(226, 232, 240, 0.8)"
+  ctx.font = "500 15px system-ui, -apple-system, sans-serif"
+  ctx.fillText(subtitle || "eFootball League Hub", padX, 80)
+
+  const contentTop = topH
+
+  if (Array.isArray(cards) && cards.length > 0) {
+    const gap = 16
+    const cardW = (width - padX * 2 - gap) / 2
+    const cardH = 88
+    cards.forEach((c, idx) => {
+      const col = idx % 2
+      const row = Math.floor(idx / 2)
+      const x = padX + col * (cardW + gap)
+      const y = contentTop + row * (cardH + gap)
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.07)"
+      ctx.fillRect(x, y, cardW, cardH)
+      ctx.strokeStyle = "rgba(255, 230, 0, 0.35)"
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(x, y, cardW, cardH)
+
+      ctx.fillStyle = "#FFE600"
+      ctx.font = "700 12px system-ui, -apple-system, sans-serif"
+      ctx.fillText(String(c.k || "").toUpperCase(), x + 16, y + 26)
+
+      ctx.fillStyle = "#FFFFFF"
+      ctx.font = "700 19px system-ui, -apple-system, sans-serif"
+      ctx.fillText(String(c.v || "—"), x + 16, y + 53)
+
+      if (c.m) {
+        ctx.fillStyle = "rgba(226, 232, 240, 0.78)"
+        ctx.font = "600 13px system-ui, -apple-system, sans-serif"
+        ctx.fillText(String(c.m), x + 16, y + 75)
+      }
+    })
+  } else {
+    const safeRows = rows && rows.length > 0 ? rows : [columns.map((_, i) => (i === 0 ? "No data yet" : "—"))]
+    const tableW = width - padX * 2
+    const colW = tableW / columns.length
+
+    // Header bar
+    ctx.fillStyle = "rgba(255, 230, 0, 0.16)"
+    ctx.fillRect(padX, contentTop, tableW, 38)
+
+    ctx.fillStyle = "#FFE600"
+    ctx.font = "700 13px system-ui, -apple-system, sans-serif"
+    columns.forEach((col, i) => {
+      const textX = i === 0 ? padX + 12 : padX + i * colW + colW - 12
+      ctx.textAlign = i === 0 ? "left" : "right"
+      ctx.fillText(String(col).toUpperCase(), textX, contentTop + 24)
+    })
+
+    // Rows
+    safeRows.forEach((r, rIdx) => {
+      const y = contentTop + 38 + rIdx * 42
+      ctx.fillStyle = rIdx % 2 === 0 ? "rgba(255, 255, 255, 0.04)" : "rgba(255, 255, 255, 0.015)"
+      ctx.fillRect(padX, y, tableW, 42)
+
+      ctx.fillStyle = "#FFFFFF"
+      ctx.font = rIdx === 0 ? "700 15px system-ui, -apple-system, sans-serif" : "500 15px system-ui, -apple-system, sans-serif"
+      r.forEach((cell, cIdx) => {
+        const textX = cIdx === 0 ? padX + 12 : padX + cIdx * colW + colW - 12
+        ctx.textAlign = cIdx === 0 ? "left" : "right"
+        if (cIdx === r.length - 1 && rIdx === 0) ctx.fillStyle = "#FFE600"
+        else ctx.fillStyle = "#FFFFFF"
+        ctx.fillText(String(cell ?? "—"), textX, y + 26)
+      })
+    })
+    ctx.textAlign = "left"
+  }
+
+  // Bottom-right hero logo watermark
+  const footerY = height - footerH
+  ctx.fillStyle = "rgba(226, 232, 240, 0.65)"
+  ctx.font = "600 13px system-ui, -apple-system, sans-serif"
+  ctx.fillText("Generated from eFootball League Hub", padX, footerY + 42)
+
+  if (watermark) {
+    const wmMaxW = 140
+    const wmMaxH = 50
+    const ratio = Math.min(wmMaxW / (watermark.width || wmMaxW), wmMaxH / (watermark.height || wmMaxH), 1)
+    const wmW = Math.round((watermark.width || wmMaxW) * ratio)
+    const wmH = Math.round((watermark.height || wmMaxH) * ratio)
+    const wmX = width - padX - wmW
+    const wmY = height - 16 - wmH
+
+    ctx.save()
+    ctx.globalAlpha = 0.92
+    ctx.drawImage(watermark, wmX, wmY, wmW, wmH)
+    ctx.restore()
+  }
+
+  const link = document.createElement("a")
+  link.download = filename || "efootball-stats.png"
+  link.href = canvas.toDataURL("image/png")
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+}
+
 function computeStandingsFromMatches(playersList, matchList) {
   const base = {}
   for (const p of playersList) {
@@ -921,7 +1073,15 @@ function VisitorHome() {
             {tab === 'stats' && (
               <>
                 <section className="section-card">
-                  <div className="card-header"><h2>Stat Leaders</h2></div>
+                  <div className="card-header">
+                        <h2>Stat Leaders</h2>
+                        <button type="button" className="link-btn" onClick={() => downloadStatPng({
+                          filename: "stat-leaders.png",
+                          title: "Stat Leaders",
+                          subtitle: "Key Tournament Leaders",
+                          cards: leaders.map((item) => ({ k: item.title, v: item.label, m: "" }))
+                        })}>Download PNG</button>
+                      </div>
                   <div className="leaders-grid">
                     {leaders.map((item) => (
                       <div className="stat-tile" key={item.title}>
@@ -934,7 +1094,16 @@ function VisitorHome() {
                 </section>
 
                 <section className="section-card">
-                  <div className="card-header"><h2>Player Totals Breakdown</h2></div>
+                  <div className="card-header">
+                        <h2>Player Totals Breakdown</h2>
+                        <button type="button" className="link-btn" onClick={() => downloadStatPng({
+                          filename: "player-totals-breakdown.png",
+                          title: "Player Totals Breakdown",
+                          subtitle: "Goals, Assists, Passes, Tackles & Saves",
+                          columns: ["Player", "W", "GF", "Assists", "Tackles", "Saves"],
+                          rows: standings.map((p) => [p.name, p.w, p.gf, p.statTotals.assists ?? 0, p.statTotals.tackles ?? 0, p.statTotals.saves ?? 0])
+                        })}>Download PNG</button>
+                      </div>
                   <div className="table-wrap">
                     <table>
                       <thead>
@@ -976,7 +1145,16 @@ function VisitorHome() {
 
             {tab === 'ratings' && (
               <section className="section-card">
-                <div className="card-header"><h2>Team-Scoped Player Ratings</h2></div>
+                <div className="card-header">
+                      <h2>Team-Scoped Player Ratings</h2>
+                      <button type="button" className="link-btn" onClick={() => downloadStatPng({
+                        filename: "player-ratings.png",
+                        title: "Player Ratings",
+                        subtitle: teamFilter === "ALL" ? "All Teams" : teamFilter,
+                        columns: ["#", "Player", "Team", "Apps", "Avg", "Range"],
+                        rows: filteredRatings.map((item, idx) => [idx + 1, item.player_name, item.team_name, item.apps, item.avgRating.toFixed(2), `${item.minRating} – ${item.maxRating}`])
+                      })}>Download PNG</button>
+                    </div>
                 <p className="muted" style={{ marginBottom: 10 }}>
                   Grouped by team + player so identical names on different teams stay completely separate.
                 </p>
