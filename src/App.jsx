@@ -195,7 +195,7 @@ function computeStandingsFromMatches(playersList, matchList) {
   for (const p of playersList) {
     base[p.id] = {
       id: p.id,
-      name: p.name,
+      name: String(p.name || "").replace(/[–—-]+$/g, "").trim(),
       club_name: p.club_name || p.club || "",
       crest_url: p.crest_url || p.crest || "",
       mp: 0, w: 0, d: 0, l: 0,
@@ -634,7 +634,7 @@ function VisitorHome() {
         const crestSrc = getPlayerCrest(p)
         return {
           tag: clubName,
-          title: p.name,
+          title: String(p.name || "").replace(/[–—-]+$/g, "").trim(),
           crestSrc,
           code: clubName.slice(0, 2).toUpperCase(),
           theme: themes[i % themes.length],
@@ -680,7 +680,7 @@ function VisitorHome() {
         ...rest,
       })),
       playerStatTotals: standings.map((p) => ({
-        player: p.name,
+        player: String(p.name || "").replace(/[–—-]+$/g, "").trim(),
         wins: p.w,
         goalsFor: p.gf,
         goalsAgainst: p.ga,
@@ -1007,7 +1007,7 @@ function VisitorHome() {
                               columns: ["#", "Player", "P", "W", "D", "L", "GD", "PTS"],
                               rows: standings.slice(0, 8).map((p, idx) => ({
                                 crest: getPlayerCrest(p),
-                                cells: [idx + 1, p.name, p.p, p.w, p.d, p.l, p.gd, p.pts],
+                                cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gd, p.pts],
                               })),
                             })
                           }
@@ -1130,7 +1130,7 @@ function VisitorHome() {
                         columns: ["#", "Player", "P", "W", "D", "L", "GF", "GA", "GD", "PTS"],
                         rows: standings.map((p, idx) => ({
                           crest: getPlayerCrest(p),
-                          cells: [idx + 1, p.name, p.p, p.w, p.d, p.l, p.gf, p.ga, p.gd, p.pts],
+                          cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gf, p.ga, p.gd, p.pts],
                         })),
                       })
                     }
@@ -1173,7 +1173,7 @@ function VisitorHome() {
                           title: "Player Totals Breakdown",
                           subtitle: "Goals, Assists, Passes, Tackles & Saves",
                           columns: ["Player", "W", "GF", "Assists", "Tackles", "Saves"],
-                          rows: standings.map((p) => [p.name, p.w, p.gf, p.statTotals.assists ?? 0, p.statTotals.tackles ?? 0, p.statTotals.saves ?? 0])
+                          rows: standings.map((p) => [String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.w, p.gf, p.statTotals.assists ?? 0, p.statTotals.tackles ?? 0, p.statTotals.saves ?? 0])
                         })}>Download PNG</button>
                       </div>
                   <div className="table-wrap">
