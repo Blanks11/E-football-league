@@ -146,17 +146,47 @@ function ShowcaseCrest({ src, fallbackCode }) {
 }
 
 function VisitorHome() {
-  const [tickerDrag, setTickerDrag] = React.useState({ active: false, x: 0, y: 0, startX: 0, startY: 0 });
+  const [tickerDrag, setTickerDrag] = React.useState({ active: false, x: 0, startX: 0 });
+  const [logoDrag, setLogoDrag] = React.useState({ active: false, x: 0, startX: 0 });
+
+  function clampHorizontal(dx) {
+    return Math.max(-140, Math.min(140, dx));
+  }
 
   function handleTickerPointerDown(e) {
     e.currentTarget.setPointerCapture(e.pointerId);
-    setTickerDrag({
-      active: true,
-      x: 0,
-      y: 0,
-      startX: e.clientX,
-      startY: e.clientY,
-    });
+    setTickerDrag({ active: true, x: 0, startX: e.clientX });
+  }
+
+  function handleTickerPointerMove(e) {
+    if (!tickerDrag.active) return;
+    setTickerDrag((prev) => ({ ...prev, x: clampHorizontal(e.clientX - prev.startX) }));
+  }
+
+  function handleTickerPointerEnd(e) {
+    if (!tickerDrag.active) return;
+    if (e.currentTarget.hasPointerCapture && e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setTickerDrag({ active: false, x: 0, startX: 0 });
+  }
+
+  function handleLogoPointerDown(e) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setLogoDrag({ active: true, x: 0, startX: e.clientX });
+  }
+
+  function handleLogoPointerMove(e) {
+    if (!logoDrag.active) return;
+    setLogoDrag((prev) => ({ ...prev, x: clampHorizontal(e.clientX - prev.startX) }));
+  }
+
+  function handleLogoPointerEnd(e) {
+    if (!logoDrag.active) return;
+    if (e.currentTarget.hasPointerCapture && e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setLogoDrag({ active: false, x: 0, startX: 0 });
   }
 
   function handleTickerPointerMove(e) {
@@ -512,12 +542,21 @@ function VisitorHome() {
   return (
     <main>
       <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark">e</div>
-          <div>
-            <div className="brand-title">eFootball</div>
-            <div className="brand-sub">League Hub</div>
-          </div>
+        <div className="brand brand-top-logo">
+          <img
+            src="/hero-logo.png"
+            alt="eFootball League Hub"
+            className={`top-brand-logo ${logoDrag.active ? "is-dragging" : ""}`}
+            onPointerDown={handleLogoPointerDown}
+            onPointerMove={handleLogoPointerMove}
+            onPointerUp={handleLogoPointerEnd}
+            onPointerCancel={handleLogoPointerEnd}
+            style={
+              logoDrag.active
+                ? { transform: `translate3d(${logoDrag.x}px, 0, 0)` }
+                : undefined
+            }
+          />
         </div>
         <nav className="nav-pills" aria-label="Sections">
           <button className={`nav-pill ${tab === 'home' ? 'active' : ''}`} onClick={() => setTab('home')}>Home</button>
@@ -546,7 +585,7 @@ function VisitorHome() {
                 tickerDrag.active
                   ? {
                       animation: "none",
-                      transform: `translate3d(${tickerDrag.x}px, ${tickerDrag.y}px, 0)`,
+                      transform: `translate3d(${tickerDrag.x}px, 0, 0)`,
                     }
                   : undefined
               }
@@ -563,7 +602,7 @@ function VisitorHome() {
                 </div>
               ))}
             </div>
-          </div>
+        </div>
         </div>
       )}
 
@@ -575,14 +614,7 @@ function VisitorHome() {
           <div key={tab} className="tab-panel-slide">
             {tab === 'home' && (
               <>
-                <section className="hero-extended hero-logo-center">
-                  <div className="hero-logo-wrap">
-                    <img
-                      src="/hero-logo.png"
-                      alt="eFootball League Hub"
-                      className="hero-center-logo"
-                    />
-                  </div>
+                <section className="hero-extended hero-broadcast-panel">
                   <span className="hero-badge">Official Matchday Broadcast</span>
                   <p className="hero-sub">
                     Live standings, qualification &amp; relegation zones, and team-scoped player ratings.

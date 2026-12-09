@@ -1793,3 +1793,97 @@ table img,
   color: #FFE600 !important;
   font-weight: 700 !important;
 }
+
+/* === Top Brand Logo + Stacked Tabs + Horizontal-Only Drag + White Pill Fix === */
+.topbar,
+header.topbar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background-color: #071B54 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 18px !important;
+  padding: 12px 14px !important;
+}
+
+.brand-top-logo {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+}
+
+.top-brand-logo {
+  display: block !important;
+  max-height: 54px !important;
+  width: auto !important;
+  max-width: 180px !important;
+  object-fit: contain !important;
+  border-radius: 8px !important;
+  touch-action: pan-y !important;
+  cursor: grab !important;
+  animation: logoIdleSway 5s ease-in-out infinite !important;
+  transition: transform 0.22s ease-out !important;
+}
+
+.top-brand-logo.is-dragging {
+  animation: none !important;
+  transition: none !important;
+  cursor: grabbing !important;
+}
+
+@keyframes logoIdleSway {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(6px, 0, 0); }
+}
+
+.topbar nav,
+.nav-pills {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  width: 100% !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  padding-bottom: 2px !important;
+}
+
+/* Keep ticker strictly inside its strip and allow horizontal-only drag */
+.ticker-bar {
+  overflow: hidden !important;
+  z-index: 5 !important;
+}
+
+.ticker-viewport {
+  overflow: hidden !important;
+}
+
+.ticker-track {
+  touch-action: pan-y !important;
+}
+
+/* Eliminate bright white pill glare on matchday/team badges across cards & tables */
+.section-card .md-badge,
+.section-card .match-md,
+.section-card .fixture-md,
+.section-card .team-pill,
+.section-card .team-badge,
+.section-card span[class*="badge"],
+.section-card span[class*="pill"],
+.section-card span[class*="tag"] {
+  background-color: #051447 !important;
+  background-image: none !important;
+  color: #FFE600 !important;
+  border: 1px solid rgba(255, 230, 0, 0.35) !important;
+  font-weight: 700 !important;
+}
+
+.section-card td .team-pill,
+.section-card td .team-badge,
+.section-card td span[class*="badge"],
+.section-card td span[class*="pill"] {
+  background-color: #051447 !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
