@@ -961,9 +961,35 @@ function VisitorHome() {
                   <div className="section-card">
                     <div className="card-header">
                       <h2>Tournament Standings</h2>
-                      <button type="button" className="link-btn" onClick={() => setTab('standings')}>
-                        View Full Table →
-                      </button>
+                      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={() =>
+                            downloadStatPng({
+                              filename: "tournament-standings.png",
+                              title: "Tournament Standings",
+                              subtitle: "Top 8 League Table",
+                              columns: ["#", "Player", "P", "W", "D", "L", "GD", "PTS"],
+                              rows: standings.slice(0, 8).map((p, idx) => [
+                                idx + 1,
+                                p.name,
+                                p.p,
+                                p.w,
+                                p.d,
+                                p.l,
+                                p.gd,
+                                p.pts,
+                              ]),
+                            })
+                          }
+                        >
+                          Download PNG
+                        </button>
+                        <button type="button" className="link-btn" onClick={() => setTab('standings')}>
+                          View Full Table →
+                        </button>
+                      </div>
                     </div>
                     {renderStandingsTable(8)}
                   </div>
@@ -1065,6 +1091,32 @@ function VisitorHome() {
               <section className="section-card">
                 <div className="card-header">
                   <h2>Full League Standings</h2>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() =>
+                      downloadStatPng({
+                        filename: "full-league-standings.png",
+                        title: "Full League Standings",
+                        subtitle: "Complete Standings Table",
+                        columns: ["#", "Player", "P", "W", "D", "L", "GF", "GA", "GD", "PTS"],
+                        rows: standings.map((p, idx) => [
+                          idx + 1,
+                          p.name,
+                          p.p,
+                          p.w,
+                          p.d,
+                          p.l,
+                          p.gf,
+                          p.ga,
+                          p.gd,
+                          p.pts,
+                        ]),
+                      })
+                    }
+                  >
+                    Download PNG
+                  </button>
                 </div>
                 {renderStandingsTable(null)}
               </section>
