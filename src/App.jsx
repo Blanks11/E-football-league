@@ -51,7 +51,7 @@ function resolveCrestForEntity({ playerObj, name, teamName, playersList }) {
   return ""
 }
 
-async function downloadStatPng({ filename, title, subtitle, columns, rows, cards }) {
+async function downloadStatPng({ filename, title, subtitle, columns, rows, cards, fixtureRows }) {
   const watermark = await loadCanvasImage("/hero-logo.png")
   const safeRows = rows && rows.length > 0 ? rows : null
 
@@ -75,7 +75,9 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
   const footerH = 74
 
   let bodyH = 120
-  if (Array.isArray(cards) && cards.length > 0) {
+  if (Array.isArray(fixtureRows)) {
+    bodyH = Math.max(fixtureRows.length, 1) * 54 + 16
+  } else if (Array.isArray(cards) && cards.length > 0) {
     const cols = 2
     const rCount = Math.ceil(cards.length / cols)
     bodyH = rCount * 104 + 24
@@ -150,6 +152,76 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
         ctx.fillText(String(c.m), x + 16, y + 75)
       }
     })
+  } else if (Array.isArray(fixtureRows)) {
+    const safeFixtures = fixtureRows.length > 0 ? fixtureRows : []
+    const rowH = 54
+    const tableW = width - padX * 2
+    const matchCrests = [
+      ...new Set(safeFixtures.flatMap((f) => [f.homeCrest, f.awayCrest]).filter(Boolean)),
+    ]
+    await Promise.all(
+      matchCrests.map(async (url) => {
+        if (!crestMap.has(url)) {
+          const img = await loadCanvasImage(url)
+          if (img) crestMap.set(url, img)
+        }
+      })
+    )
+
+    if (safeFixtures.length === 0) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.05)"
+      ctx.fillRect(padX, contentTop, tableW, rowH)
+      ctx.fillStyle = "rgba(226, 232, 240, 0.8)"
+      ctx.font = "600 15px system-ui, -apple-system, sans-serif"
+      ctx.fillText("No fixtures available for this matchday.", padX + 16, contentTop + 32)
+    } else {
+      safeFixtures.forEach((f, idx) => {
+        const y = contentTop + idx * rowH
+        ctx.fillStyle = idx % 2 === 0 ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.02)"
+        ctx.fillRect(padX, y, tableW, rowH - 6)
+        ctx.strokeStyle = "rgba(255, 230, 0, 0.18)"
+        ctx.lineWidth = 1
+        ctx.strokeRect(padX, y, tableW, rowH - 6)
+
+        const midY = y + (rowH - 6) / 2
+        const centerX = width / 2
+
+        ctx.fillStyle = "#FFE600"
+        ctx.font = "700 13px system-ui, -apple-system, sans-serif"
+        ctx.textAlign = "left"
+        ctx.fillText(`#${idx + 1}`, padX + 14, midY + 5)
+
+        const centerLabel = f.statusLabel || "VS"
+        ctx.fillStyle = f.isPlayed ? "#FFE600" : "#FFFFFF"
+        ctx.font = "800 16px system-ui, -apple-system, sans-serif"
+        ctx.textAlign = "center"
+        ctx.fillText(centerLabel, centerX, midY + 5)
+
+        const homeImg = f.homeCrest ? crestMap.get(f.homeCrest) : null
+        const cSize = 22
+        const homeCursorX = centerX - 58
+        ctx.fillStyle = "#FFFFFF"
+        ctx.font = "700 15px system-ui, -apple-system, sans-serif"
+        ctx.textAlign = "right"
+        ctx.fillText(String(f.homeName || "TBD"), homeCursorX, midY + 5)
+        if (homeImg) {
+          const textW = ctx.measureText(String(f.homeName || "TBD")).width
+          ctx.drawImage(homeImg, homeCursorX - textW - cSize - 10, midY - cSize / 2, cSize, cSize)
+        }
+
+        const awayImg = f.awayCrest ? crestMap.get(f.awayCrest) : null
+        let awayCursorX = centerX + 58
+        if (awayImg) {
+          ctx.drawImage(awayImg, awayCursorX, midY - cSize / 2, cSize, cSize)
+          awayCursorX += cSize + 10
+        }
+        ctx.fillStyle = "#FFFFFF"
+        ctx.font = "700 15px system-ui, -apple-system, sans-serif"
+        ctx.textAlign = "left"
+        ctx.fillText(String(f.awayName || "TBD"), awayCursorX, midY + 5)
+      })
+      ctx.textAlign = "left"
+    }
   } else {
     const normalizedRows = safeRows
       ? safeRows.map((r) => (Array.isArray(r) ? { cells: r, crest: "" } : { cells: r.cells || [], crest: r.crest || "" }))
@@ -489,6 +561,7 @@ function VisitorHome() {
   const [announcement, setAnnouncement] = useState(null)
   const [tab, setTab] = useState("home")
   const [teamFilter, setTeamFilter] = useState("ALL")
+  const [selectedMatchday, setSelectedMatchday] = useState(1)
   const [messages, setMessages] = useState([
     { role: "bot", text: "Ask me about standings, top scorers, fixtures, or player ratings." },
   ])
@@ -598,6 +671,64 @@ function VisitorHome() {
     () => computeStandingsFromMatches(players, matches),
     [players, matches]
   )
+
+  const matchdayGroups = useMemo(() => {
+    const FIXTURES_PER_MD = 6
+    const leagueOnly = (matches || []).filter((m) => m.stage === "league")
+    const sourceList = leagueOnly.length > 0 ? leagueOnly : (matches || [])
+
+    const byExplicitMd = new Map()
+    const unassigned = []
+
+    for (const m of sourceList) {
+      const mdNum = Number(m.matchday)
+      if (Number.isInteger(mdNum) && mdNum >= 1) {
+        if (!byExplicitMd.has(mdNum)) byExplicitMd.set(mdNum, [])
+        byExplicitMd.get(mdNum).push(m)
+      } else {
+        unassigned.push(m)
+      }
+    }
+
+    const groups = []
+    const orderedKeys = Array.from(byExplicitMd.keys()).sort((a, b) => a - b)
+    const flat = [...orderedKeys.flatMap((k) => byExplicitMd.get(k)), ...unassigned]
+
+    for (let i = 0; i < flat.length; i += FIXTURES_PER_MD) {
+      const mdNumber = Math.floor(i / FIXTURES_PER_MD) + 1
+      const chunk = flat.slice(i, i + FIXTURES_PER_MD)
+      const playedCount = chunk.filter(
+        (x) => x.status === "played" && x.home_score != null && x.away_score != null
+      ).length
+      const isCompleted = chunk.length === FIXTURES_PER_MD && playedCount === FIXTURES_PER_MD
+      groups.push({
+        matchday: mdNumber,
+        fixtures: chunk,
+        playedCount,
+        totalCount: chunk.length,
+        isCompleted,
+        isUpcoming: playedCount === 0,
+      })
+    }
+
+    return groups
+  }, [matches])
+
+  const activeMatchdayGroup = useMemo(() => {
+    if (matchdayGroups.length === 0) {
+      return {
+        matchday: 1,
+        fixtures: [],
+        playedCount: 0,
+        totalCount: 0,
+        isCompleted: false,
+        isUpcoming: true,
+      }
+    }
+    return (
+      matchdayGroups.find((g) => g.matchday === selectedMatchday) || matchdayGroups[0]
+    )
+  }, [matchdayGroups, selectedMatchday])
 
   const teamScopedRatings = useMemo(() => {
     const map = new Map()
@@ -916,6 +1047,7 @@ function VisitorHome() {
           <button className={`nav-pill ${tab === 'stats' ? 'active' : ''}`} onClick={() => setTab('stats')}>Stats</button>
           <button className={`nav-pill ${tab === 'ratings' ? 'active' : ''}`} onClick={() => setTab('ratings')}>Ratings</button>
           <button className={`nav-pill ${tab === 'matches' ? 'active' : ''}`} onClick={() => setTab('matches')}>Fixtures</button>
+          <button className={`nav-pill ${tab === 'matchdays' ? 'active' : ''}`} onClick={() => setTab('matchdays')}>Matchdays</button>
           {knockoutMatches.length > 0 && (
             <button className={`nav-pill ${tab === 'knockout' ? 'active' : ''}`} onClick={() => setTab('knockout')}>Knockouts</button>
           )}
@@ -1354,6 +1486,146 @@ function VisitorHome() {
                   </div>
                 )}
               </section>
+            )}
+
+            {tab === 'matchdays' && (
+              <>
+                <section className="section-card">
+                  <div className="card-header">
+                    <h2>Matchdays Hub (6 Fixtures / Matchday)</h2>
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => setTab('matches')}
+                    >
+                      All Matches →
+                    </button>
+                  </div>
+                  <p className="muted" style={{ marginBottom: 12 }}>
+                    Select any matchday to view scheduled fixtures or completed scores and download a branded PNG card.
+                  </p>
+                  {matchdayGroups.length === 0 ? (
+                    <p className="muted">No matchdays scheduled yet.</p>
+                  ) : (
+                    <div className="nav-pills" style={{ marginBottom: 14, flexWrap: "wrap" }}>
+                      {matchdayGroups.map((g) => (
+                        <button
+                          type="button"
+                          key={g.matchday}
+                          className={`nav-pill ${activeMatchdayGroup.matchday === g.matchday ? 'active' : ''}`}
+                          onClick={() => setSelectedMatchday(g.matchday)}
+                        >
+                          MD {g.matchday} ({g.playedCount}/{g.totalCount})
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="card-header" style={{ marginTop: 6 }}>
+                    <div>
+                      <h3 style={{ margin: 0 }}>
+                        Matchday {activeMatchdayGroup.matchday}{" "}
+                        <span className="pill-tag" style={{ marginLeft: 8 }}>
+                          {activeMatchdayGroup.isCompleted
+                            ? "Completed"
+                            : activeMatchdayGroup.playedCount > 0
+                            ? `In Progress (${activeMatchdayGroup.playedCount}/${activeMatchdayGroup.totalCount})`
+                            : "Upcoming"}
+                        </span>
+                      </h3>
+                    </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => {
+                          const fixtureRows = activeMatchdayGroup.fixtures.map((m) => {
+                            const homeObj = players.find((pl) => pl.id === m.home_id) || { name: nameOf(m.home_id) }
+                            const awayObj = players.find((pl) => pl.id === m.away_id) || { name: nameOf(m.away_id) }
+                            const played = m.status === "played" && m.home_score != null && m.away_score != null
+                            return {
+                              homeName: homeObj.name,
+                              awayName: awayObj.name,
+                              homeCrest: getPlayerCrest(homeObj),
+                              awayCrest: getPlayerCrest(awayObj),
+                              isPlayed: played,
+                              statusLabel: played ? `${m.home_score} - ${m.away_score}` : "VS",
+                            }
+                          })
+
+                          downloadStatPng({
+                            filename: `matchday-${activeMatchdayGroup.matchday}-fixtures.png`,
+                            title: `Matchday ${activeMatchdayGroup.matchday} Fixtures`,
+                            subtitle: `${activeMatchdayGroup.fixtures.length} Scheduled Games`,
+                            fixtureRows,
+                          })
+                        }}
+                      >
+                        Download Fixtures PNG
+                      </button>
+
+                      {activeMatchdayGroup.playedCount > 0 && (
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={() => {
+                            const playedRows = activeMatchdayGroup.fixtures
+                              .filter((m) => m.status === "played" && m.home_score != null && m.away_score != null)
+                              .map((m) => {
+                                const homeObj = players.find((pl) => pl.id === m.home_id) || { name: nameOf(m.home_id) }
+                                const awayObj = players.find((pl) => pl.id === m.away_id) || { name: nameOf(m.away_id) }
+                                return {
+                                  homeName: homeObj.name,
+                                  awayName: awayObj.name,
+                                  homeCrest: getPlayerCrest(homeObj),
+                                  awayCrest: getPlayerCrest(awayObj),
+                                  isPlayed: true,
+                                  statusLabel: `${m.home_score} - ${m.away_score}`,
+                                }
+                              })
+
+                            downloadStatPng({
+                              filename: `matchday-${activeMatchdayGroup.matchday}-${activeMatchdayGroup.isCompleted ? "results" : "scores"}.png`,
+                              title: activeMatchdayGroup.isCompleted
+                                ? `Matchday ${activeMatchdayGroup.matchday} Full Results`
+                                : `Matchday ${activeMatchdayGroup.matchday} Completed Scores`,
+                              subtitle: `${playedRows.length} of ${activeMatchdayGroup.fixtures.length} Matches Completed`,
+                              fixtureRows: playedRows,
+                            })
+                          }}
+                        >
+                          {activeMatchdayGroup.isCompleted ? "Download Results PNG" : "Download Scores PNG"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {activeMatchdayGroup.fixtures.length === 0 ? (
+                    <p className="muted">No fixtures in this matchday yet.</p>
+                  ) : (
+                    activeMatchdayGroup.fixtures.map((m, idx) => {
+                      const homeObj = players.find((pl) => pl.id === m.home_id) || { name: nameOf(m.home_id) }
+                      const awayObj = players.find((pl) => pl.id === m.away_id) || { name: nameOf(m.away_id) }
+                      const played = m.status === "played" && m.home_score != null && m.away_score != null
+                      return (
+                        <div className="match-item" key={m.id || idx}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                            <span className="pill-tag">MD{activeMatchdayGroup.matchday} · #{idx + 1}</span>
+                            <CrestIcon player={homeObj} />
+                            <b className="team-name-bold">{homeObj.name}</b>
+                            <span className="muted">vs</span>
+                            <CrestIcon player={awayObj} />
+                            <b className="team-name-bold">{awayObj.name}</b>
+                          </span>
+                          <span className="score-chip">
+                            {played ? `${m.home_score} - ${m.away_score}` : "Upcoming"}
+                          </span>
+                        </div>
+                      )
+                    })
+                  )}
+                </section>
+              </>
             )}
 
             {tab === 'matches' && (
