@@ -16,13 +16,51 @@ function loadCanvasImage(src) {
   })
 }
 
+
+function resolveCrestForEntity({ playerObj, name, teamName, playersList }) {
+  if (playerObj) {
+    const direct = getPlayerCrest(playerObj)
+    if (direct) return direct
+  }
+  const list = Array.isArray(playersList) ? playersList : []
+  const cleanName = String(name || "").trim().toLowerCase()
+  const cleanTeam = String(teamName || "").trim().toLowerCase()
+
+  if (cleanName) {
+    const byName = list.find((pl) => String(pl.name || "").trim().toLowerCase() === cleanName)
+    if (byName) {
+      const c = getPlayerCrest(byName)
+      if (c) return c
+    }
+    if (PLAYER_CLUB_INFO[cleanName]?.crest) return PLAYER_CLUB_INFO[cleanName].crest
+  }
+
+  if (cleanTeam) {
+    const byTeamPlayer = list.find(
+      (pl) =>
+        String(pl.name || "").trim().toLowerCase() === cleanTeam ||
+        String(pl.club_name || pl.club || "").trim().toLowerCase() === cleanTeam
+    )
+    if (byTeamPlayer) {
+      const c = getPlayerCrest(byTeamPlayer)
+      if (c) return c
+    }
+    if (PLAYER_CLUB_INFO[cleanTeam]?.crest) return PLAYER_CLUB_INFO[cleanTeam].crest
+  }
+
+  return ""
+}
+
 async function downloadStatPng({ filename, title, subtitle, columns, rows, cards }) {
   const watermark = await loadCanvasImage("/hero-logo.png")
   const safeRows = rows && rows.length > 0 ? rows : null
 
   const crestMap = new Map()
-  if (safeRows) {
-    const uniqueCrests = [...new Set(safeRows.map((r) => r.crest).filter(Boolean))]
+  const cardCrests = Array.isArray(cards) ? cards.map((c) => c.crest).filter(Boolean) : []
+  const rowCrests = safeRows ? safeRows.map((r) => r.crest).filter(Boolean) : []
+  const allCrests = [...new Set([...rowCrests, ...cardCrests])]
+  if (allCrests.length > 0) {
+    const uniqueCrests = allCrests
     await Promise.all(
       uniqueCrests.map(async (url) => {
         const img = await loadCanvasImage(url)
@@ -95,9 +133,16 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
       ctx.font = "700 12px system-ui, -apple-system, sans-serif"
       ctx.fillText(String(c.k || "").toUpperCase(), x + 16, y + 26)
 
+      const cardCrest = c.crest ? crestMap.get(c.crest) : null
+      let cardTextX = x + 16
+      if (cardCrest) {
+        const cSize = 24
+        ctx.drawImage(cardCrest, x + 16, y + 34, cSize, cSize)
+        cardTextX = x + 16 + cSize + 8
+      }
       ctx.fillStyle = "#FFFFFF"
       ctx.font = "700 19px system-ui, -apple-system, sans-serif"
-      ctx.fillText(String(c.v || "—"), x + 16, y + 53)
+      ctx.fillText(String(c.v || "—"), cardTextX, y + 53)
 
       if (c.m) {
         ctx.fillStyle = "rgba(226, 232, 240, 0.78)"
@@ -159,7 +204,8 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
         ctx.rect(x0, y, w0, 42)
         ctx.clip()
 
-        if (cIdx === 1 && crestImg) {
+        const playerColIdx = Math.max(0, columns.findIndex((col) => String(col).toLowerCase() === "player"))
+        if (cIdx === playerColIdx && crestImg) {
           const iconSize = 22
           const iconX = x0 + 10
           const iconY = y + Math.round((42 - iconSize) / 2)
@@ -1168,7 +1214,12 @@ function VisitorHome() {
                           filename: "stat-leaders.png",
                           title: "Stat Leaders",
                           subtitle: "Key Tournament Leaders",
-                          cards: leaders.map((item) => ({ k: item.title, v: item.label, m: "" }))
+                          cards: leaders.map((item) => ({
+                            k: item.title,
+                            v: item.label,
+                            m: "",
+                            crest: resolveCrestForEntity({ name: item.playerName || item.player_name || item.label, teamName: item.teamName || item.team_name || "", playersList: players }),
+                          }))
                         })}>Download PNG</button>
                       </div>
                   <div className="leaders-grid">
@@ -1241,7 +1292,10 @@ function VisitorHome() {
                         title: "Player Ratings",
                         subtitle: teamFilter === "ALL" ? "All Teams" : teamFilter,
                         columns: ["#", "Player", "Team", "Apps", "Avg", "Range"],
-                        rows: filteredRatings.map((item, idx) => [idx + 1, item.player_name, item.team_name, item.apps, item.avgRating.toFixed(2), `${item.minRating} – ${item.maxRating}`])
+                        rows: filteredRatings.map((item, idx) => ({
+                          crest: resolveCrestForEntity({ name: item.player_name, teamName: item.team_name, playersList: players }),
+                          cells: [idx + 1, item.player_name, item.team_name, item.apps, item.avgRating.toFixed(2), `${item.minRating} – ${item.maxRating}`],
+                        }))
                       })}>Download PNG</button>
                     </div>
                 <p className="muted" style={{ marginBottom: 10 }}>
