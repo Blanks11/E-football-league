@@ -2739,3 +2739,21 @@ header.topbar {
   font-weight: 800;
   letter-spacing: 0.04em;
 }
+
+/* Table movement marks */
+.trend{position:relative;display:inline-block;width:18px;height:22px;margin-right:6px;vertical-align:middle;flex:none}
+.trend i{position:absolute;left:50%;top:7px;width:9px;height:9px;border-top:3px solid currentColor;border-left:3px solid currentColor;border-radius:1px}
+.trend-up{color:#16a34a}.trend-down{color:#ef4444}
+.trend-up .a1{transform:translate(-50%,0) rotate(45deg);animation:trendBobUp 2.6s ease-in-out infinite}
+.trend-up .a2{transform:translate(-50%,2px) rotate(45deg);opacity:0;animation:trendPulseUp 1.8s ease-out infinite}
+.trend-down .a1{transform:translate(-50%,0) rotate(225deg);animation:trendBobDown 2.6s ease-in-out infinite}
+.trend-down .a2{transform:translate(-50%,-2px) rotate(225deg);opacity:0;animation:trendPulseDown 1.8s ease-out infinite}
+.trend-flat{display:inline-block;width:16px;height:5px;border-radius:3px;background:#9aa3b2;margin-right:6px;vertical-align:middle;flex:none}
+@keyframes trendBobUp{0%,100%{transform:translate(-50%,0) rotate(45deg)}50%{transform:translate(-50%,-3px) rotate(45deg)}}
+@keyframes trendBobDown{0%,100%{transform:translate(-50%,0) rotate(225deg)}50%{transform:translate(-50%,3px) rotate(225deg)}}
+@keyframes trendPulseUp{0%{opacity:.85;transform:translate(-50%,2px) rotate(45deg)}100%{opacity:0;transform:translate(-50%,-11px) rotate(45deg)}}
+@keyframes trendPulseDown{0%{opacity:.85;transform:translate(-50%,-2px) rotate(225deg)}100%{opacity:0;transform:translate(-50%,11px) rotate(225deg)}}
+.section-card .trend-up{color:#16a34a!important}
+.section-card .trend-down{color:#ef4444!important}
+.section-card .trend-flat{background:#9aa3b2!important}
+@media (prefers-reduced-motion: reduce){.trend i{animation:none!important}.trend .a2{display:none}}

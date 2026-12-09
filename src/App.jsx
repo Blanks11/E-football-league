@@ -459,6 +459,19 @@ function CrestIcon({ player }) {
   }
   return <span className="crest-fallback">{initials}</span>
 }
+const QUALIFY_SPOTS = 8 // players who reach the knockout stage
+
+function TrendMark({ kind }) {
+  if (kind === 'up' || kind === 'down') {
+    return (
+      <span className={`trend trend-${kind}`} title={kind === 'up' ? 'Rising / winning' : 'Dropping / losing'}>
+        <i className="a1" /><i className="a2" />
+      </span>
+    )
+  }
+  return <span className="trend-flat" title="No movement / draw" />
+}
+
 function getFormIndicator(row) {
   if (!row || !row.mp) return "none"
   if (row.w > row.l) return "up"
@@ -687,6 +700,28 @@ function VisitorHome() {
     [players, matches]
   )
 
+  // up = rose in the table or won last, down = dropped or lost last, none = static or draw
+  const movement = useMemo(() => {
+    const played = matches.filter((m) => m.stage === 'league' && m.status === 'played' && m.home_score != null && m.away_score != null)
+    if (!played.length) return {}
+    const last = [...played].sort((a, b) => (a.matchday - b.matchday) || (a.id - b.id)).pop()
+    const before = computeStandingsFromMatches(players, matches.filter((m) => m.id !== last.id))
+    const beforePos = Object.fromEntries(before.map((r, i) => [r.id, { pos: i + 1, mp: r.mp }]))
+    const out = {}
+    standings.forEach((r, i) => {
+      const prev = beforePos[r.id]
+      const delta = prev && prev.mp > 0 ? prev.pos - (i + 1) : 0
+      if (delta > 0) out[r.id] = 'up'
+      else if (delta < 0) out[r.id] = 'down'
+      else if (last.home_id === r.id || last.away_id === r.id) {
+        const mine = last.home_id === r.id ? last.home_score : last.away_score
+        const theirs = last.home_id === r.id ? last.away_score : last.home_score
+        out[r.id] = mine > theirs ? 'up' : mine < theirs ? 'down' : 'none'
+      } else out[r.id] = 'none'
+    })
+    return out
+  }, [players, matches, standings])
+
   const matchdayGroups = useMemo(() => {
     const FIXTURES_PER_MD = 6
     const leagueOnly = (matches || []).filter((m) => m.stage === "league")
@@ -872,8 +907,8 @@ function VisitorHome() {
   const knockoutMatches = matches.filter((m) => m.stage && m.stage !== 'league')
 
   const totalTeams = standings.length
-  const qualCutoff = totalTeams >= 4 ? 4 : Math.max(1, totalTeams)
-  const relStart = totalTeams >= 8 ? totalTeams - 2 : totalTeams >= 6 ? totalTeams - 1 : totalTeams + 1
+  const qualCutoff = Math.min(QUALIFY_SPOTS, Math.max(1, totalTeams))
+  const relStart = Infinity // no relegation in this tournament
 
   const topRated = teamScopedRatings[0]
   const topScorer = leaders.find((x) => x.title === 'Top Scorer')
@@ -1002,7 +1037,7 @@ function VisitorHome() {
             <tbody>
               {rows.map((row, idx) => {
                 const pos = idx + 1
-                const indicator = getFormIndicator(row)
+                const indicator = movement[row.id] || 'none'
                 const isQual = pos <= qualCutoff
                 const isRel = pos >= relStart
                 return (
@@ -1010,12 +1045,10 @@ function VisitorHome() {
                     <td><span className="pos-num">{pos}</span></td>
                     <td className="sticky-col">
                       <span className="team-cell-inline">
+                        <TrendMark kind={indicator} />
                         <CrestIcon player={row} />
                         <span className="team-name-bold">{row.name}</span>
-                        {indicator === 'up' && <span className="form-arrow-up" title="Winning form">▲</span>}
-                        {indicator === 'down' && <span className="form-arrow-dn" title="Losing form">▼</span>}
-                        {indicator === 'none' && <span className="form-dash" title="Draw / Unplayed">–</span>}
-                        {isQual && <span className="zone-tag-g">Qual</span>}
+                                                {isQual && <span className="zone-tag-g">Qual</span>}
                         {isRel && <span className="zone-tag-r">Rel</span>}
                       </span>
                     </td>
