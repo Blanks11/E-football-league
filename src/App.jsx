@@ -235,6 +235,7 @@ function VisitorHome() {
   const [ratings, setRatings] = useState([])
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState("")
+  const [announcement, setAnnouncement] = useState(null)
   const [tab, setTab] = useState("home")
   const [teamFilter, setTeamFilter] = useState("ALL")
   const [messages, setMessages] = useState([
@@ -242,6 +243,38 @@ function VisitorHome() {
   ])
   const [question, setQuestion] = useState("")
   const [chatBusy, setChatBusy] = useState(false)
+
+  useEffect(() => {
+    const readAnnouncement = () => {
+      try {
+        const raw = localStorage.getItem("league_announcement_v1");
+        if (!raw) {
+          setAnnouncement(null);
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.active || !parsed.message || !String(parsed.message).trim()) {
+          setAnnouncement(null);
+          return;
+        }
+        if (parsed.expiresAt && Date.now() >= Number(parsed.expiresAt)) {
+          localStorage.removeItem("league_announcement_v1");
+          setAnnouncement(null);
+          return;
+        }
+        setAnnouncement(parsed);
+      } catch {
+        setAnnouncement(null);
+      }
+    };
+    readAnnouncement();
+    const timer = setInterval(readAnnouncement, 15000);
+    window.addEventListener("storage", readAnnouncement);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("storage", readAnnouncement);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true
@@ -394,7 +427,9 @@ function VisitorHome() {
   }, [players])
 
   const playedMatches = matches.filter((m) => m.status === 'played')
-  const upcomingMatches = matches.filter((m) => m.status !== 'played')
+  const upcomingMatches = matches
+    .filter((m) => m.status !== 'played')
+    .sort((a, b) => (Number(a.matchday ?? 999) - Number(b.matchday ?? 999)) || (Number(a.id ?? 0) - Number(b.id ?? 0)))
   const knockoutMatches = matches.filter((m) => m.stage && m.stage !== 'league')
 
   const totalTeams = standings.length
@@ -660,6 +695,20 @@ function VisitorHome() {
                     </button>
                   </div>
                 </section>
+
+                {announcement && announcement.active && String(announcement.message || "").trim() && (!announcement.expiresAt || Date.now() < Number(announcement.expiresAt)) && (
+                  <section className="section-card admin-announcement-banner" role="status" aria-live="polite">
+                    <div className="admin-announcement-top">
+                      <span className="admin-announcement-badge">Admin Notice</span>
+                      {announcement.expiresAt && (
+                        <span className="admin-announcement-meta">
+                          Active until {new Date(Number(announcement.expiresAt)).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      )}
+                    </div>
+                    <p className="admin-announcement-text">{announcement.message}</p>
+                  </section>
+                )}
 
                 <section className="section-card upcoming-carousel-card" aria-label="Upcoming Matchday Fixtures">
                   <div className="card-header">

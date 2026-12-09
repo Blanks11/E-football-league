@@ -72,12 +72,60 @@ export default function Admin() {
   const [awayRows, setAwayRows] = useState([])
   const [ratingMsg, setRatingMsg] = useState('')
   const [ratingBusy, setRatingBusy] = useState(false)
+  const [annMessage, setAnnMessage] = useState("")
+  const [annHours, setAnnHours] = useState("24")
+  const [annStatus, setAnnStatus] = useState("")
+  const [activeAnn, setActiveAnn] = useState(() => {
+    try {
+      const raw = localStorage.getItem("league_announcement_v1")
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      if (parsed?.expiresAt && Date.now() >= Number(parsed.expiresAt)) {
+        localStorage.removeItem("league_announcement_v1")
+        return null
+      }
+      return parsed?.active ? parsed : null
+    } catch {
+      return null
+    }
+  })
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = supabase.auth.onAuthStateChange((_, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
+
+
+  function publishAnnouncement(e) {
+    e.preventDefault()
+    const text = annMessage.trim()
+    if (!text) {
+      setAnnStatus("Enter an announcement message first.")
+      return
+    }
+    const hrs = Math.max(0.25, Number(annHours) || 24)
+    const now = Date.now()
+    const payload = {
+      active: true,
+      message: text,
+      createdAt: now,
+      expiresAt: now + hrs * 3600 * 1000,
+      durationHours: hrs,
+    }
+    localStorage.setItem("league_announcement_v1", JSON.stringify(payload))
+    window.dispatchEvent(new Event("storage"))
+    setActiveAnn(payload)
+    setAnnStatus(`Published for ${hrs}h.`)
+  }
+
+  function takeDownAnnouncement() {
+    localStorage.removeItem("league_announcement_v1")
+    window.dispatchEvent(new Event("storage"))
+    setActiveAnn(null)
+    setAnnMessage("")
+    setAnnStatus("Announcement taken down. Section hidden.")
+  }
 
   async function load() {
     const p = await supabase.from('players').select('*').order('seat')
@@ -468,7 +516,43 @@ export default function Admin() {
           {match.stage !== 'league' && <div className="row">{field('hp')}<span>Penalties</span>{field('ap')}</div>}
           {KEYS.map(k => <div className="row" key={k}>
             {stat('h', k)}<span>{k.replaceAll('_', ' ')}</span>{stat('a', k)}
-          </div>)}
+          
+      <section className="section-card" style={{ marginTop: 16 }}>
+        <div className="card-header">
+          <h2>Important League Announcement</h2>
+          {activeAnn && <span className="pill-tag">Active</span>}
+        </div>
+        <form onSubmit={publishAnnouncement} style={{ display: "grid", gap: 10 }}>
+          <textarea
+            rows={3}
+            placeholder="Write an important message for players..."
+            value={annMessage}
+            onChange={(e) => setAnnMessage(e.target.value)}
+          />
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            <label style={{ fontSize: 13 }}>
+              Duration (hours):{" "}
+              <input
+                type="number"
+                step="0.5"
+                min="0.5"
+                value={annHours}
+                onChange={(e) => setAnnHours(e.target.value)}
+                style={{ width: 84, marginLeft: 4 }}
+              />
+            </label>
+            <button type="submit">Publish Announcement</button>
+            {activeAnn && (
+              <button type="button" onClick={takeDownAnnouncement}>
+                Take Down Now
+              </button>
+            )}
+          </div>
+          {annStatus && <p className="muted">{annStatus}</p>}
+        </form>
+      </section>
+
+</div>)}
           {poss > 0 && Math.abs(poss - 100) > 1 && <p className="warn">Possession does not add up to 100.</p>}
           {match.status === 'played' && <p className="warn">This fixture already has a result.</p>}
           <button className="alt" onClick={swap}>Swap sides</button>

@@ -1905,7 +1905,7 @@ header.topbar {
   width: max-content !important;
   touch-action: pan-y !important;
   cursor: grab !important;
-  animation: fixturesSlideRightToLeft 120s linear infinite !important;
+  animation: fixturesSlideRightToLeft 180s linear infinite !important;
   transition: transform 0.22s ease-out !important;
 }
 
@@ -1916,7 +1916,7 @@ header.topbar {
 }
 
 .fixtures-marquee-track:not(.is-dragging) {
-  animation: fixturesSlideRightToLeft 120s linear infinite !important;
+  animation: fixturesSlideRightToLeft 180s linear infinite !important;
   animation-play-state: running !important;
 }
 
@@ -2006,4 +2006,40 @@ header.topbar {
   border-radius: 6px !important;
   background-color: #071B54 !important;
   flex-shrink: 0 !important;
+}
+
+.admin-announcement-banner {
+  margin-bottom: 16px !important;
+  background-color: #061A5C !important;
+  border: 1px solid rgba(255, 230, 0, 0.45) !important;
+}
+
+.admin-announcement-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 6px !important;
+}
+
+.admin-announcement-badge {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  background-color: #FFE600 !important;
+  color: #051447 !important;
+}
+
+.admin-announcement-meta {
+  font-size: 11px !important;
+  color: #D6E0FF !important;
+}
+
+.admin-announcement-text {
+  margin: 0 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #FFFFFF !important;
 }
