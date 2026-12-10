@@ -2993,3 +2993,85 @@ header.topbar {
   line-height: 1.1 !important;
   text-align: center !important;
 }
+
+/* Compact Side-by-Side Matchday Hub Cards */
+.match-item.match-item-side {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 10px 12px !important;
+  min-height: 52px !important;
+}
+
+.match-item.match-item-side .match-slot-pill {
+  flex-shrink: 0 !important;
+  font-size: 0.72rem !important;
+  padding: 2px 6px !important;
+  margin-right: 0 !important;
+}
+
+.match-item.match-item-side .match-side-home,
+.match-item.match-item-side .match-side-away {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+}
+
+.match-item.match-item-side .match-side-home {
+  justify-content: flex-end !important;
+  text-align: right !important;
+}
+
+.match-item.match-item-side .match-side-away {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+
+.match-item.match-item-side .match-side-name {
+  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.match-item.match-item-side img {
+  width: 24px !important;
+  height: 24px !important;
+  flex-shrink: 0 !important;
+  object-fit: contain !important;
+}
+
+.match-item.match-item-side .match-vs-line {
+  flex-shrink: 0 !important;
+}
+
+.match-item.match-item-side .match-side-score {
+  font-size: 0.84rem !important;
+  font-weight: 800 !important;
+  padding: 4px 8px !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 420px) {
+  .match-item.match-item-side {
+    gap: 5px !important;
+    padding: 9px 8px !important;
+  }
+  .match-item.match-item-side .match-slot-pill {
+    font-size: 0.66rem !important;
+    padding: 2px 5px !important;
+  }
+  .match-item.match-item-side .match-side-name {
+    font-size: 0.82rem !important;
+  }
+  .match-item.match-item-side img {
+    width: 20px !important;
+    height: 20px !important;
+  }
+}

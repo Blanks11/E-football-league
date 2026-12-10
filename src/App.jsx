@@ -1871,20 +1871,20 @@ function VisitorHome() {
                       const awayObj = players.find((pl) => pl.id === m.away_id) || { name: nameOf(m.away_id) }
                       const played = m.status === "played" && m.home_score != null && m.away_score != null
                       return (
-                        <div className="match-item match-item-vertical" key={m.id || idx}>
-                          <span className="pill-tag">MD{activeMatchdayGroup.matchday} · #{idx + 1}</span>
-                          <div className="match-team-line">
+                        <div className="match-item match-item-side" key={m.id || idx}>
+                          <span className="pill-tag match-slot-pill">MD{activeMatchdayGroup.matchday} · #{idx + 1}</span>
+                          <div className="match-side-home">
+                            <b className="team-name-bold match-side-name">{homeObj.name}</b>
                             <CrestIcon player={homeObj} />
-                            <b className="team-name-bold">{homeObj.name}</b>
                           </div>
                           <div className="match-vs-line">
-                            <span className="score-chip">
+                            <span className="score-chip match-side-score">
                               {played ? `${m.home_score} - ${m.away_score}` : "VS"}
                             </span>
                           </div>
-                          <div className="match-team-line">
+                          <div className="match-side-away">
                             <CrestIcon player={awayObj} />
-                            <b className="team-name-bold">{awayObj.name}</b>
+                            <b className="team-name-bold match-side-name">{awayObj.name}</b>
                           </div>
                         </div>
                       )
