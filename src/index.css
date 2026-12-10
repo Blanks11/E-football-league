@@ -2956,3 +2956,40 @@ header.topbar {
   color: #94a3b8;
   font-size: 0.88rem;
 }
+
+/* Side-by-Side Fixture & Matchup Layout */
+.section-card .match-row,
+.section-card .fixture-row,
+.section-card .matchup-row,
+.section-card [class*="fixture-card"],
+.section-card [class*="match-card"] {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 9px 12px !important;
+  min-height: 46px !important;
+}
+
+.section-card .match-row img,
+.section-card .fixture-row img,
+.section-card .matchup-row img,
+.section-card [class*="fixture"] img,
+.section-card [class*="match"] img {
+  width: 24px !important;
+  height: 24px !important;
+  flex-shrink: 0 !important;
+  object-fit: contain !important;
+}
+
+.section-card .score-pill,
+.section-card .vs-pill,
+.section-card .match-score,
+.section-card .match-vs {
+  flex-shrink: 0 !important;
+  padding: 3px 8px !important;
+  font-size: 0.78rem !important;
+  line-height: 1.1 !important;
+  text-align: center !important;
+}

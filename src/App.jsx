@@ -76,7 +76,7 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
 
   let bodyH = 120
   if (Array.isArray(fixtureRows)) {
-    bodyH = Math.max(fixtureRows.length, 1) * 114 + 16
+    bodyH = Math.max(fixtureRows.length, 1) * 98 + 16
   } else if (Array.isArray(cards) && cards.length > 0) {
     const cols = 2
     const rCount = Math.ceil(cards.length / cols)
@@ -154,7 +154,7 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
     })
   } else if (Array.isArray(fixtureRows)) {
     const safeFixtures = fixtureRows.length > 0 ? fixtureRows : []
-    const cardH = 104
+    const cardH = 88
     const cardGap = 10
     const tableW = width - padX * 2
     const matchCrests = [
@@ -171,69 +171,98 @@ async function downloadStatPng({ filename, title, subtitle, columns, rows, cards
 
     if (safeFixtures.length === 0) {
       ctx.fillStyle = "rgba(255, 255, 255, 0.05)"
-      ctx.fillRect(padX, contentTop, tableW, 54)
-      ctx.fillStyle = "rgba(226, 232, 240, 0.8)"
-      ctx.font = "600 15px system-ui, -apple-system, sans-serif"
+      ctx.fillRect(padX, contentTop, tableW, 56)
+      ctx.fillStyle = "rgba(226, 232, 240, 0.85)"
+      ctx.font = "600 17px system-ui, -apple-system, sans-serif"
       ctx.textAlign = "center"
-      ctx.fillText("No fixtures available for this matchday.", width / 2, contentTop + 32)
+      ctx.fillText("No fixtures available for this matchday.", width / 2, contentTop + 34)
       ctx.textAlign = "left"
     } else {
       safeFixtures.forEach((f, idx) => {
         const y = contentTop + idx * (cardH + cardGap)
-        ctx.fillStyle = idx % 2 === 0 ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.025)"
+        const midY = y + cardH / 2
+        const textBaselineY = midY + 7
+
+        // Row container
+        ctx.fillStyle = idx % 2 === 0 ? "rgba(255, 255, 255, 0.065)" : "rgba(255, 255, 255, 0.035)"
         ctx.fillRect(padX, y, tableW, cardH)
-        ctx.strokeStyle = "rgba(255, 230, 0, 0.22)"
-        ctx.lineWidth = 1
+        ctx.strokeStyle = f.isPlayed ? "rgba(255, 230, 0, 0.42)" : "rgba(255, 230, 0, 0.24)"
+        ctx.lineWidth = 1.25
         ctx.strokeRect(padX, y, tableW, cardH)
 
-        const centerX = width / 2
-        const cSize = 20
-        const topLineY = y + 26
-        const midLineY = y + 56
-        const botLineY = y + 86
-
-        // Match badge on top-left
+        // Match number pill on far left
+        const indexLabel = `#${idx + 1}`
         ctx.fillStyle = "#FFE600"
-        ctx.font = "700 12px system-ui, -apple-system, sans-serif"
+        ctx.font = "800 15px system-ui, -apple-system, sans-serif"
         ctx.textAlign = "left"
-        ctx.fillText(`#${idx + 1}`, padX + 14, topLineY)
+        ctx.fillText(indexLabel, padX + 16, textBaselineY)
 
-        // Line 1: Home crest + name centered
+        // Center VS / Score badge
+        const centerX = width / 2
+        const centerLabel = String(f.statusLabel || "VS").toUpperCase()
+        const badgeW = Math.max(92, Math.min(148, ctx.measureText(centerLabel).width + 32))
+        const badgeH = 38
+        const badgeX = centerX - badgeW / 2
+        const badgeY = midY - badgeH / 2
+
+        ctx.fillStyle = f.isPlayed ? "rgba(255, 230, 0, 0.16)" : "rgba(5, 20, 71, 0.92)"
+        ctx.fillRect(badgeX, badgeY, badgeW, badgeH)
+        ctx.strokeStyle = "rgba(255, 230, 0, 0.55)"
+        ctx.lineWidth = 1.25
+        ctx.strokeRect(badgeX, badgeY, badgeW, badgeH)
+
+        ctx.fillStyle = "#FFE600"
+        ctx.font = "800 18px system-ui, -apple-system, sans-serif"
+        ctx.textAlign = "center"
+        ctx.fillText(centerLabel, centerX, midY + 6)
+
+        // Left side: Home Crest + Home Name (side-by-side toward center)
+        const cSize = 36
+        const leftZoneStart = padX + 58
+        const leftZoneEnd = badgeX - 18
         const homeName = String(f.homeName || "TBD")
         const homeImg = f.homeCrest ? crestMap.get(f.homeCrest) : null
-        ctx.font = "700 15px system-ui, -apple-system, sans-serif"
-        const homeTextW = ctx.measureText(homeName).width
-        const homeTotalW = (homeImg ? cSize + 8 : 0) + homeTextW
-        let hx = centerX - homeTotalW / 2
+
+        ctx.font = "700 21px system-ui, -apple-system, sans-serif"
+        const homeMaxW = Math.max(80, leftZoneEnd - leftZoneStart - (homeImg ? cSize + 12 : 0))
+        let drawHome = homeName
+        while (drawHome.length > 1 && ctx.measureText(drawHome).width > homeMaxW) {
+          drawHome = drawHome.slice(0, -1)
+        }
+        if (drawHome !== homeName) drawHome = drawHome + "…"
+
+        const homeW = (homeImg ? cSize + 12 : 0) + ctx.measureText(drawHome).width
+        let hx = Math.max(leftZoneStart, leftZoneEnd - homeW)
         if (homeImg) {
-          ctx.drawImage(homeImg, hx, topLineY - cSize / 2 - 4, cSize, cSize)
-          hx += cSize + 8
+          ctx.drawImage(homeImg, hx, midY - cSize / 2, cSize, cSize)
+          hx += cSize + 12
         }
         ctx.fillStyle = "#FFFFFF"
         ctx.textAlign = "left"
-        ctx.fillText(homeName, hx, topLineY)
+        ctx.fillText(drawHome, hx, textBaselineY)
 
-        // Line 2: VS or score centered
-        const centerLabel = f.statusLabel || "VS"
-        ctx.fillStyle = f.isPlayed ? "#FFE600" : "rgba(255, 230, 0, 0.9)"
-        ctx.font = "800 14px system-ui, -apple-system, sans-serif"
-        ctx.textAlign = "center"
-        ctx.fillText(centerLabel, centerX, midLineY)
-
-        // Line 3: Away crest + name centered
+        // Right side: Away Name + Away Crest (side-by-side from center)
+        const rightZoneStart = badgeX + badgeW + 18
+        const rightZoneEnd = padX + tableW - 16
         const awayName = String(f.awayName || "TBD")
         const awayImg = f.awayCrest ? crestMap.get(f.awayCrest) : null
-        ctx.font = "700 15px system-ui, -apple-system, sans-serif"
-        const awayTextW = ctx.measureText(awayName).width
-        const awayTotalW = (awayImg ? cSize + 8 : 0) + awayTextW
-        let ax = centerX - awayTotalW / 2
-        if (awayImg) {
-          ctx.drawImage(awayImg, ax, botLineY - cSize / 2 - 4, cSize, cSize)
-          ax += cSize + 8
+
+        ctx.font = "700 21px system-ui, -apple-system, sans-serif"
+        const awayMaxW = Math.max(80, rightZoneEnd - rightZoneStart - (awayImg ? cSize + 12 : 0))
+        let drawAway = awayName
+        while (drawAway.length > 1 && ctx.measureText(drawAway).width > awayMaxW) {
+          drawAway = drawAway.slice(0, -1)
         }
+        if (drawAway !== awayName) drawAway = drawAway + "…"
+
+        let ax = rightZoneStart
         ctx.fillStyle = "#FFFFFF"
         ctx.textAlign = "left"
-        ctx.fillText(awayName, ax, botLineY)
+        ctx.fillText(drawAway, ax, textBaselineY)
+        ax += ctx.measureText(drawAway).width + 12
+        if (awayImg) {
+          ctx.drawImage(awayImg, Math.min(ax, rightZoneEnd - cSize), midY - cSize / 2, cSize, cSize)
+        }
       })
       ctx.textAlign = "left"
     }
