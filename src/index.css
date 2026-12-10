@@ -3345,7 +3345,7 @@ header.topbar {
 }
 
 .admin-btn-primary,
-.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not([role="option"]):not([aria-haspopup]) {
+.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]) {
   background: linear-gradient(135deg, #FFE600 0%, #FACC15 100%) !important;
   color: #051447 !important;
   border: 1px solid rgba(255, 255, 255, 0.35) !important;
@@ -3366,7 +3366,7 @@ header.topbar {
 }
 
 .admin-btn-primary:hover,
-.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not([role="option"]):not([aria-haspopup]):hover {
+.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):hover {
   transform: translateY(-2px) scale(1.015) !important;
   box-shadow: 0 10px 24px rgba(255, 230, 0, 0.36) !important;
 }
@@ -3428,4 +3428,117 @@ header.topbar {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Admin Fixture Picker Pill & Layering Fix */
+.admin-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.admin-card {
+  z-index: 2;
+}
+
+.admin-card:has(.fx-trigger.is-open) {
+  z-index: 80 !important;
+}
+
+.fx-picker {
+  position: relative !important;
+  z-index: 30 !important;
+}
+
+.fx-picker:has(.fx-trigger.is-open) {
+  z-index: 95 !important;
+}
+
+.admin-card button.fx-trigger {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 12px 18px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid rgba(255, 230, 0, 0.36) !important;
+  background: linear-gradient(135deg, rgba(6, 19, 64, 0.96), rgba(11, 31, 96, 0.96)) !important;
+  color: #F8FAFC !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 22px rgba(2, 8, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  overflow: visible !important;
+}
+
+.admin-card button.fx-trigger:hover {
+  border-color: #FFE600 !important;
+  transform: translateY(-1.5px) !important;
+  box-shadow: 0 10px 26px rgba(2, 8, 36, 0.55), 0 0 18px rgba(255, 230, 0, 0.16) !important;
+}
+
+.admin-card button.fx-trigger.is-open {
+  border-color: #FFE600 !important;
+  box-shadow: 0 0 0 3px rgba(255, 230, 0, 0.2), 0 12px 28px rgba(2, 8, 36, 0.65) !important;
+}
+
+.fx-placeholder {
+  color: #FFE600 !important;
+  font-weight: 700 !important;
+}
+
+.fx-menu {
+  z-index: 120 !important;
+  border-radius: 22px !important;
+  background: linear-gradient(165deg, rgba(6, 17, 58, 0.99), rgba(3, 10, 38, 0.99)) !important;
+  border: 1.5px solid rgba(255, 230, 0, 0.35) !important;
+  box-shadow: 0 18px 42px rgba(1, 5, 22, 0.85), 0 0 24px rgba(255, 230, 0, 0.12) !important;
+  padding: 8px !important;
+}
+
+.fx-menu-inner {
+  max-height: 270px !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+.admin-card button.fx-option {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 10px 14px !important;
+  border-radius: 999px !important;
+  background: rgba(15, 34, 96, 0.52) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  color: #F8FAFC !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  text-align: left !important;
+  overflow: hidden !important;
+}
+
+.admin-card button.fx-option:hover {
+  background: rgba(255, 230, 0, 0.15) !important;
+  border-color: rgba(255, 230, 0, 0.5) !important;
+  color: #FFE600 !important;
+  transform: translateX(3px) !important;
+}
+
+.admin-card button.fx-option.is-selected {
+  background: rgba(255, 230, 0, 0.2) !important;
+  border-color: #FFE600 !important;
+  color: #FFE600 !important;
+}
+
+.fx-badge {
+  flex-shrink: 0 !important;
+  border-radius: 999px !important;
+  padding: 3px 9px !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  background: rgba(255, 230, 0, 0.16) !important;
+  color: #FFE600 !important;
+  border: 1px solid rgba(255, 230, 0, 0.42) !important;
 }
