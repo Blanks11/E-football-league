@@ -47,6 +47,95 @@ function mergeExtractedPlayers(existingRows, incomingList) {
   return next
 }
 
+function AdminPillSelect({
+  value,
+  onChange,
+  options,
+  placeholder = "Select an option...",
+  menuZIndex = 120,
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("touchstart", onDocClick, { passive: true });
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("touchstart", onDocClick);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const selected = options.find((opt) => String(opt.value) === String(value));
+
+  return (
+    <div
+      className={`fx-picker admin-pill-select ${open ? "is-open" : ""}`}
+      ref={rootRef}
+    >
+      <button
+        type="button"
+        className={`fx-trigger admin-pill-trigger ${open ? "is-open" : ""}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+      >
+        <span className="fx-trigger-main">
+          {selected ? (
+            <>
+              {selected.badge && <span className="fx-badge">{selected.badge}</span>}
+              <span className="admin-pill-value">{selected.label}</span>
+            </>
+          ) : (
+            <span className="fx-placeholder">{placeholder}</span>
+          )}
+        </span>
+        <span className={`fx-chevron ${open ? "is-open" : ""}`} aria-hidden="true">▾</span>
+      </button>
+
+      {open && (
+        <div
+          className="fx-menu is-open admin-pill-menu"
+          role="listbox"
+          style={{ zIndex: menuZIndex }}
+        >
+          <div className="fx-menu-inner">
+            {options.map((opt, idx) => {
+              const active = String(opt.value) === String(value);
+              return (
+                <button
+                  key={`${String(opt.value)}-${idx}`}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={`fx-option admin-pill-option ${active ? "is-selected" : ""}`}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                >
+                  {opt.badge && <span className="fx-badge">{opt.badge}</span>}
+                  <span className="admin-pill-opt-label">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Admin() {
   const [session, setSession] = useState(null)
   const [email, setEmail] = useState('')
@@ -546,13 +635,17 @@ export default function Admin() {
         </div>
 
         <label className="admin-label">Pick {label} Team from Tournament Players</label>
-        <select value={selectValue} onChange={e => setTeamFromPicker(side, e.target.value)}>
-          <option value="">Select {label.toLowerCase()} player/team...</option>
-          {players.map(p => (
-            <option key={p.id} value={p.name}>{p.name}</option>
-          ))}
-          <option value="__CUSTOM__">Other / Type custom name...</option>
-        </select>
+        <AdminPillSelect
+          value={selectValue}
+          onChange={val => setTeamFromPicker(side, val)}
+          placeholder={`Select ${label.toLowerCase()} player/team...`}
+          menuZIndex={130}
+          options={[
+            { value: "", label: `Select ${label.toLowerCase()} player/team...`, badge: side.toUpperCase() },
+            ...players.map(p => ({ value: p.name, label: p.name, badge: "PLAYER" })),
+            { value: "__CUSTOM__", label: "Other / Type custom name...", badge: "CUSTOM" },
+          ]}
+        />
 
         {isCustom && (
           <input
@@ -733,12 +826,20 @@ export default function Admin() {
         </p>
 
         <label className="admin-label">Link to Match Fixture (Optional)</label>
-        <select value={ratingMatchId} onChange={e => pickRatingMatch(e.target.value)}>
-          <option value="">Optional: Link to a match fixture</option>
-          {matches.map(m => <option key={m.id} value={m.id}>
-            {m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase()} {name(m.home_id)} v {name(m.away_id)}
-          </option>)}
-        </select>
+        <AdminPillSelect
+          value={ratingMatchId}
+          onChange={val => pickRatingMatch(val)}
+          placeholder="Optional: Link to a match fixture"
+          menuZIndex={125}
+          options={[
+            { value: "", label: "Optional: Link to a match fixture", badge: "NONE" },
+            ...matches.map(m => ({
+              value: String(m.id),
+              label: `${name(m.home_id)} v ${name(m.away_id)}`,
+              badge: m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase(),
+            })),
+          ]}
+        />
 
         {renderRatingsSide('home', 'Home', homeTeamName, setHomeTeamName, homeCustomTeam, homeFiles, setHomeFiles, homeRows)}
         {renderRatingsSide('away', 'Away', awayTeamName, setAwayTeamName, awayCustomTeam, awayFiles, setAwayFiles, awayRows)}
@@ -749,9 +850,17 @@ export default function Admin() {
       <section className="admin-card">
         <h2>League Rounds &amp; Session</h2>
         <label className="admin-label">League Legs</label>
-        <select value={legs} onChange={e => setLegs(Number(e.target.value))}>
-          {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
-        </select>
+        <AdminPillSelect
+          value={legs}
+          onChange={val => setLegs(Number(val))}
+          placeholder="Select league legs"
+          menuZIndex={135}
+          options={[1, 2, 3, 4].map(n => ({
+            value: n,
+            label: `${n} ${n === 1 ? "Leg" : "Legs"}`,
+            badge: "ROUNDS",
+          }))}
+        />
         <div className="admin-btn-row" style={{ marginTop: 12 }}>
           <button type="button" className="admin-btn-primary" onClick={applyLegs}>Apply Rounds</button>
         </div>

@@ -3542,3 +3542,20 @@ header.topbar {
   color: #FFE600 !important;
   border: 1px solid rgba(255, 230, 0, 0.42) !important;
 }
+
+/* Admin Custom Pill Select Layering & Motion */
+.admin-card:has(.admin-pill-trigger.is-open),
+.admin-subcard:has(.admin-pill-trigger.is-open) {
+  z-index: 95 !important;
+}
+
+.admin-pill-select.is-open {
+  z-index: 110 !important;
+}
+
+.admin-pill-value,
+.admin-pill-opt-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
