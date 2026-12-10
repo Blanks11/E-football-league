@@ -3081,3 +3081,351 @@ header.topbar {
     padding: 2px 5px !important;
   }
 }
+
+/* Admin UI Overhaul: Pill Design, Slick Motion & Slow Idle Ambient */
+@keyframes adminCardReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes adminIdleBreath {
+  0%, 100% {
+    box-shadow: 0 10px 28px rgba(2, 8, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    border-color: rgba(148, 163, 184, 0.22);
+  }
+  50% {
+    box-shadow: 0 14px 36px rgba(5, 20, 71, 0.65), 0 0 22px rgba(255, 230, 0, 0.07), inset 0 1px 0 rgba(255, 230, 0, 0.16);
+    border-color: rgba(255, 230, 0, 0.34);
+  }
+}
+
+@keyframes adminPillPulse {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: 0 0 0 0 rgba(255, 230, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  50% {
+    transform: translateY(-1.5px);
+    box-shadow: 0 4px 14px rgba(255, 230, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+}
+
+@keyframes adminBtnSheen {
+  0% {
+    transform: translateX(-130%) skewX(-20deg);
+  }
+  35%, 100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+/* Main Admin Cards & Nested Subcards */
+.admin-card {
+  position: relative !important;
+  background: linear-gradient(160deg, rgba(10, 26, 82, 0.92) 0%, rgba(5, 16, 56, 0.96) 100%) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 24px !important;
+  padding: 20px 18px !important;
+  margin-bottom: 18px !important;
+  animation:
+    adminCardReveal 0.52s cubic-bezier(0.22, 1, 0.36, 1) both,
+    adminIdleBreath 10s ease-in-out infinite !important;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease !important;
+}
+
+.admin-card:nth-of-type(1) { animation-delay: 0.03s, 0s !important; }
+.admin-card:nth-of-type(2) { animation-delay: 0.09s, 1.5s !important; }
+.admin-card:nth-of-type(3) { animation-delay: 0.15s, 3s !important; }
+.admin-card:nth-of-type(4) { animation-delay: 0.21s, 4.5s !important; }
+.admin-card:nth-of-type(5) { animation-delay: 0.27s, 6s !important; }
+
+.admin-subcard {
+  background: linear-gradient(165deg, rgba(6, 18, 62, 0.85) 0%, rgba(3, 11, 42, 0.94) 100%) !important;
+  border: 1px solid rgba(255, 230, 0, 0.18) !important;
+  border-radius: 20px !important;
+  padding: 16px 15px !important;
+  margin-top: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.26s ease, box-shadow 0.26s ease !important;
+}
+
+.admin-subcard:hover,
+.admin-subcard:focus-within {
+  border-color: rgba(255, 230, 0, 0.42) !important;
+  box-shadow: 0 8px 24px rgba(2, 8, 36, 0.45), inset 0 1px 0 rgba(255, 230, 0, 0.15) !important;
+}
+
+.admin-card-head,
+.admin-subcard-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin-bottom: 8px !important;
+}
+
+.admin-card h2 {
+  font-size: 1.24rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  color: #FFFFFF !important;
+}
+
+.admin-subcard h3 {
+  font-size: 1.06rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+  color: #FFFFFF !important;
+}
+
+/* Pill Badges & Status Tags */
+.admin-side-tag,
+.admin-pill-active {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  padding: 4px 12px !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  background: linear-gradient(135deg, rgba(255, 230, 0, 0.18), rgba(255, 230, 0, 0.08)) !important;
+  color: #FFE600 !important;
+  border: 1px solid rgba(255, 230, 0, 0.48) !important;
+  animation: adminPillPulse 5.5s ease-in-out infinite !important;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease !important;
+}
+
+.admin-side-tag:hover,
+.admin-pill-active:hover {
+  transform: scale(1.06) !important;
+}
+
+/* Pill Labels */
+.admin-label {
+  display: inline-block !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  color: #FFE600 !important;
+  margin-top: 12px !important;
+  margin-bottom: 6px !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* Smooth Pill Inputs & Selectors */
+.admin-card select,
+.admin-card .admin-text-input,
+.admin-card .admin-num-input {
+  width: 100% !important;
+  background: rgba(4, 14, 48, 0.9) !important;
+  color: #F8FAFC !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
+  border-radius: 999px !important;
+  padding: 11px 16px !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  outline: none !important;
+  transition:
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.24s ease !important;
+}
+
+.admin-card .admin-textarea {
+  width: 100% !important;
+  background: rgba(4, 14, 48, 0.9) !important;
+  color: #F8FAFC !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
+  border-radius: 20px !important;
+  padding: 12px 16px !important;
+  font-size: 0.9rem !important;
+  outline: none !important;
+  transition: border-color 0.24s ease, box-shadow 0.24s ease, transform 0.2s ease !important;
+}
+
+.admin-card select:hover,
+.admin-card .admin-text-input:hover,
+.admin-card .admin-num-input:hover,
+.admin-card .admin-textarea:hover {
+  border-color: rgba(255, 230, 0, 0.45) !important;
+}
+
+.admin-card select:focus,
+.admin-card .admin-text-input:focus,
+.admin-card .admin-num-input:focus,
+.admin-card .admin-textarea:focus {
+  border-color: #FFE600 !important;
+  box-shadow: 0 0 0 3px rgba(255, 230, 0, 0.18), 0 6px 18px rgba(2, 8, 36, 0.4) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* Interactive Upload Pill Dropzone */
+.admin-file-box {
+  background: rgba(4, 14, 48, 0.72) !important;
+  border: 1.5px dashed rgba(255, 230, 0, 0.34) !important;
+  border-radius: 999px !important;
+  padding: 10px 14px !important;
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease !important;
+}
+
+.admin-file-box:hover,
+.admin-file-box:focus-within {
+  border-color: #FFE600 !important;
+  background: rgba(10, 28, 86, 0.85) !important;
+  box-shadow: 0 6px 20px rgba(255, 230, 0, 0.12) !important;
+  transform: translateY(-1px) !important;
+}
+
+.admin-file-box input[type="file"] {
+  color: #CBD5E1 !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  width: 100% !important;
+}
+
+.admin-file-box input[type="file"]::file-selector-button {
+  background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%) !important;
+  color: #051447 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  margin-right: 10px !important;
+  font-weight: 800 !important;
+  font-size: 0.8rem !important;
+  cursor: pointer !important;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease !important;
+}
+
+.admin-file-box input[type="file"]::file-selector-button:hover {
+  background: #FFE600 !important;
+  transform: scale(1.03) !important;
+}
+
+.admin-file-box input[type="file"]::file-selector-button:active {
+  transform: scale(0.96) !important;
+}
+
+/* Interactive Pill Buttons */
+.admin-btn-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.admin-card button,
+.admin-btn-primary,
+.admin-btn-danger,
+.admin-btn-ghost {
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em !important;
+  cursor: pointer !important;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease !important;
+}
+
+.admin-btn-primary,
+.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not([role="option"]):not([aria-haspopup]) {
+  background: linear-gradient(135deg, #FFE600 0%, #FACC15 100%) !important;
+  color: #051447 !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  padding: 11px 20px !important;
+  box-shadow: 0 6px 18px rgba(255, 230, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+.admin-btn-primary::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 38% !important;
+  height: 100% !important;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent) !important;
+  animation: adminBtnSheen 6.5s ease-in-out infinite !important;
+  pointer-events: none !important;
+}
+
+.admin-btn-primary:hover,
+.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not([role="option"]):not([aria-haspopup]):hover {
+  transform: translateY(-2px) scale(1.015) !important;
+  box-shadow: 0 10px 24px rgba(255, 230, 0, 0.36) !important;
+}
+
+.admin-btn-primary:active,
+.admin-card button:active {
+  transform: scale(0.96) !important;
+}
+
+.admin-btn-danger {
+  background: rgba(239, 68, 68, 0.14) !important;
+  color: #FCA5A5 !important;
+  border: 1px solid rgba(248, 113, 113, 0.42) !important;
+  padding: 10px 18px !important;
+}
+
+.admin-btn-danger:hover {
+  background: rgba(239, 68, 68, 0.24) !important;
+  border-color: #F87171 !important;
+  transform: translateY(-1.5px) !important;
+  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.22) !important;
+}
+
+.admin-btn-ghost,
+.admin-card button.alt {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #E2E8F0 !important;
+  border: 1px solid rgba(255, 230, 0, 0.3) !important;
+  padding: 9px 16px !important;
+}
+
+.admin-btn-ghost:hover,
+.admin-card button.alt:hover {
+  background: rgba(255, 230, 0, 0.14) !important;
+  color: #FFE600 !important;
+  transform: translateY(-1.5px) !important;
+}
+
+/* Status Toast Pill */
+.admin-status-msg {
+  display: inline-block !important;
+  margin-top: 10px !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 230, 0, 0.12) !important;
+  border: 1px solid rgba(255, 230, 0, 0.35) !important;
+  color: #FFE600 !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  animation: adminCardReveal 0.35s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-card,
+  .admin-side-tag,
+  .admin-pill-active,
+  .admin-btn-primary::after,
+  .admin-status-msg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
