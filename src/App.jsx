@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState, useRef } from "react"
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { supabase } from './supabase.js'
 import Admin from './Admin.jsx'
+import BgMusicPlayer from './BgMusicPlayer.jsx'
+import PwaInstallWidget from './PwaInstallWidget.jsx'
 import { subscribeConnection } from './netGuard.js'
 
 
@@ -2068,8 +2070,25 @@ export default function App() {
       )}
       <BrowserRouter>
         <Routes>
-          <Route path="/admin" element={<Admin />} />
-          <Route path="*" element={<VisitorHome />} />
+          <Route
+            path="/admin"
+            element={
+              <>
+                <PwaInstallWidget isAdmin />
+                <Admin />
+              </>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <>
+                <BgMusicPlayer />
+                <PwaInstallWidget />
+                <VisitorHome />
+              </>
+            }
+          />
         </Routes>
       </BrowserRouter>
     </AppErrorBoundary>
