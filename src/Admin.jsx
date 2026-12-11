@@ -151,6 +151,11 @@ export default function Admin() {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [legs, setLegs] = useState(1)
+  const [replayCount, setReplayCount] = useState(1)
+  const [wipeConfirmText, setWipeConfirmText] = useState("")
+  const [wipeIncludePlayers, setWipeIncludePlayers] = useState(true)
+  const [wipeBusy, setWipeBusy] = useState(false)
+  const [wipeMsg, setWipeMsg] = useState("")
   const [sessions, setSessions] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("efh_admin_sessions_v1") || "null");
@@ -667,14 +672,122 @@ export default function Admin() {
     }
   }
 
+  function shuffleArray(list) {
+    const arr = [...list]
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[arr[i], arr[j]] = [arr[j], arr[i]]
+    }
+    return arr
+  }
+
+  function buildRandomizedReplayFixtures(playerList, replays) {
+    const validPlayers = shuffleArray(playerList || [])
+    if (validPlayers.length < 2) return []
+    const working = validPlayers.length % 2 === 0 ? [...validPlayers] : [...validPlayers, null]
+    const half = working.length / 2
+    const roundsPerCycle = working.length - 1
+    const rotation = [...working]
+    const singleCycleRounds = []
+
+    for (let r = 0; r < roundsPerCycle; r++) {
+      const pairs = []
+      for (let i = 0; i < half; i++) {
+        const a = rotation[i]
+        const b = rotation[rotation.length - 1 - i]
+        if (a && b) pairs.push([a, b])
+      }
+      singleCycleRounds.push(shuffleArray(pairs))
+      const fixed = rotation[0]
+      const tail = rotation.slice(1)
+      tail.unshift(tail.pop())
+      rotation.splice(0, rotation.length, fixed, ...tail)
+    }
+
+    const rows = []
+    let matchdayCounter = 1
+    const cycles = Math.max(1, Math.min(3, Number(replays) || 1))
+    for (let rep = 1; rep <= cycles; rep++) {
+      const orderedRounds = shuffleArray(singleCycleRounds)
+      for (const roundPairs of orderedRounds) {
+        for (const [p1, p2] of roundPairs) {
+          const swapSides = rep % 2 === 0 ? true : Math.random() < 0.5
+          const home = swapSides ? p2 : p1
+          const away = swapSides ? p1 : p2
+          rows.push({
+            home_id: home.id,
+            away_id: away.id,
+            matchday: matchdayCounter,
+            leg: rep,
+            stage: "league",
+            status: "scheduled",
+            home_score: null,
+            away_score: null,
+            home_pens: null,
+            away_pens: null,
+          })
+        }
+        matchdayCounter += 1
+      }
+    }
+    return rows
+  }
+
   async function applyLegs() {
     const n = players.length
+    if (n < 2) return setMsg('Need at least 2 players to generate matchdays.')
+    const count = Math.max(1, Math.min(3, Number(replayCount) || Number(legs) || 1))
     const current = matches.filter(m => m.stage === 'league').length
-    const next = (n * (n - 1) / 2) * legs
-    if (!confirm(`League matches will go from ${current} to ${next}. Continue?`)) return
-    const { error } = await supabase.rpc('generate_fixtures', { p_legs: legs })
-    setMsg(error ? error.message : 'Fixtures updated.')
-    load()
+    const next = (n * (n - 1) / 2) * count
+    const baseRounds = n % 2 === 0 ? n - 1 : n
+    const totalMatchdays = baseRounds * count
+    if (!confirm(`Generate ${next} league matches across ${totalMatchdays} randomized matchdays (${count}x replay; currently ${current} league matches)? Continue?`)) return
+    setBusy(true)
+    try {
+      const { error: delErr } = await supabase.from('matches').delete().eq('stage', 'league')
+      if (delErr) throw delErr
+      const generated = buildRandomizedReplayFixtures(players, count)
+      const { error: insErr } = await supabase.from('matches').insert(generated)
+      if (insErr) throw insErr
+      setLegs(count)
+      setMsg(`Generated ${generated.length} randomized fixtures across ${totalMatchdays} matchdays (${count}x replay).`)
+      await load()
+    } catch (e) {
+      setMsg(e.message || 'Failed to generate randomized matchdays.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleWipeTournamentSession() {
+    if (wipeConfirmText.trim().toUpperCase() !== "WIPE") {
+      return setWipeMsg("Type WIPE in the confirmation box to clear this tournament session.")
+    }
+    if (!confirm("This will permanently delete current tournament matches/ratings (and players if checked) to free database space. Continue?")) return
+    setWipeBusy(true)
+    setWipeMsg("Wiping tournament session...")
+    try {
+      await supabase.from("player_ratings").delete().neq("id", 0)
+      const { error: mErr } = await supabase.from("matches").delete().gt("id", 0)
+      if (mErr) {
+        const { error: mAlt } = await supabase.from("matches").delete().neq("id", "00000000-0000-0000-0000-000000000000")
+        if (mAlt) throw mAlt
+      }
+      if (wipeIncludePlayers) {
+        const { error: pErr } = await supabase.from("players").delete().gt("id", 0)
+        if (pErr) {
+          const { error: pAlt } = await supabase.from("players").delete().neq("id", "00000000-0000-0000-0000-000000000000")
+          if (pAlt) throw pAlt
+        }
+      }
+      setWipeConfirmText("")
+      setWipeMsg("Tournament session wiped. Database space is ready for a new tournament.")
+      await load()
+    } catch (e) {
+      setWipeMsg(e.message || "Failed to wipe tournament session.")
+    } finally {
+      setWipeBusy(false)
+    }
   }
 
   function setTeamFromPicker(side, selectedVal) {
@@ -1449,22 +1562,58 @@ export default function Admin() {
       </section>
 
       <section className="admin-card">
-        <h2>League Rounds &amp; Session</h2>
-        <label className="admin-label">League Legs</label>
+        <div className="admin-card-head">
+          <h2>Randomized Matchdays &amp; Replays</h2>
+          <span className="admin-side-tag">{replayCount}X</span>
+        </div>
+        <p className="muted">Choose how many times teams play each other (1, 2, or 3 times) to generate randomized matchdays tailored to that replay count.</p>
+        <label className="admin-label">Team Replays (1, 2, or 3 Games)</label>
         <AdminPillSelect
-          value={legs}
-          onChange={val => setLegs(Number(val))}
-          placeholder="Select league legs"
+          value={replayCount}
+          onChange={val => { const v = Number(val); setReplayCount(v); setLegs(v); }}
+          placeholder="Select replay count"
           menuZIndex={135}
-          options={[1, 2, 3, 4].map(n => ({
+          options={[1, 2, 3].map(n => ({
             value: n,
-            label: `${n} ${n === 1 ? "Leg" : "Legs"}`,
-            badge: "ROUNDS",
+            label: `${n}x (${n} ${n === 1 ? "Game" : "Games"} vs each opponent)`,
+            badge: `${n}X`,
           }))}
         />
         <div className="admin-btn-row" style={{ marginTop: 12 }}>
-          <button type="button" className="admin-btn-primary" onClick={applyLegs}>Apply Rounds</button>
+          <button type="button" className="admin-btn-primary" disabled={busy} onClick={applyLegs}>
+            Generate Randomized Matchdays
+          </button>
         </div>
+      </section>
+
+      <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>Wipe Tournament Session</h2>
+          <span className="admin-side-tag">STORAGE</span>
+        </div>
+        <p className="muted">Clear finished tournament data to free database storage space before hosting a fresh tournament.</p>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, fontSize: 13 }}>
+          <input
+            type="checkbox"
+            checked={wipeIncludePlayers}
+            onChange={e => setWipeIncludePlayers(e.target.checked)}
+          />
+          <span>Also clear registered players for this session</span>
+        </label>
+        <input
+          type="text"
+          className="admin-input"
+          style={{ marginTop: 10 }}
+          placeholder="Type WIPE to unlock session reset"
+          value={wipeConfirmText}
+          onChange={e => setWipeConfirmText(e.target.value)}
+        />
+        <div className="admin-btn-row" style={{ marginTop: 10 }}>
+          <button type="button" className="admin-btn-danger" disabled={wipeBusy} onClick={handleWipeTournamentSession}>
+            Wipe Tournament Session
+          </button>
+        </div>
+        {wipeMsg && <p className="warn" style={{ marginTop: 10 }}>{wipeMsg}</p>}
       </section>
 
       <section className="admin-card">
