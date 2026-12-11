@@ -1299,7 +1299,7 @@ function VisitorHome() {
         }
         return next
       })
-    }, 12000)
+    }, 7500)
     return () => clearInterval(timer)
   }, [tab, leaders, pausedGroupId])
 

@@ -204,7 +204,7 @@ main {
 .ticker-track {
   display: flex;
   width: max-content;
-  animation: r2lTicker 95s linear infinite;
+  animation: r2lTicker 60s linear infinite;
 }
 
 /* Idle animation runs continuously unless user is actively dragging */
@@ -1905,7 +1905,7 @@ header.topbar {
   width: max-content !important;
   touch-action: pan-y !important;
   cursor: grab !important;
-  animation: fixturesSlideRightToLeft 270s linear infinite !important;
+  animation: fixturesSlideRightToLeft 95s linear infinite !important;
   transition: transform 0.22s ease-out !important;
 }
 
@@ -1916,7 +1916,7 @@ header.topbar {
 }
 
 .fixtures-marquee-track:not(.is-dragging) {
-  animation: fixturesSlideRightToLeft 270s linear infinite !important;
+  animation: fixturesSlideRightToLeft 95s linear infinite !important;
   animation-play-state: running !important;
 }
 
