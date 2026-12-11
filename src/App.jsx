@@ -532,6 +532,7 @@ function VisitorHome() {
   const [logoDrag, setLogoDrag] = React.useState({ active: false, x: 0, startX: 0 });
   const [fixturesDrag, setFixturesDrag] = React.useState({ active: false, x: 0, startX: 0 });
   const [fixturesAnimNonce, setFixturesAnimNonce] = React.useState(0);
+  const [quickSearch, setQuickSearch] = useState("")
 
   function handleFixturesPointerDown(e) {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -770,6 +771,49 @@ function VisitorHome() {
   }, [matches])
 
   const fixturesPerMd = Math.max(1, Math.floor((players?.length || 14) / 2))
+
+  const searchResults = useMemo(() => {
+    const q = quickSearch.trim().toLowerCase()
+    if (!q) return null
+
+    const matchedPlayers = (standings || [])
+      .map((row, idx) => ({ row, rank: idx + 1 }))
+      .filter(({ row }) => {
+        const pName = String(row.name || "").toLowerCase()
+        const club = String(row.club_name || row.club || "").toLowerCase()
+        return pName.includes(q) || club.includes(q)
+      })
+      .slice(0, 6)
+
+    const matchedMatches = (matches || [])
+      .filter((m) => {
+        const hName = String(nameOf(m.home_id) || "").toLowerCase()
+        const aName = String(nameOf(m.away_id) || "").toLowerCase()
+        const mdLabel = m.matchday ? `md${m.matchday} matchday ${m.matchday}` : ""
+        const stageLabel = String(m.stage || "league").toLowerCase()
+        return (
+          hName.includes(q) ||
+          aName.includes(q) ||
+          mdLabel.includes(q) ||
+          stageLabel.includes(q)
+        )
+      })
+      .slice(0, 6)
+
+    const matchedRatings = (ratings || [])
+      .filter((r) => {
+        const rPlayer = String(r.player_name || r.name || r.team_name || "").toLowerCase()
+        const rOwner = String(r.manager_name || r.owner_name || "").toLowerCase()
+        return rPlayer.includes(q) || rOwner.includes(q)
+      })
+      .slice(0, 5)
+
+    return {
+      players: matchedPlayers,
+      matches: matchedMatches,
+      ratings: matchedRatings,
+    }
+  }, [quickSearch, standings, matches, ratings])
 
   const matchdayGroups = useMemo(() => {
     const FIXTURES_PER_MD = fixturesPerMd
@@ -1238,6 +1282,131 @@ function VisitorHome() {
           <button className={`nav-pill ${tab === 'ai' ? 'active' : ''}`} onClick={() => setTab('ai')}>AI Assistant</button>
         </nav>
       </header>
+
+      <section className="efh-search-wrap" aria-label="Quick League Search">
+        <div className="efh-search-box">
+          <span className="efh-search-icon" aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            value={quickSearch}
+            onChange={(e) => setQuickSearch(e.target.value)}
+            placeholder="Search managers, clubs, matchdays, fixtures or rated players..."
+            aria-label="Search managers, clubs, matchdays, fixtures or rated players"
+            className="efh-search-input"
+          />
+          {quickSearch && (
+            <button
+              type="button"
+              className="efh-search-clear"
+              onClick={() => setQuickSearch("")}
+              aria-label="Clear search"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        {searchResults && (
+          <div className="efh-search-panel">
+            <div className="efh-search-group">
+              <div className="efh-search-group-title">
+                Players &amp; Clubs ({searchResults.players.length})
+              </div>
+              {searchResults.players.length === 0 ? (
+                <div className="efh-search-empty">No matching players or clubs.</div>
+              ) : (
+                <div className="efh-search-list">
+                  {searchResults.players.map(({ row, rank }) => (
+                    <button
+                      key={row.id || row.name}
+                      type="button"
+                      className="efh-search-item"
+                      onClick={() => {
+                        setTab("standings")
+                        setQuickSearch("")
+                      }}
+                    >
+                      <span className="efh-search-badge">#{rank}</span>
+                      <span className="efh-search-main">
+                        <strong>{row.name}</strong>
+                        {(row.club_name || row.club) && (
+                          <small>{row.club_name || row.club}</small>
+                        )}
+                      </span>
+                      <span className="efh-search-meta">{row.pts} pts</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="efh-search-group">
+              <div className="efh-search-group-title">
+                Fixtures &amp; Results ({searchResults.matches.length})
+              </div>
+              {searchResults.matches.length === 0 ? (
+                <div className="efh-search-empty">No matching fixtures.</div>
+              ) : (
+                <div className="efh-search-list">
+                  {searchResults.matches.map((m) => {
+                    const played = m.status === "played" && m.home_score != null && m.away_score != null
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className="efh-search-item"
+                        onClick={() => {
+                          setTab("matches")
+                          setQuickSearch("")
+                        }}
+                      >
+                        <span className="efh-search-badge">
+                          {m.stage === "league" ? `MD${m.matchday || "-"}` : String(m.stage || "CUP").toUpperCase()}
+                        </span>
+                        <span className="efh-search-main">
+                          <strong>{nameOf(m.home_id)} vs {nameOf(m.away_id)}</strong>
+                        </span>
+                        <span className="efh-search-meta">
+                          {played ? `${m.home_score} - ${m.away_score}` : "Upcoming"}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            {searchResults.ratings.length > 0 && (
+              <div className="efh-search-group">
+                <div className="efh-search-group-title">
+                  Rated Players ({searchResults.ratings.length})
+                </div>
+                <div className="efh-search-list">
+                  {searchResults.ratings.map((r, idx) => (
+                    <button
+                      key={r.id || idx}
+                      type="button"
+                      className="efh-search-item"
+                      onClick={() => {
+                        setTab("ratings")
+                        setQuickSearch("")
+                      }}
+                    >
+                      <span className="efh-search-badge">OVR</span>
+                      <span className="efh-search-main">
+                        <strong>{r.player_name || r.name || r.team_name}</strong>
+                      </span>
+                      <span className="efh-search-meta">
+                        {r.rating ?? r.overall ?? ""}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {tickerCards.length > 0 && (
         <div className="ticker-bar" aria-label="Live tournament statistics ticker">
