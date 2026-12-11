@@ -807,55 +807,93 @@ async function handleParseEntrantsWithAi() {
     const protectedRows = (existingProtectedMatches || []).filter(
       (m) => Number(m.matchday) >= 1 && Number(m.matchday) <= PROTECTED_MATCHDAYS
     )
-    const playedPairCount = new Map()
+
+    const scheduledPairCount = new Map()
     const usedHomeOrientations = new Map()
-    const leg1PairCounts = new Map()
 
     for (const m of protectedRows) {
       const key = pairKey(m.home_id, m.away_id)
-      playedPairCount.set(key, (playedPairCount.get(key) || 0) + 1)
+      scheduledPairCount.set(key, (scheduledPairCount.get(key) || 0) + 1)
       if (!usedHomeOrientations.has(key)) usedHomeOrientations.set(key, new Set())
       usedHomeOrientations.get(key).add(`${m.home_id}->${m.away_id}`)
-      if (Number(m.leg || 1) === 1) {
-        leg1PairCounts.set(key, (leg1PairCounts.get(key) || 0) + 1)
+    }
+
+    const allPairs = []
+    for (let i = 0; i < validPlayers.length; i++) {
+      for (let j = i + 1; j < validPlayers.length; j++) {
+        allPairs.push([validPlayers[i], validPlayers[j]])
       }
     }
 
-    const rotation = [...working]
-    const baseRounds = []
-    for (let r = 0; r < roundsPerCycle; r++) {
-      const pairs = []
-      for (let i = 0; i < half; i++) {
-        const a = rotation[i]
-        const b = rotation[rotation.length - 1 - i]
-        if (a && b) pairs.push([a, b])
+    function createCycleRounds() {
+      const rotation = [...working]
+      const rounds = []
+      for (let r = 0; r < roundsPerCycle; r++) {
+        const pairs = []
+        for (let i = 0; i < half; i++) {
+          const a = rotation[i]
+          const b = rotation[rotation.length - 1 - i]
+          if (a && b) pairs.push([a, b])
+        }
+        rounds.push(shuffleArray(pairs))
+        const fixed = rotation[0]
+        const tail = rotation.slice(1)
+        tail.unshift(tail.pop())
+        rotation.splice(0, rotation.length, fixed, ...tail)
       }
-      baseRounds.push(shuffleArray(pairs))
-      const fixed = rotation[0]
-      const tail = rotation.slice(1)
-      tail.unshift(tail.pop())
-      rotation.splice(0, rotation.length, fixed, ...tail)
+      return shuffleArray(rounds)
     }
 
     const rows = []
     let matchdayCounter = PROTECTED_MATCHDAYS + 1
 
     for (let rep = 1; rep <= cycles; rep++) {
-      const orderedRounds = shuffleArray(baseRounds)
+      const orderedRounds = createCycleRounds()
+      const usedInLeg = new Set()
+
       for (const roundPairs of orderedRounds) {
         const shuffledPairs = shuffleArray(roundPairs)
+        const activePlayersInRound = new Set()
+        const selectedForRound = []
+
         for (const [p1, p2] of shuffledPairs) {
           const key = pairKey(p1.id, p2.id)
-          const existingCount = playedPairCount.get(key) || 0
-          if (existingCount >= cycles) continue
-          if (cycles === 2 && rep === 1 && (leg1PairCounts.get(key) || 0) >= 1) continue
+          const countSoFar = scheduledPairCount.get(key) || 0
+          if (usedInLeg.has(key) || countSoFar >= cycles) continue
+          if (activePlayersInRound.has(p1.id) || activePlayersInRound.has(p2.id)) continue
 
+          selectedForRound.push([p1, p2])
+          usedInLeg.add(key)
+          activePlayersInRound.add(p1.id)
+          activePlayersInRound.add(p2.id)
+        }
+
+        const targetPerRound = Math.floor(validPlayers.length / 2)
+        if (selectedForRound.length < targetPerRound) {
+          for (const [p1, p2] of shuffleArray([...allPairs])) {
+            if (selectedForRound.length >= targetPerRound) break
+            const key = pairKey(p1.id, p2.id)
+            const countSoFar = scheduledPairCount.get(key) || 0
+            if (usedInLeg.has(key) || countSoFar >= cycles) continue
+            if (activePlayersInRound.has(p1.id) || activePlayersInRound.has(p2.id)) continue
+
+            selectedForRound.push([p1, p2])
+            usedInLeg.add(key)
+            activePlayersInRound.add(p1.id)
+            activePlayersInRound.add(p2.id)
+          }
+        }
+
+        for (const [p1, p2] of selectedForRound) {
+          const key = pairKey(p1.id, p2.id)
+          const countSoFar = scheduledPairCount.get(key) || 0
           const prevDirs = usedHomeOrientations.get(key) || new Set()
           const dirA = `${p1.id}->${p2.id}`
           const dirB = `${p2.id}->${p1.id}`
 
           let home = p1
           let away = p2
+
           if (rep % 2 === 0) {
             if (!prevDirs.has(dirB) && prevDirs.has(dirA)) {
               home = p2
@@ -877,10 +915,7 @@ async function handleParseEntrantsWithAi() {
           const chosenDir = `${home.id}->${away.id}`
           if (!usedHomeOrientations.has(key)) usedHomeOrientations.set(key, new Set())
           usedHomeOrientations.get(key).add(chosenDir)
-          playedPairCount.set(key, existingCount + 1)
-          if (rep === 1) {
-            leg1PairCounts.set(key, (leg1PairCounts.get(key) || 0) + 1)
-          }
+          scheduledPairCount.set(key, countSoFar + 1)
 
           rows.push({
             home_id: home.id,
@@ -895,6 +930,7 @@ async function handleParseEntrantsWithAi() {
             away_pens: null,
           })
         }
+
         matchdayCounter += 1
       }
     }
