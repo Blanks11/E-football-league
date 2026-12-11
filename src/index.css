@@ -4526,6 +4526,7 @@ tbody .trend-flat {
   -webkit-animation: none !important;
 }
 
+
 /* Ghost Pulse Launching From Standings Arrow Position */
 .trend,
 .section-card .trend,
@@ -4534,8 +4535,8 @@ tbody .trend {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 18px !important;
-  height: 20px !important;
+  width: 16px !important;
+  height: 18px !important;
   margin-right: 6px !important;
   flex: none !important;
   overflow: visible !important;
@@ -4548,8 +4549,8 @@ tbody .trend .mv {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 14px !important;
-  height: 14px !important;
+  width: 12px !important;
+  height: 12px !important;
 }
 
 .trend i.a1,
@@ -4561,10 +4562,10 @@ tbody .trend i.a2 {
   position: absolute !important;
   left: 50% !important;
   top: 50% !important;
-  width: 8px !important;
-  height: 8px !important;
-  border-top: 2.5px solid currentColor !important;
-  border-left: 2.5px solid currentColor !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-top: 2.2px solid currentColor !important;
+  border-left: 2.2px solid currentColor !important;
   border-radius: 1px !important;
 }
 
@@ -4578,41 +4579,41 @@ tbody .trend i.a2 {
 
 @keyframes efhArrowBobUp {
   0%, 100% {
-    transform: translate(-50%, -35%) rotate(45deg);
+    transform: translate(-50%, -42%) rotate(45deg);
   }
   50% {
-    transform: translate(-50%, -62%) rotate(45deg);
+    transform: translate(-50%, -58%) rotate(45deg);
   }
 }
 
 @keyframes efhArrowBobDown {
   0%, 100% {
-    transform: translate(-50%, -65%) rotate(225deg);
+    transform: translate(-50%, -58%) rotate(225deg);
   }
   50% {
-    transform: translate(-50%, -38%) rotate(225deg);
+    transform: translate(-50%, -42%) rotate(225deg);
   }
 }
 
 @keyframes efhGhostPulseUp {
   0% {
-    opacity: 0.72;
-    transform: translate(-50%, -48%) rotate(45deg) scale(1);
+    opacity: 0.45;
+    transform: translate(-50%, -50%) rotate(45deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -135%) rotate(45deg) scale(1.18);
+    transform: translate(-50%, -95%) rotate(45deg) scale(1.04);
   }
 }
 
 @keyframes efhGhostPulseDown {
   0% {
-    opacity: 0.72;
-    transform: translate(-50%, -52%) rotate(225deg) scale(1);
+    opacity: 0.45;
+    transform: translate(-50%, -50%) rotate(225deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, 35%) rotate(225deg) scale(1.18);
+    transform: translate(-50%, -5%) rotate(225deg) scale(1.04);
   }
 }
 
@@ -4627,7 +4628,7 @@ tbody .trend-up i.a1 {
 .section-card .trend-up i.a2,
 tbody .trend-up i.a2 {
   display: block !important;
-  opacity: 0.72;
+  opacity: 0.45;
   animation: efhGhostPulseUp 1.8s ease-out infinite !important;
   -webkit-animation: efhGhostPulseUp 1.8s ease-out infinite !important;
 }
@@ -4643,7 +4644,7 @@ tbody .trend-down i.a1 {
 .section-card .trend-down i.a2,
 tbody .trend-down i.a2 {
   display: block !important;
-  opacity: 0.72;
+  opacity: 0.45;
   animation: efhGhostPulseDown 1.8s ease-out infinite !important;
   -webkit-animation: efhGhostPulseDown 1.8s ease-out infinite !important;
 }
