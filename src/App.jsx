@@ -793,56 +793,6 @@ function VisitorHome() {
 
   const fixturesPerMd = Math.max(1, Math.floor((players?.length || 14) / 2))
 
-  const searchResults = useMemo(() => {
-    const q = quickSearch.trim().toLowerCase().replace(/\s+/g, " ")
-    if (!q) return null
-
-    const tokens = q.split(" ").filter((t) => t && t !== "vs" && t !== "v" && t !== "-")
-    const clubById = new Map()
-    for (const row of [...(standings || []), ...(players || [])]) {
-      if (row && row.id != null && !clubById.has(String(row.id))) {
-        clubById.set(String(row.id), String(row.club_name || row.club || "").toLowerCase())
-      }
-    }
-
-    const matchedPlayers = (standings || [])
-      .map((row, idx) => ({ row, rank: idx + 1 }))
-      .filter(({ row }) => {
-        const pName = String(row.name || "").toLowerCase()
-        const club = String(row.club_name || row.club || "").toLowerCase()
-        const haystack = `${pName} ${club}`.trim()
-        return haystack.includes(q) || (tokens.length > 0 && tokens.every((t) => haystack.includes(t)))
-      })
-      .slice(0, 8)
-
-    const matchedMatches = (visibleMatches || [])
-      .filter((m) => {
-        const hName = String(nameOf(m.home_id) || "").toLowerCase()
-        const aName = String(nameOf(m.away_id) || "").toLowerCase()
-        const hClub = clubById.get(String(m.home_id)) || ""
-        const aClub = clubById.get(String(m.away_id)) || ""
-        const mdLabel = m.matchday ? `md${m.matchday} matchday ${m.matchday}` : ""
-        const stageLabel = String(m.stage || "league").toLowerCase()
-        const haystack = `${hName} ${hClub} vs ${aName} ${aClub} ${mdLabel} ${stageLabel}`.replace(/\s+/g, " ").trim()
-        return haystack.includes(q) || (tokens.length > 0 && tokens.every((t) => haystack.includes(t)))
-      })
-      .slice(0, 12)
-
-    const matchedRatings = (ratings || [])
-      .filter((r) => {
-        const rPlayer = String(r.player_name || r.name || r.team_name || "").toLowerCase()
-        const rOwner = String(r.manager_name || r.owner_name || "").toLowerCase()
-        return rPlayer.includes(q) || rOwner.includes(q)
-      })
-      .slice(0, 5)
-
-    return {
-      players: matchedPlayers,
-      matches: matchedMatches,
-      ratings: matchedRatings,
-    }
-  }, [quickSearch, standings, visibleMatches, ratings])
-
   const matchdayGroups = useMemo(() => {
     const FIXTURES_PER_MD = fixturesPerMd
     const leagueOnly = (matches || []).filter((m) => !m.stage || m.stage === "league")
@@ -940,6 +890,56 @@ function VisitorHome() {
       }
     }
   }, [visibleMatchdayGroups, selectedMatchday])
+
+  const searchResults = useMemo(() => {
+    const q = quickSearch.trim().toLowerCase().replace(/\s+/g, " ")
+    if (!q) return null
+
+    const tokens = q.split(" ").filter((t) => t && t !== "vs" && t !== "v" && t !== "-")
+    const clubById = new Map()
+    for (const row of [...(standings || []), ...(players || [])]) {
+      if (row && row.id != null && !clubById.has(String(row.id))) {
+        clubById.set(String(row.id), String(row.club_name || row.club || "").toLowerCase())
+      }
+    }
+
+    const matchedPlayers = (standings || [])
+      .map((row, idx) => ({ row, rank: idx + 1 }))
+      .filter(({ row }) => {
+        const pName = String(row.name || "").toLowerCase()
+        const club = String(row.club_name || row.club || "").toLowerCase()
+        const haystack = `${pName} ${club}`.trim()
+        return haystack.includes(q) || (tokens.length > 0 && tokens.every((t) => haystack.includes(t)))
+      })
+      .slice(0, 8)
+
+    const matchedMatches = (visibleMatches || [])
+      .filter((m) => {
+        const hName = String(nameOf(m.home_id) || "").toLowerCase()
+        const aName = String(nameOf(m.away_id) || "").toLowerCase()
+        const hClub = clubById.get(String(m.home_id)) || ""
+        const aClub = clubById.get(String(m.away_id)) || ""
+        const mdLabel = m.matchday ? `md${m.matchday} matchday ${m.matchday}` : ""
+        const stageLabel = String(m.stage || "league").toLowerCase()
+        const haystack = `${hName} ${hClub} vs ${aName} ${aClub} ${mdLabel} ${stageLabel}`.replace(/\s+/g, " ").trim()
+        return haystack.includes(q) || (tokens.length > 0 && tokens.every((t) => haystack.includes(t)))
+      })
+      .slice(0, 12)
+
+    const matchedRatings = (ratings || [])
+      .filter((r) => {
+        const rPlayer = String(r.player_name || r.name || r.team_name || "").toLowerCase()
+        const rOwner = String(r.manager_name || r.owner_name || "").toLowerCase()
+        return rPlayer.includes(q) || rOwner.includes(q)
+      })
+      .slice(0, 5)
+
+    return {
+      players: matchedPlayers,
+      matches: matchedMatches,
+      ratings: matchedRatings,
+    }
+  }, [quickSearch, standings, visibleMatches, ratings])
 
   const activeMatchdayGroup = useMemo(() => {
     if (visibleMatchdayGroups.length === 0) {
