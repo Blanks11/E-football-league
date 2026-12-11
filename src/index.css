@@ -4456,7 +4456,8 @@ header.topbar {
   color: #CBD5E1;
 }
 
-/* Movable Music Dock & Explicit Grey-Line Indicator */
+
+/* Movable Music Dock */
 .efh-music-dock {
   top: 68px;
   right: 12px;
@@ -4475,192 +4476,23 @@ header.topbar {
   cursor: grabbing;
 }
 
-.trend-flat,
-.section-card .trend-flat,
-tbody .trend-flat {
-  display: inline-block !important;
-  width: 14px !important;
-  height: 3px !important;
-  border-radius: 2px !important;
-  background: #9ca3af !important;
-  margin-right: 6px !important;
-  vertical-align: middle !important;
-  flex: none !important;
-  opacity: 1 !important;
-}
-
-/* Win/Loss Arrow Motion Only (Hero Logo Stays Static) */
-@keyframes efhArrowUpIdle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2.5px); }
-}
-
-@keyframes efhArrowDownIdle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(2.5px); }
-}
-
-.trend-up .mv {
-  animation: efhArrowUpIdle 1.8s ease-in-out infinite !important;
-  -webkit-animation: efhArrowUpIdle 1.8s ease-in-out infinite !important;
-}
-
-.trend-down .mv {
-  animation: efhArrowDownIdle 1.8s ease-in-out infinite !important;
-  -webkit-animation: efhArrowDownIdle 1.8s ease-in-out infinite !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .trend-up .mv,
-  .trend-down .mv {
-    animation: none !important;
-    -webkit-animation: none !important;
-  }
-}
-
-/* Keep hero logo strictly static */
-.top-brand-logo,
-.top-brand-logo.is-dragging,
-.hero-center-logo {
-  animation: none !important;
-  -webkit-animation: none !important;
-}
-
-
-/* Ghost Pulse Launching From Standings Arrow Position */
-.trend,
-.section-card .trend,
-tbody .trend {
-  position: relative !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 16px !important;
-  height: 18px !important;
-  margin-right: 6px !important;
-  flex: none !important;
-  overflow: visible !important;
-}
-
-.trend .mv,
-.section-card .trend .mv,
-tbody .trend .mv {
-  position: relative !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 12px !important;
-  height: 12px !important;
-}
-
-.trend i.a1,
-.trend i.a2,
-.section-card .trend i.a1,
-.section-card .trend i.a2,
-tbody .trend i.a1,
-tbody .trend i.a2 {
-  position: absolute !important;
-  left: 50% !important;
-  top: 50% !important;
-  width: 7px !important;
-  height: 7px !important;
-  border-top: 2.2px solid currentColor !important;
-  border-left: 2.2px solid currentColor !important;
-  border-radius: 1px !important;
-}
-
-.trend-up {
-  color: #16a34a !important;
-}
-
-.trend-down {
-  color: #ef4444 !important;
-}
-
-@keyframes efhArrowBobUp {
-  0%, 100% {
-    transform: translate(-50%, -42%) rotate(45deg);
-  }
-  50% {
-    transform: translate(-50%, -58%) rotate(45deg);
-  }
-}
-
-@keyframes efhArrowBobDown {
-  0%, 100% {
-    transform: translate(-50%, -58%) rotate(225deg);
-  }
-  50% {
-    transform: translate(-50%, -42%) rotate(225deg);
-  }
-}
-
-@keyframes efhGhostPulseUp {
-  0% {
-    opacity: 0.45;
-    transform: translate(-50%, -50%) rotate(45deg) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -95%) rotate(45deg) scale(1.04);
-  }
-}
-
-@keyframes efhGhostPulseDown {
-  0% {
-    opacity: 0.45;
-    transform: translate(-50%, -50%) rotate(225deg) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -5%) rotate(225deg) scale(1.04);
-  }
-}
-
-.trend-up i.a1,
-.section-card .trend-up i.a1,
-tbody .trend-up i.a1 {
-  animation: efhArrowBobUp 1.8s ease-in-out infinite !important;
-  -webkit-animation: efhArrowBobUp 1.8s ease-in-out infinite !important;
-}
-
-.trend-up i.a2,
-.section-card .trend-up i.a2,
-tbody .trend-up i.a2 {
-  display: block !important;
-  opacity: 0.45;
-  animation: efhGhostPulseUp 1.8s ease-out infinite !important;
-  -webkit-animation: efhGhostPulseUp 1.8s ease-out infinite !important;
-}
-
-.trend-down i.a1,
-.section-card .trend-down i.a1,
-tbody .trend-down i.a1 {
-  animation: efhArrowBobDown 1.8s ease-in-out infinite !important;
-  -webkit-animation: efhArrowBobDown 1.8s ease-in-out infinite !important;
-}
-
-.trend-down i.a2,
-.section-card .trend-down i.a2,
-tbody .trend-down i.a2 {
-  display: block !important;
-  opacity: 0.45;
-  animation: efhGhostPulseDown 1.8s ease-out infinite !important;
-  -webkit-animation: efhGhostPulseDown 1.8s ease-out infinite !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .trend-up i.a1,
-  .trend-up i.a2,
-  .trend-down i.a1,
-  .trend-down i.a2 {
-    animation: none !important;
-    -webkit-animation: none !important;
-  }
-  .trend i.a2 {
-    display: none !important;
-  }
-}
+/* Original Table Movement Marks & Ghost Pulse (from 6410466ea4c44b74e4f55d2376d3231bae40320a) */
+.trend{position:relative;display:inline-block;width:18px;height:22px;margin-right:6px;vertical-align:middle;flex:none}
+.trend i{position:absolute;left:50%;top:7px;width:9px;height:9px;border-top:3px solid currentColor;border-left:3px solid currentColor;border-radius:1px}
+.trend-up{color:#16a34a}.trend-down{color:#ef4444}
+.trend-up .a1{transform:translate(-50%,0) rotate(45deg);animation:trendBobUp 2.6s ease-in-out infinite !important;-webkit-animation:trendBobUp 2.6s ease-in-out infinite !important}
+.trend-up .a2{transform:translate(-50%,2px) rotate(45deg);opacity:0;animation:trendPulseUp 1.8s ease-out infinite !important;-webkit-animation:trendPulseUp 1.8s ease-out infinite !important}
+.trend-down .a1{transform:translate(-50%,0) rotate(225deg);animation:trendBobDown 2.6s ease-in-out infinite !important;-webkit-animation:trendBobDown 2.6s ease-in-out infinite !important}
+.trend-down .a2{transform:translate(-50%,-2px) rotate(225deg);opacity:0;animation:trendPulseDown 1.8s ease-out infinite !important;-webkit-animation:trendPulseDown 1.8s ease-out infinite !important}
+.trend-flat{display:inline-block;width:16px;height:5px;border-radius:3px;background:#9aa3b2;margin-right:6px;vertical-align:middle;flex:none}
+@keyframes trendBobUp{0%,100%{transform:translate(-50%,0) rotate(45deg)}50%{transform:translate(-50%,-3px) rotate(45deg)}}
+@keyframes trendBobDown{0%,100%{transform:translate(-50%,0) rotate(225deg)}50%{transform:translate(-50%,3px) rotate(225deg)}}
+@keyframes trendPulseUp{0%{opacity:.85;transform:translate(-50%,2px) rotate(45deg)}100%{opacity:0;transform:translate(-50%,-11px) rotate(45deg)}}
+@keyframes trendPulseDown{0%{opacity:.85;transform:translate(-50%,-2px) rotate(225deg)}100%{opacity:0;transform:translate(-50%,11px) rotate(225deg)}}
+.section-card .trend-up{color:#16a34a!important}
+.section-card .trend-down{color:#ef4444!important}
+.section-card .trend-flat{background:#9aa3b2!important}
+@media (prefers-reduced-motion: reduce){.trend i{animation:none!important;-webkit-animation:none!important}.trend .a2{display:none!important}}
 
 /* Keep hero logo strictly static */
 .top-brand-logo,
