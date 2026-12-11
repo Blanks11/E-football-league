@@ -1248,8 +1248,7 @@ export default function Admin() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
           <button
             type="button"
-            style={(active) =>
-  `{{ borderRadius: 8, background: ${active ? "#facc15" : "rgba(255,255,255,0.06)"}, color: ${active ? "#0b132b" : "#f8fafc"}, border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}`(adminArea === "create")}
+            style={{ borderRadius: 8, background: (adminArea === "create") ? "#facc15" : "rgba(255,255,255,0.06)", color: (adminArea === "create") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
               setAdminArea("create");
@@ -1259,8 +1258,7 @@ export default function Admin() {
           </button>
           <button
             type="button"
-            style={(active) =>
-  `{{ borderRadius: 8, background: ${active ? "#facc15" : "rgba(255,255,255,0.06)"}, color: ${active ? "#0b132b" : "#f8fafc"}, border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}`(adminArea === "sessions")}
+            style={{ borderRadius: 8, background: (adminArea === "sessions") ? "#facc15" : "rgba(255,255,255,0.06)", color: (adminArea === "sessions") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
               setAdminArea("sessions");
@@ -1270,8 +1268,7 @@ export default function Admin() {
           </button>
           <button
             type="button"
-            style={(active) =>
-  `{{ borderRadius: 8, background: ${active ? "#facc15" : "rgba(255,255,255,0.06)"}, color: ${active ? "#0b132b" : "#f8fafc"}, border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}`(adminArea === "announcements")}
+            style={{ borderRadius: 8, background: (adminArea === "announcements") ? "#facc15" : "rgba(255,255,255,0.06)", color: (adminArea === "announcements") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
               setAdminArea("announcements");
@@ -1902,16 +1899,14 @@ export default function Admin() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
               <button
                 type="button"
-                style={(active) =>
-  `{{ borderRadius: 8, background: ${active ? "#facc15" : "rgba(255,255,255,0.06)"}, color: ${active ? "#0b132b" : "#f8fafc"}, border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}`(annScope === "global")}
+                style={{ borderRadius: 8, background: (annScope === "global") ? "#facc15" : "rgba(255,255,255,0.06)", color: (annScope === "global") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
                 onClick={() => setAnnScope("global")}
               >
                 Global Announcements
               </button>
               <button
                 type="button"
-                style={(active) =>
-  `{{ borderRadius: 8, background: ${active ? "#facc15" : "rgba(255,255,255,0.06)"}, color: ${active ? "#0b132b" : "#f8fafc"}, border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}`(annScope === "session")}
+                style={{ borderRadius: 8, background: (annScope === "session") ? "#facc15" : "rgba(255,255,255,0.06)", color: (annScope === "session") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
                 onClick={() => setAnnScope("session")}
               >
                 Session Announcements
@@ -1925,8 +1920,7 @@ export default function Admin() {
                     <button
                       key={s.id}
                       type="button"
-                      style={(active) =>
-  `{{ borderRadius: 8, background: ${active ? "#facc15" : "rgba(255,255,255,0.06)"}, color: ${active ? "#0b132b" : "#f8fafc"}, border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}`(annTargetSessionId === s.id)}
+                      style={{ borderRadius: 8, background: (annTargetSessionId === s.id) ? "#facc15" : "rgba(255,255,255,0.06)", color: (annTargetSessionId === s.id) ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
                       onClick={() => setAnnTargetSessionId(s.id)}
                     >
                       {s.name}
