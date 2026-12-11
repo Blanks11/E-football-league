@@ -194,6 +194,9 @@ export default function Admin() {
   const [modKoSize, setModKoSize] = useState(16);
   const [sessionMsg, setSessionMsg] = useState("");
   const [adminView, setAdminView] = useState("dashboard");
+  const [adminArea, setAdminArea] = useState("sessions"); // "create" | "sessions" | "announcements"
+  const [annScope, setAnnScope] = useState("global"); // "global" | "session"
+  const [annTargetSessionId, setAnnTargetSessionId] = useState(() => activeSessionId || "default-session");
   const activeSessionObj = (sessions || []).find((s) => s.id === activeSessionId) || (sessions || [])[0] || null;
   const activeSessionFormat = activeSessionObj ? normalizeFormat(activeSessionObj.format) : "league"; // "dashboard" | "create" | "manage"
   const [newTourneyFormat, setNewTourneyFormat] = useState("league"); // "league" | "knockout"
@@ -1214,11 +1217,58 @@ export default function Admin() {
     </section>
   )
 
-  if (!session) return (
+
+  if (!session) {
+    return (
+      <main className="admin-shell">
+        <section className="admin-card" style={{ maxWidth: 440, margin: "40px auto" }}>
+          <h1>Admin Login</h1>
+          <p className="muted">Sign in to access Tournament Creation, Session Management, and Announcements.</p>
+          <label className="admin-label">Email</label>
+          <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
+          <label className="admin-label">Password</label>
+          <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
+          <button type="button" className="admin-btn-primary" onClick={login} style={{ marginTop: 12 }}>Log in</button>
+          {msg && <p className="warn" style={{ marginTop: 10 }}>{msg}</p>}
+        </section>
+      </main>
+    );
+  }
+
+  return (
     <main className="admin-shell">
-      {(() => {
-        const currentAdminSession = sessions.find(s => s.id === activeSessionId) || sessions[0];
-        return (
+      <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>Admin Workspace</h2>
+          <span className="admin-side-tag">{activeSessionObj?.name || "SESSION"} · {activeSessionFormat.toUpperCase()}</span>
+        </div>
+        <div className="admin-btn-row" style={{ marginTop: 10, gap: 8, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className={adminArea === "create" ? "admin-btn-primary" : "admin-btn-secondary"}
+            onClick={() => setAdminArea("create")}
+          >
+            1. Tournament Creation
+          </button>
+          <button
+            type="button"
+            className={adminArea === "sessions" ? "admin-btn-primary" : "admin-btn-secondary"}
+            onClick={() => setAdminArea("sessions")}
+          >
+            2. Session Management
+          </button>
+          <button
+            type="button"
+            className={adminArea === "announcements" ? "admin-btn-primary" : "admin-btn-secondary"}
+            onClick={() => setAdminArea("announcements")}
+          >
+            3. Announcements
+          </button>
+        </div>
+      </section>
+
+      {adminArea === "create" && (
+        <>
           <section className="admin-card">
             <div className="admin-card-head">
               <h2>Sessions Dashboard</h2>
@@ -1329,23 +1379,41 @@ export default function Admin() {
               {sessionMsg && <p className="warn" style={{ marginTop: 10 }}>{sessionMsg}</p>}
             </div>
           </section>
-        );
-      })()}
-      <section className="admin-card">
-        <h1>Admin Login</h1>
-        <label className="admin-label">Email</label>
-        <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
-        <label className="admin-label">Password</label>
-        <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
-        <button onClick={login}>Log in</button>
-        {msg && <p className="warn">{msg}</p>}
-      </section>
-      {announcementSection}
-    </main>
-  )
+        </>
+      )}
 
-  return (
-    <main className="admin-shell">
+      {adminArea === "sessions" && (
+        <>
+          <section className="admin-card">
+            <div className="admin-card-head">
+              <h2>Select Tournament Session</h2>
+              <span className="admin-side-tag">{(sessions || []).length}/{MAX_SESSIONS}</span>
+            </div>
+            <p className="muted">Choose Session 1 or Session 2 to manage only that tournament&apos;s tools and data.</p>
+            <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+              {(sessions || []).slice(0, MAX_SESSIONS).map((s) => {
+                const isSel = s.id === activeSessionId;
+                const sFmt = normalizeFormat(s.format);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={isSel ? "admin-btn-primary" : "admin-btn-secondary"}
+                    style={{ justifyContent: "space-between", display: "flex", width: "100%" }}
+                    onClick={() => {
+                      handleSelectSession(s.id);
+                      setAnnTargetSessionId(s.id);
+                    }}
+                  >
+                    <span>{s.name} ({sFmt.toUpperCase()})</span>
+                    <span>{s.status || "Active"}{isSel ? " · Selected" : ""}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {sessionMsg && <p className="warn" style={{ marginTop: 10 }}>{sessionMsg}</p>}
+          </section>
+
       <section className="admin-card">
         <h1>Match Stats Upload</h1>
         <input type="file" accept="image/*" onChange={e => setFile(e.target.files[0])} />
@@ -1476,6 +1544,7 @@ export default function Admin() {
           </div>
         )}
       </section>
+
 
       <section className="admin-card">
         <h2>Player Ratings Upload (Home &amp; Away)</h2>
@@ -1678,6 +1747,7 @@ export default function Admin() {
       </section>
         )}
 
+
       <section className="admin-card">
         <div className="admin-card-head">
           <h2>Wipe Tournament Session</h2>
@@ -1707,6 +1777,107 @@ export default function Admin() {
         </div>
         {wipeMsg && <p className="warn" style={{ marginTop: 10 }}>{wipeMsg}</p>}
       </section>
+        </>
+      )}
+
+      {adminArea === "announcements" && (
+        <>
+          <section className="admin-card">
+            <div className="admin-card-head">
+              <h2>Announcement Target</h2>
+              <span className="admin-side-tag">{annScope === "global" ? "GLOBAL HUB" : "SESSION ONLY"}</span>
+            </div>
+            <p className="muted">
+              Global announcements appear on the public tournament-selection homepage. Session announcements only appear inside the chosen tournament session.
+            </p>
+            <div className="admin-btn-row" style={{ marginTop: 10, gap: 8, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className={annScope === "global" ? "admin-btn-primary" : "admin-btn-secondary"}
+                onClick={() => setAnnScope("global")}
+              >
+                Global Announcements
+              </button>
+              <button
+                type="button"
+                className={annScope === "session" ? "admin-btn-primary" : "admin-btn-secondary"}
+                onClick={() => setAnnScope("session")}
+              >
+                Session Announcements
+              </button>
+            </div>
+            {annScope === "session" && (
+              <div style={{ marginTop: 12 }}>
+                <label className="admin-label">Target Session</label>
+                <div className="admin-btn-row" style={{ gap: 8, flexWrap: "wrap" }}>
+                  {(sessions || []).slice(0, MAX_SESSIONS).map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={annTargetSessionId === s.id ? "admin-btn-primary" : "admin-btn-secondary"}
+                      onClick={() => setAnnTargetSessionId(s.id)}
+                    >
+                      {s.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="admin-card">
+            <div className="admin-card-head">
+              <h2>
+                {annScope === "global"
+                  ? "Global Homepage Announcement"
+                  : `Session Announcement (${(sessions || []).find((s) => s.id === annTargetSessionId)?.name || "Session"})`}
+              </h2>
+              {activeAnn && <span className="admin-pill-active">Active</span>}
+            </div>
+            <p className="muted">
+              {annScope === "global"
+                ? "Published to the main public homepage where visitors choose between tournament sessions."
+                : "Published only to visitors viewing this specific tournament session."}
+            </p>
+            <form onSubmit={publishAnnouncement} className="admin-ann-form">
+              <label className="admin-label">Announcement Message</label>
+              <textarea
+                rows={3}
+                className="admin-textarea"
+                placeholder={
+                  annScope === "global"
+                    ? "Write a global notice for the tournament homepage..."
+                    : "Write a notice specifically for this tournament session..."
+                }
+                value={annMessage}
+                onChange={(e) => setAnnMessage(e.target.value)}
+              />
+              <div className="admin-ann-controls">
+                <label className="admin-inline-label">
+                  Duration (hours)
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0.5"
+                    className="admin-num-input"
+                    value={annHours}
+                    onChange={(e) => setAnnHours(e.target.value)}
+                  />
+                </label>
+                <div className="admin-btn-row">
+                  <button type="submit" className="admin-btn-primary">Publish Announcement</button>
+                  {activeAnn && (
+                    <button type="button" className="admin-btn-danger" onClick={takeDownAnnouncement}>
+                      Take Down Now
+                    </button>
+                  )}
+                </div>
+              </div>
+              {annStatus && <p className="admin-status-msg">{annStatus}</p>}
+            </form>
+          </section>
+        </>
+      )}
 
       <section className="admin-card">
         <div className="admin-card-head">
@@ -1718,8 +1889,6 @@ export default function Admin() {
           <button type="button" className="admin-btn-danger" onClick={() => supabase.auth.signOut()}>Log out</button>
         </div>
       </section>
-
-      {announcementSection}
     </main>
   );
 }

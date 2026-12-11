@@ -1829,10 +1829,10 @@ function VisitorHome() {
                   </div>
                 </section>
 
-                {announcement && announcement.active && String(announcement.message || "").trim() && (!announcement.expiresAt || Date.now() < Number(announcement.expiresAt)) && (
+                {announcement && announcement.active && String(announcement.message || "").trim() && (!announcement.expiresAt || Date.now() < Number(announcement.expiresAt)) && (!announcement.scope || announcement.scope === "global" || (activePublicSession && announcement.sessionId === activePublicSession.id)) && (
                   <section className="section-card admin-announcement-banner" role="status" aria-live="polite">
                     <div className="admin-announcement-top">
-                      <span className="admin-announcement-badge">Admin Notice</span>
+                      <span className="admin-announcement-badge" data-announcement-scope={announcement.scope || "global"}>{announcement.scope === "session" && activePublicSession ? `${activePublicSession.name} Notice` : "Global Notice"}</span>
                       {announcement.expiresAt && (
                         <span className="admin-announcement-meta">
                           Active until {new Date(Number(announcement.expiresAt)).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
