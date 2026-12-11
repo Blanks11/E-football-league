@@ -5657,3 +5657,7 @@ html body .section-card .trend-flat::before {
 .admin-shell .admin-btn-primary * {
   color: #051447 !important;
 }
+
+/* High-contrast dark text on yellow session boxes */
+.admin-shell button[style*="#FFE600"], .admin-shell button[style*="#ffe600"], .admin-shell button[style*="255, 230, 0"], .admin-shell .session-box-active { color: #051447 !important; }
+.admin-shell button[style*="#FFE600"] *, .admin-shell button[style*="#ffe600"] *, .admin-shell button[style*="255, 230, 0"] *, .admin-shell .session-box-active * { color: #051447 !important; opacity: 1 !important; }

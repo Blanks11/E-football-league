@@ -441,6 +441,7 @@ export default function Admin() {
   function handleDeleteSession(sessId) {
     const remaining = (sessions || []).filter((s) => s.id !== sessId);
     const saved = saveSessions(remaining);
+    try { localStorage.setItem("efh_admin_sessions_v1", JSON.stringify(saved)); } catch {}
     setSessions(saved);
     if (activeSessionId === sessId) {
       const nextId = saved[0]?.id || "";
