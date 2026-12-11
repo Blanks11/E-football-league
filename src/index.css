@@ -4881,3 +4881,36 @@ html body .section-card .trend-flat::before {
   left: 50% !important;
   top: 7px !important;
 }
+
+/* ===== arrow vertical centering, slower pulse, dash alignment ===== */
+html body .trend .mv i.a1,
+html body .trend .mv i.a2 {
+  top: 0 !important;
+}
+html body .trend.trend-up .mv i.a1 {
+  transform: translateY(2px) rotate(45deg) !important;
+}
+html body .trend.trend-down .mv i.a1 {
+  transform: translateY(-2px) rotate(225deg) !important;
+}
+html body .trend.trend-up .mv i.a2 {
+  animation: tmGhostUp2 3.2s ease-out infinite !important;
+  -webkit-animation: tmGhostUp2 3.2s ease-out infinite !important;
+}
+html body .trend.trend-down .mv i.a2 {
+  animation: tmGhostDown2 3.2s ease-out infinite !important;
+  -webkit-animation: tmGhostDown2 3.2s ease-out infinite !important;
+}
+@keyframes tmGhostUp2 {
+  0%   { opacity: .8; transform: translateY(2px) rotate(45deg) scale(1); }
+  100% { opacity: 0;  transform: translateY(-11.5px) rotate(45deg) scale(1.15); }
+}
+@keyframes tmGhostDown2 {
+  0%   { opacity: .8; transform: translateY(-2px) rotate(225deg) scale(1); }
+  100% { opacity: 0;  transform: translateY(11.5px) rotate(225deg) scale(1.15); }
+}
+html body .trend-flat::before,
+html body .section-card .trend-flat::before {
+  left: 3.75px !important;
+  top: 0 !important;
+}
