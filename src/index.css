@@ -5659,5 +5659,15 @@ html body .section-card .trend-flat::before {
 }
 
 /* High-contrast dark text on yellow session boxes */
-.admin-shell button[style*="#FFE600"], .admin-shell button[style*="#ffe600"], .admin-shell button[style*="255, 230, 0"], .admin-shell .session-box-active { color: #051447 !important; }
-.admin-shell button[style*="#FFE600"] *, .admin-shell button[style*="#ffe600"] *, .admin-shell button[style*="255, 230, 0"] *, .admin-shell .session-box-active * { color: #051447 !important; opacity: 1 !important; }
+.admin-shell button[style*="#FFE600"], .admin-shell button[style*="#ffe600"], .admin-shell button[style*="255, 230, 0"],
+.admin-shell button[style*="#facc15"], .admin-shell button[style*="#FACC15"], .admin-shell button[style*="250, 204, 21"],
+.admin-shell .session-box-active, .admin-shell [style*="#facc15"], .admin-shell [style*="#FACC15"], .admin-shell [style*="250, 204, 21"], .admin-shell [style*="#FFE600"], .admin-shell [style*="#ffe600"], .admin-shell [style*="255, 230, 0"] {
+  color: #051447 !important;
+}
+.admin-shell button[style*="#FFE600"] *, .admin-shell button[style*="#ffe600"] *, .admin-shell button[style*="255, 230, 0"] *,
+.admin-shell button[style*="#facc15"] *, .admin-shell button[style*="#FACC15"] *, .admin-shell button[style*="250, 204, 21"] *,
+.admin-shell .session-box-active *, .admin-shell [style*="#facc15"] *, .admin-shell [style*="#FACC15"] *, .admin-shell [style*="250, 204, 21"] *, .admin-shell [style*="#FFE600"] *, .admin-shell [style*="#ffe600"] *, .admin-shell [style*="255, 230, 0"] *,
+.admin-shell .session-box-active .muted, .admin-shell [style*="#facc15"] .muted, .admin-shell [style*="250, 204, 21"] .muted, .admin-shell [style*="#FFE600"] .muted, .admin-shell [style*="255, 230, 0"] .muted {
+  color: #051447 !important;
+  opacity: 1 !important;
+}
