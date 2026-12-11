@@ -1921,19 +1921,6 @@ function VisitorHome() {
                 <section className="section-card">
                   <div className="card-header">
                         <h2>Stat Leaders</h2>
-                        <button type="button" className="link-btn" onClick={() => downloadStatPng({
-                          filename: "stat-leaders.png",
-                          title: "Stat Leaders",
-                          subtitle: "Key Tournament Leaders",
-                          cards: leaders.flatMap((group) =>
-                            group.items.map((item) => ({
-                              k: item.title,
-                              v: item.label,
-                              m: item.sub && item.sub !== "—" ? item.sub : "",
-                              crest: item.crest || "",
-                            }))
-                          )
-                        })}>Download PNG</button>
                       </div>
                   <div className="leader-groups">
                     {leaders.map((group) => {
@@ -1948,10 +1935,31 @@ function VisitorHome() {
                           onMouseLeave={() => setPausedGroupId(null)}
                         >
                           <div className="leader-group-head">
-                            <h3 className="leader-group-title">{group.title}</h3>
-                            <span className="leader-group-sub">
-                              {items.length > 0 ? `${activeIdx + 1} / ${items.length} stats` : ""}
-                            </span>
+                            <div>
+                              <h3 className="leader-group-title">{group.title}</h3>
+                              <span className="leader-group-sub">
+                                {items.length > 0 ? `${activeIdx + 1} / ${items.length} stats` : ""}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className="link-btn"
+                              onClick={() =>
+                                downloadStatPng({
+                                  filename: `${group.id || group.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-stats.png`,
+                                  title: group.title,
+                                  subtitle: group.subtitle || "Category Leaders",
+                                  cards: items.map((item) => ({
+                                    k: item.title,
+                                    v: item.label,
+                                    m: item.sub && item.sub !== "—" ? item.sub : "",
+                                    crest: item.crest || "",
+                                  })),
+                                })
+                              }
+                            >
+                              Download PNG
+                            </button>
                           </div>
 
                           {currentItem && (
