@@ -755,6 +755,48 @@ function VisitorHome() {
     return () => { active = false }
   }, [])
 
+  const [publicSessions, setPublicSessions] = useState(() => loadSessions())
+  const [selectedPublicSessionId, setSelectedPublicSessionId] = useState(() =>
+    getPublicSelectedSessionId(loadSessions())
+  )
+
+  useEffect(() => {
+    const syncSessions = () => {
+      const list = loadSessions()
+      setPublicSessions(list)
+      setSelectedPublicSessionId(getPublicSelectedSessionId(list))
+    }
+    window.addEventListener("storage", syncSessions)
+    window.addEventListener("efh-sessions-updated", syncSessions)
+    return () => {
+      window.removeEventListener("storage", syncSessions)
+      window.removeEventListener("efh-sessions-updated", syncSessions)
+    }
+  }, [])
+
+  const activePublicSession = useMemo(() => {
+    if (!publicSessions.length) return null
+    if (selectedPublicSessionId) {
+      const found = publicSessions.find((s) => s.id === selectedPublicSessionId)
+      if (found) return found
+    }
+    return publicSessions.length === 1 ? publicSessions[0] : null
+  }, [publicSessions, selectedPublicSessionId])
+
+  const activePublicFormat = activePublicSession
+    ? normalizeFormat(activePublicSession.format)
+    : "league"
+  const isKnockoutFormat = activePublicFormat === "knockout"
+
+  const scopedPlayers = useMemo(
+    () => filterRowsBySession(players, activePublicSession?.id),
+    [players, activePublicSession]
+  )
+  const scopedMatches = useMemo(
+    () => filterRowsBySession(matches, activePublicSession?.id),
+    [matches, activePublicSession]
+  )
+
   const nameOf = (id) => players.find((p) => p.id === id)?.name || "TBD"
 
   const standings = useMemo(
