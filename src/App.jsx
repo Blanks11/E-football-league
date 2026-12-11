@@ -2732,7 +2732,31 @@ function VisitorHome() {
       )}
     </>
   )
-}export default function App() {
+}
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false, message: "" }
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || "Unexpected render error" }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 24, fontFamily: "sans-serif" }}>
+          <h2>Low-Signal / Render Recovery</h2>
+          <p>{this.state.message}</p>
+          <button type="button" onClick={() => window.location.reload()}>Retry</button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+export default function App() {
   const [isOnline, setIsOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true)
 
   useEffect(() => {
