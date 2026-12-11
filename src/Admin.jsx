@@ -647,7 +647,36 @@ export default function Admin() {
       })
   }
 
-  async function handleParseEntrantsWithAi() {
+  const CLUB_CREST_PRESETS = [
+  { label: "Arsenal", url: "https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg" },
+  { label: "Real Madrid", url: "https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg" },
+  { label: "Barcelona", url: "https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg" },
+  { label: "Manchester City", url: "https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg" },
+  { label: "Liverpool", url: "https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg" },
+  { label: "Bayern Munich", url: "https://upload.wikimedia.org/wikipedia/commons/1/1b/FC_Bayern_M%C3%BCnchen_logo_%282017%29.svg" },
+  { label: "Inter Milan", url: "https://upload.wikimedia.org/wikipedia/commons/0/05/FC_Internazionale_Milano_2021.svg" },
+  { label: "Paris Saint-Germain", url: "https://upload.wikimedia.org/wikipedia/en/a/a7/Paris_Saint-Germain_F.C..svg" },
+  { label: "Chelsea", url: "https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg" },
+  { label: "Manchester United", url: "https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg" },
+  { label: "AC Milan", url: "https://upload.wikimedia.org/wikipedia/commons/d/d0/Logo_of_AC_Milan.svg" },
+  { label: "Atletico Madrid", url: "https://upload.wikimedia.org/wikipedia/en/f/f9/Atletico_Madrid_2024_logo.svg" },
+  { label: "Juventus", url: "https://upload.wikimedia.org/wikipedia/commons/a/a8/Juventus_FC_-_logo_black_%28Italy%29.svg" },
+  { label: "Napoli", url: "https://upload.wikimedia.org/wikipedia/commons/2/2d/SSC_Neapel.svg" },
+  { label: "Borussia Dortmund", url: "https://upload.wikimedia.org/wikipedia/commons/6/67/Borussia_Dortmund_logo.svg" },
+];
+
+function findPresetCrestByClub(clubName) {
+  const q = String(clubName || "").trim().toLowerCase();
+  if (!q) return "";
+  const exact = CLUB_CREST_PRESETS.find(p => p.label.toLowerCase() === q);
+  if (exact) return exact.url;
+  const partial = CLUB_CREST_PRESETS.find(
+    p => p.label.toLowerCase().includes(q) || q.includes(p.label.toLowerCase())
+  );
+  return partial ? partial.url : "";
+}
+
+async function handleParseEntrantsWithAi() {
     if (!entrantRawText.trim()) return setEntrantMsg("Paste entrant sign-ups first.")
     setEntrantBusy(true)
     setEntrantMsg("Parsing entrants...")
@@ -661,7 +690,7 @@ export default function Admin() {
             id: `ai-${Date.now()}-${i}`,
             name: String(item.name || item.player_name || "").trim(),
             club_name: String(item.club_name || item.club || item.team || "").trim(),
-            crest_url: String(item.crest_url || item.crest || item.logo_url || "").trim(),
+            crest_url: String(item.crest_url || item.crest || item.logo_url || "").trim() || findPresetCrestByClub(item.club_name || item.club || item.team || ""),
           })).filter(x => x.name)
         )
         setEntrantMsg(`AI parsed ${data.entrants.length} entrants. Review & add to tournament.`)
@@ -685,25 +714,37 @@ export default function Admin() {
     setEntrantBusy(true)
     try {
       const startSeat = players.reduce((max, p) => Math.max(max, Number(p.seat) || 0), 0) + 1
-      const payload = cleanRows.map((r, idx) => ({
+      let rowsToInsert = cleanRows.map((r, idx) => ({
         name: r.name.trim(),
         club_name: (r.club_name || "").trim() || null,
-        crest_url: (r.crest_url || "").trim() || null,
+        crest_url: (r.crest_url || "").trim() || findPresetCrestByClub(r.club_name) || null,
         seat: startSeat + idx,
       }))
-      const { error } = await supabase.from("players").insert(payload)
-      if (error) {
-        const fallback = payload.map(({ club_name, crest_url, ...rest }) => ({
-          ...rest,
-          ...(club_name ? { club: club_name } : {}),
-          ...(crest_url ? { crest: crest_url } : {}),
-        }))
-        const { error: fbErr } = await supabase.from("players").insert(fallback)
-        if (fbErr) throw fbErr
+
+      // Retry by stripping any column name that Supabase reports missing in the schema cache
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const { error } = await supabase.from("players").insert(rowsToInsert)
+        if (!error) break
+        const msg = String(error.message || "")
+        const missingColMatch = msg.match(/Could not find the '([^']+)' column of 'players'/i)
+        if (missingColMatch && missingColMatch[1]) {
+          const badCol = missingColMatch[1]
+          rowsToInsert = rowsToInsert.map(({ [badCol]: _removed, ...rest }) => rest)
+          continue
+        }
+        if (attempt === 0 && rowsToInsert[0] && "club_name" in rowsToInsert[0]) {
+          rowsToInsert = rowsToInsert.map(({ club_name, ...rest }) => ({
+            ...rest,
+            ...(club_name ? { club: club_name } : {}),
+          }))
+          continue
+        }
+        throw error
       }
+
       setParsedEntrants([])
       setEntrantRawText("")
-      setEntrantMsg(`Added ${payload.length} entrants to the tournament.`)
+      setEntrantMsg(`Added ${rowsToInsert.length} entrants to the tournament.`)
       await load()
     } catch (e) {
       setEntrantMsg(e.message || "Could not save entrants.")
@@ -1396,11 +1437,11 @@ export default function Admin() {
           <h2>AI Entrant &amp; Crest Parser</h2>
           <span className="admin-side-tag">AI INTAKE</span>
         </div>
-        <p className="muted">Paste sign-up entries (player name, team/club, and crest URL) so AI can structure them for tournament entry and crest display.</p>
+        <p className="muted">Drop player names and clubs (one per line), then pick each player's club crest from the selector below before adding.</p>
         <textarea
           className="admin-input"
           rows={4}
-          placeholder={"Example:\nAlex - Arsenal - https://example.com/arsenal.png\nTobi - Real Madrid - https://example.com/madrid.png"}
+          placeholder={"Example:\nTunde - Arsenal\nChinedu - Real Madrid\nAmina - Barcelona"}
           value={entrantRawText}
           onChange={e => setEntrantRawText(e.target.value)}
         />
@@ -1431,17 +1472,66 @@ export default function Admin() {
                   value={row.club_name}
                   placeholder="Team / Club"
                   onChange={e => {
-                    const next = [...parsedEntrants]; next[idx] = { ...next[idx], club_name: e.target.value }; setParsedEntrants(next);
+                    const nextClub = e.target.value;
+                    const autoCrest = !String(parsedEntrants[idx].crest_url || "").trim()
+                      ? findPresetCrestByClub(nextClub)
+                      : parsedEntrants[idx].crest_url;
+                    const next = [...parsedEntrants];
+                    next[idx] = { ...next[idx], club_name: nextClub, crest_url: autoCrest };
+                    setParsedEntrants(next);
                   }}
                 />
-                <input
-                  className="admin-input"
-                  value={row.crest_url}
-                  placeholder="Crest logo URL"
-                  onChange={e => {
-                    const next = [...parsedEntrants]; next[idx] = { ...next[idx], crest_url: e.target.value }; setParsedEntrants(next);
-                  }}
-                />
+                <div style={{ display: "grid", gap: 6 }}>
+                  <label className="muted" style={{ fontSize: 12 }}>Pick Club Crest</label>
+                  <select
+                    className="admin-input"
+                    style={{ borderRadius: 6 }}
+                    value={CLUB_CREST_PRESETS.some(p => p.url === row.crest_url) ? row.crest_url : "__custom__"}
+                    onChange={e => {
+                      const val = e.target.value;
+                      const next = [...parsedEntrants];
+                      if (val === "__custom__") {
+                        setParsedEntrants(next);
+                        return;
+                      }
+                      const chosen = CLUB_CREST_PRESETS.find(p => p.url === val);
+                      next[idx] = {
+                        ...next[idx],
+                        club_name: next[idx].club_name || (chosen ? chosen.label : ""),
+                        crest_url: val,
+                      };
+                      setParsedEntrants(next);
+                    }}
+                  >
+                    <option value="">No crest / Custom URL</option>
+                    {CLUB_CREST_PRESETS.map(p => (
+                      <option key={p.label} value={p.url}>{p.label}</option>
+                    ))}
+                    {!CLUB_CREST_PRESETS.some(p => p.url === row.crest_url) && row.crest_url && (
+                      <option value="__custom__">Custom Crest Link</option>
+                    )}
+                  </select>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    {row.crest_url ? (
+                      <img
+                        src={row.crest_url}
+                        alt={row.club_name || "Club crest"}
+                        style={{ width: 28, height: 28, objectFit: "contain", borderRadius: 4, background: "rgba(255,255,255,0.06)", padding: 2, flexShrink: 0 }}
+                      />
+                    ) : null}
+                    <input
+                      className="admin-input"
+                      style={{ borderRadius: 6 }}
+                      value={row.crest_url}
+                      placeholder="Crest image URL (optional)"
+                      onChange={e => {
+                        const next = [...parsedEntrants];
+                        next[idx] = { ...next[idx], crest_url: e.target.value };
+                        setParsedEntrants(next);
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
             ))}
           </div>
