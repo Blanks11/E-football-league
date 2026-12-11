@@ -223,7 +223,6 @@ export default function Admin() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-
   async function publishAnnouncement(e) {
     e.preventDefault()
     const text = annMessage.trim()
@@ -329,7 +328,6 @@ export default function Admin() {
     if (!read && m) setForm({ hs: m.home_score ?? '', as: m.away_score ?? '',
       hp: m.home_pens ?? '', ap: m.away_pens ?? '', h: m.home_stats || {}, a: m.away_stats || {} })
   }
-
   const fromSides = (h, a) => ({ hs: h.score ?? '', as: a.score ?? '', hp: h.pens ?? '',
     ap: a.pens ?? '', h: h.stats || {}, a: a.stats || {} })
 
@@ -404,7 +402,6 @@ export default function Admin() {
     const isHome = side === 'home'
     const setTeam = isHome ? setHomeTeamName : setAwayTeamName
     const setCustom = isHome ? setHomeCustomTeam : setAwayCustomTeam
-
     if (selectedVal === '__CUSTOM__') {
       setCustom(true)
       setTeam('')
@@ -551,68 +548,31 @@ export default function Admin() {
     setRatingBusy(false)
   }
 
-  if (!session) return (
-    <main className="admin-shell">
-      <section className="admin-card">
-        <h1>Admin Login</h1>
-        <label className="admin-label">Email</label>
-        <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
-        <label className="admin-label">Password</label>
-        <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
-        <button onClick={login}>Log in</button>
-        {msg && <p className="warn">{msg}</p>}
-      </section>
-    
-      <section className="admin-card">
-        <div className="admin-card-head">
-          <h2>Important League Announcement</h2>
-          {activeAnn && <span className="admin-pill-active">Active</span>}
-        </div>
-        <p className="muted">
-          Publish a time-scheduled league notice just below the hero banner, or take it down immediately when done.
-        </p>
-        <form onSubmit={publishAnnouncement} className="admin-ann-form">
-          <label className="admin-label">Announcement Message</label>
-          <textarea
-            rows={3}
-            className="admin-textarea"
-            placeholder="Write an important message for players..."
-            value={annMessage}
-            onChange={(e) => setAnnMessage(e.target.value)}
-          />
-          <div className="admin-ann-controls">
-            <label className="admin-inline-label">
-              Duration (hours)
-              <input
-                type="number"
-                step="0.5"
-                min="0.5"
-                className="admin-num-input"
-                value={annHours}
-                onChange={(e) => setAnnHours(e.target.value)}
-              />
-            </label>
-            <div className="admin-btn-row">
-              <button type="submit" className="admin-btn-primary">Publish Announcement</button>
-              {activeAnn && (
-                <button type="button" className="admin-btn-danger" onClick={takeDownAnnouncement}>
-                  Take Down Now
-                </button>
-              )}
-            </div>
-          </div>
-          {annStatus && <p className="admin-status-msg">{annStatus}</p>}
-        </form>
-      </section>
-
-    </main>
+  const poss = Number(form.h.possession || 0) + Number(form.a.possession || 0)
+  const formatStatLabel = (k) =>
+    k
+      .replaceAll("_", " ")
+      .replace(/\b\w/g, (ch) => ch.toUpperCase())
+  const field = (key, sideLabel) => (
+    <input
+      type="number"
+      inputMode="numeric"
+      aria-label={`${sideLabel} ${key}`}
+      className="admin-stat-input"
+      value={form[key] ?? ""}
+      onChange={e => setForm({ ...form, [key]: e.target.value })}
+    />
   )
-
-  const poss = Number(form.h.possession) + Number(form.a.possession)
-  const field = (key) => <input inputMode="numeric" value={form[key]}
-    onChange={e => setForm({ ...form, [key]: e.target.value })} />
-  const stat = (side, k) => <input inputMode="numeric" value={form[side][k] ?? ''}
-    onChange={e => setForm({ ...form, [side]: { ...form[side], [k]: num(e.target.value) } })} />
+  const stat = (side, k, sideLabel) => (
+    <input
+      type="number"
+      inputMode="numeric"
+      aria-label={`${sideLabel} ${formatStatLabel(k)}`}
+      className="admin-stat-input"
+      value={form[side][k] ?? ""}
+      onChange={e => setForm({ ...form, [side]: { ...form[side], [k]: num(e.target.value) } })}
+    />
+  )
 
   const renderRatingsSide = (
     side,
@@ -733,6 +693,65 @@ export default function Admin() {
     )
   }
 
+  const announcementSection = (
+    <section className="admin-card">
+      <div className="admin-card-head">
+        <h2>Important League Announcement</h2>
+        {activeAnn && <span className="admin-pill-active">Active</span>}
+      </div>
+      <p className="muted">
+        Publish a time-scheduled league notice just below the hero banner, or take it down immediately when done.
+      </p>
+      <form onSubmit={publishAnnouncement} className="admin-ann-form">
+        <label className="admin-label">Announcement Message</label>
+        <textarea
+          rows={3}
+          className="admin-textarea"
+          placeholder="Write an important message for players..."
+          value={annMessage}
+          onChange={(e) => setAnnMessage(e.target.value)}
+        />
+        <div className="admin-ann-controls">
+          <label className="admin-inline-label">
+            Duration (hours)
+            <input
+              type="number"
+              step="0.5"
+              min="0.5"
+              className="admin-num-input"
+              value={annHours}
+              onChange={(e) => setAnnHours(e.target.value)}
+            />
+          </label>
+          <div className="admin-btn-row">
+            <button type="submit" className="admin-btn-primary">Publish Announcement</button>
+            {activeAnn && (
+              <button type="button" className="admin-btn-danger" onClick={takeDownAnnouncement}>
+                Take Down Now
+              </button>
+            )}
+          </div>
+        </div>
+        {annStatus && <p className="admin-status-msg">{annStatus}</p>}
+      </form>
+    </section>
+  )
+
+  if (!session) return (
+    <main className="admin-shell">
+      <section className="admin-card">
+        <h1>Admin Login</h1>
+        <label className="admin-label">Email</label>
+        <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
+        <label className="admin-label">Password</label>
+        <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
+        <button onClick={login}>Log in</button>
+        {msg && <p className="warn">{msg}</p>}
+      </section>
+      {announcementSection}
+    </main>
+  )
+
   return (
     <main className="admin-shell">
       <section className="admin-card">
@@ -804,19 +823,66 @@ export default function Admin() {
           </div>
         </div>
 
-        {match && <>
-          <div className="row" style={{ marginTop: 8 }}><b>{name(match.home_id)}</b><span /><b>{name(match.away_id)}</b></div>
-          <div className="row">{field('hs')}<span>Score</span>{field('as')}</div>
-          {match.stage !== 'league' && <div className="row">{field('hp')}<span>Penalties</span>{field('ap')}</div>}
-          {KEYS.map(k => <div className="row" key={k}>
-            {stat('h', k)}<span>{k.replaceAll('_', ' ')}</span>{stat('a', k)}
-        </div>)}
-          {poss > 0 && Math.abs(poss - 100) > 1 && <p className="warn">Possession does not add up to 100.</p>}
-          {match.status === 'played' && <p className="warn">This fixture already has a result.</p>}
-          <button className="alt" onClick={swap}>Swap sides</button>
-          <button disabled={busy} onClick={save}>Save result</button>
-          {match.status === 'played' && <button className="alt" onClick={clearResult}>Clear result</button>}
-        </>}
+        {match && (
+          <div className="admin-match-editor">
+            <div className="admin-match-teams-bar">
+              <div className="admin-team-col admin-team-home">
+                <span className="admin-side-pill">HOME</span>
+                <strong className="admin-team-heading">{name(match.home_id)}</strong>
+              </div>
+              <span className="admin-vs-badge">VS</span>
+              <div className="admin-team-col admin-team-away">
+                <span className="admin-side-pill">AWAY</span>
+                <strong className="admin-team-heading">{name(match.away_id)}</strong>
+              </div>
+            </div>
+
+            <div className="admin-stats-grid">
+              <div className="admin-stat-row is-highlight">
+                {field('hs', name(match.home_id))}
+                <span className="admin-stat-label">Score</span>
+                {field('as', name(match.away_id))}
+              </div>
+
+              {match.stage !== 'league' && (
+                <div className="admin-stat-row is-highlight">
+                  {field('hp', `${name(match.home_id)} Penalties`)}
+                  <span className="admin-stat-label">Penalties</span>
+                  {field('ap', `${name(match.away_id)} Penalties`)}
+                </div>
+              )}
+
+              {KEYS.map((k) => (
+                <div className="admin-stat-row" key={k}>
+                  {stat('h', k, name(match.home_id))}
+                  <span className="admin-stat-label">{formatStatLabel(k)}</span>
+                  {stat('a', k, name(match.away_id))}
+                </div>
+              ))}
+            </div>
+
+            {poss > 0 && Math.abs(poss - 100) > 1 && (
+              <p className="warn admin-inline-warn">Possession totals {poss}% (expected 100%).</p>
+            )}
+            {match.status === 'played' && (
+              <p className="warn admin-inline-warn">This fixture already has a saved result.</p>
+            )}
+
+            <div className="admin-btn-row admin-match-actions">
+              <button type="button" className="alt admin-btn-secondary" onClick={swap}>
+                Swap sides
+              </button>
+              <button type="button" className="admin-btn-primary" disabled={busy} onClick={save}>
+                {busy ? 'Saving...' : 'Save result'}
+              </button>
+              {match.status === 'played' && (
+                <button type="button" className="alt admin-btn-danger" onClick={clearResult}>
+                  Clear result
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="admin-card">
@@ -877,47 +943,7 @@ export default function Admin() {
         </div>
       </section>
 
-      <section className="admin-card">
-        <div className="admin-card-head">
-          <h2>Important League Announcement</h2>
-          {activeAnn && <span className="admin-pill-active">Active</span>}
-        </div>
-        <p className="muted">
-          Publish a time-scheduled league notice just below the hero banner, or take it down immediately when done.
-        </p>
-        <form onSubmit={publishAnnouncement} className="admin-ann-form">
-          <label className="admin-label">Announcement Message</label>
-          <textarea
-            rows={3}
-            className="admin-textarea"
-            placeholder="Write an important message for players..."
-            value={annMessage}
-            onChange={(e) => setAnnMessage(e.target.value)}
-          />
-          <div className="admin-ann-controls">
-            <label className="admin-inline-label">
-              Duration (hours)
-              <input
-                type="number"
-                step="0.5"
-                min="0.5"
-                className="admin-num-input"
-                value={annHours}
-                onChange={(e) => setAnnHours(e.target.value)}
-              />
-            </label>
-            <div className="admin-btn-row">
-              <button type="submit" className="admin-btn-primary">Publish Announcement</button>
-              {activeAnn && (
-                <button type="button" className="admin-btn-danger" onClick={takeDownAnnouncement}>
-                  Take Down Now
-                </button>
-              )}
-            </div>
-          </div>
-          {annStatus && <p className="admin-status-msg">{annStatus}</p>}
-        </form>
-      </section>
+      {announcementSection}
     </main>
   )
 }

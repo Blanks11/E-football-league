@@ -4501,3 +4501,162 @@ header.topbar {
   animation: none !important;
   -webkit-animation: none !important;
 }
+
+
+/* Redesigned Admin Match Stats Editor */
+.admin-match-editor {
+  margin-top: 14px;
+  padding-bottom: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-match-teams-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(10, 22, 54, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.admin-team-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-team-home {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.admin-team-away {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.admin-side-pill {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.admin-team-heading {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+  overflow-wrap: anywhere;
+}
+
+.admin-vs-badge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.14);
+  color: #facc15;
+  border: 1px solid rgba(250, 204, 21, 0.28);
+}
+
+.admin-stats-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-stat-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(15, 29, 68, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.admin-stat-row.is-highlight {
+  background: rgba(23, 43, 94, 0.92);
+  border-color: rgba(250, 204, 21, 0.32);
+}
+
+.admin-stat-label {
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.admin-stat-input {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(7, 15, 38, 0.95);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-stat-input:focus {
+  border-color: #facc15;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.22);
+}
+
+.admin-stat-input::-webkit-outer-spin-button,
+.admin-stat-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.admin-stat-input[type=number] {
+  -moz-appearance: textfield;
+}
+
+.admin-inline-warn {
+  margin: 2px 0;
+}
+
+.admin-match-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.admin-match-actions button {
+  flex: 1 1 110px;
+  min-height: 42px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 400px) {
+  .admin-stat-row {
+    grid-template-columns: 64px minmax(0, 1fr) 64px;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .admin-stat-input {
+    height: 36px;
+    font-size: 13px;
+  }
+}
