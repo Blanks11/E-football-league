@@ -5671,3 +5671,9 @@ html body .section-card .trend-flat::before {
   color: #051447 !important;
   opacity: 1 !important;
 }
+
+/* Ensure muted text inside yellow admin-card buttons has high dark contrast */
+.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]) .muted {
+  color: #051447 !important;
+  opacity: 0.85 !important;
+}
