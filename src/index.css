@@ -5462,3 +5462,28 @@ html body .section-card .trend-flat::before {
   color: #FFE600;
   white-space: nowrap;
 }
+
+
+.leader-modal-fab {
+  position: sticky;
+  bottom: 4px;
+  float: right;
+  margin-top: 12px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #FFE600;
+  color: #071A40;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 15;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48);
+}
+
+.leader-modal-fab:active {
+  transform: translateY(1px);
+}

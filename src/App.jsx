@@ -2658,35 +2658,7 @@ function VisitorHome() {
                   <p className="leader-modal-desc">{activeLeaderStat.description}</p>
                 )}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {(activeLeaderStat.ranking || []).length > 0 && (
-                  <button
-                    type="button"
-                    className="link-btn"
-                    onClick={() =>
-                      downloadStatPng({
-                        filename: `${activeLeaderStat.groupTitle || "stat"}-${activeLeaderStat.title || "ranking"}.png`
-                          .toLowerCase()
-                          .replace(/[^a-z0-9.-]+/g, "-"),
-                        title: activeLeaderStat.title || "Stat Leaderboard",
-                        subtitle: activeLeaderStat.description || activeLeaderStat.groupTitle || "League Statistics",
-                        columns: ["Rank", "Player / Club", "Details", activeLeaderStat.title || "Value"],
-                        rows: (activeLeaderStat.ranking || []).map((entry, idx) => ({
-                          crest: entry.crest || "",
-                          cells: [
-                            `#${idx + 1}`,
-                            entry.name || "—",
-                            entry.meta || "—",
-                            entry.valueText || "—",
-                          ],
-                        })),
-                      })
-                    }
-                  >
-                    Download PNG
-                  </button>
-                )}
-                <button
+              <button
                   type="button"
                   className="leader-modal-close"
                   aria-label="Close stat leaderboard"
@@ -2694,7 +2666,6 @@ function VisitorHome() {
                 >
                   ✕
                 </button>
-              </div>
             </div>
 
             <div className="leader-modal-list">
@@ -2720,6 +2691,34 @@ function VisitorHome() {
                 ))
               )}
             </div>
+                {(activeLeaderStat.ranking || []).length > 0 && (
+                  <button
+                    type="button"
+                    className="leader-modal-fab"
+                    aria-label="Download ranking as PNG"
+                    onClick={() =>
+                      downloadStatPng({
+                        filename: `${activeLeaderStat.groupTitle || "stat"}-${activeLeaderStat.title || "ranking"}.png`
+                          .toLowerCase()
+                          .replace(/[^a-z0-9.-]+/g, "-"),
+                        title: activeLeaderStat.title || "Stat Leaderboard",
+                        subtitle: activeLeaderStat.description || activeLeaderStat.groupTitle || "League Statistics",
+                        columns: ["Rank", "Player / Club", "Details", activeLeaderStat.title || "Value"],
+                        rows: (activeLeaderStat.ranking || []).map((entry, idx) => ({
+                          crest: entry.crest || "",
+                          cells: [
+                            `#${idx + 1}`,
+                            entry.name || "—",
+                            entry.meta || "—",
+                            entry.valueText || "—",
+                          ],
+                        })),
+                      })
+                    }
+                  >
+                    Download PNG
+                  </button>
+                )}
           </div>
         </div>
       )}
