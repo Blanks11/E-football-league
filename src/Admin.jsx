@@ -151,6 +151,34 @@ export default function Admin() {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [legs, setLegs] = useState(1)
+  const [sessions, setSessions] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("efh_admin_sessions_v1") || "null");
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {}
+    return [{
+      id: "default-session",
+      name: "Current Active Tournament",
+      modules: { entrants: true, league: true, knockout: true },
+      replays: 1,
+      koSize: 16,
+      createdAt: new Date().toISOString(),
+    }];
+  });
+  const [activeSessionId, setActiveSessionId] = useState(() => {
+    try {
+      return localStorage.getItem("efh_active_admin_session_v1") || "default-session";
+    } catch {
+      return "default-session";
+    }
+  });
+  const [newTourneyName, setNewTourneyName] = useState("");
+  const [modEntrants, setModEntrants] = useState(true);
+  const [modLeague, setModLeague] = useState(true);
+  const [modKnockout, setModKnockout] = useState(false);
+  const [modReplays, setModReplays] = useState(1);
+  const [modKoSize, setModKoSize] = useState(16);
+  const [sessionMsg, setSessionMsg] = useState("");
   const [koSize, setKoSize] = useState(16)
   const [koMatchId, setKoMatchId] = useState("")
   const [koHomeScore, setKoHomeScore] = useState("")
@@ -377,6 +405,47 @@ export default function Admin() {
     setMsg(error ? error.message : done)
     if (!error) { setRead(null); setMatchId(''); setForm(EMPTY); setFile(null); await load() }
     setBusy(false)
+  }
+
+  function persistSessions(nextList, nextActiveId) {
+    setSessions(nextList);
+    try {
+      localStorage.setItem("efh_admin_sessions_v1", JSON.stringify(nextList));
+      if (nextActiveId) localStorage.setItem("efh_active_admin_session_v1", nextActiveId);
+    } catch {}
+  }
+
+  function handleSelectSession(sessId) {
+    setActiveSessionId(sessId);
+    try { localStorage.setItem("efh_active_admin_session_v1", sessId); } catch {}
+    const found = sessions.find(s => s.id === sessId);
+    if (found?.replays) setLegs(Number(found.replays));
+    if (found?.koSize) setKoSize(Number(found.koSize));
+    setSessionMsg(`Switched active session to "${found?.name || sessId}".`);
+  }
+
+  function handleCreateTournamentSession() {
+    const cleanName = newTourneyName.trim();
+    if (!cleanName) return setSessionMsg("Enter a name for the new tournament session.");
+    if (!modEntrants && !modLeague && !modKnockout) {
+      return setSessionMsg("Enable at least one module (Entrants, League Table, or Knockout Bracket).");
+    }
+    const id = `sess-${Date.now()}`;
+    const created = {
+      id,
+      name: cleanName,
+      modules: { entrants: modEntrants, league: modLeague, knockout: modKnockout },
+      replays: Number(modReplays) || 1,
+      koSize: Number(modKoSize) || 16,
+      createdAt: new Date().toISOString(),
+    };
+    const nextList = [created, ...sessions];
+    persistSessions(nextList, id);
+    setActiveSessionId(id);
+    setLegs(created.replays);
+    setKoSize(created.koSize);
+    setNewTourneyName("");
+    setSessionMsg(`Created and selected "${cleanName}".`);
   }
 
   async function save() {
@@ -949,6 +1018,113 @@ export default function Admin() {
 
   if (!session) return (
     <main className="admin-shell">
+      {(() => {
+        const currentAdminSession = sessions.find(s => s.id === activeSessionId) || sessions[0];
+        return (
+          <section className="admin-card">
+            <div className="admin-card-head">
+              <h2>Sessions Dashboard</h2>
+              <span className="admin-side-tag">{currentAdminSession?.name || "SESSION"}</span>
+            </div>
+            <p className="muted">Choose a session to scope match result posting, ratings, and rounds, or create a new tournament with modular features.</p>
+            <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+              {sessions.map(s => {
+                const isCurr = s.id === activeSessionId;
+                const activeMods = [
+                  s.modules?.entrants ? "Entrants" : null,
+                  s.modules?.league ? `League ${s.replays || 1}x` : null,
+                  s.modules?.knockout ? `KO ${s.koSize || 16}` : null,
+                ].filter(Boolean).join(" · ");
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => handleSelectSession(s.id)}
+                    className="admin-btn-row"
+                    style={{
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      padding: "10px 12px",
+                      borderRadius: 10,
+                      border: isCurr ? "1px solid #FFE600" : "1px solid rgba(255,255,255,0.14)",
+                      background: isCurr ? "rgba(255,230,0,0.12)" : "rgba(255,255,255,0.03)",
+                      textAlign: "left",
+                      width: "100%",
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700 }}>{s.name}</div>
+                      <div className="muted" style={{ fontSize: 12 }}>{activeMods || "Standard Session"}</div>
+                    </div>
+                    <span className="admin-side-tag">{isCurr ? "ACTIVE" : "OPEN"}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+              <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Create New Tournament Session</h3>
+              <input
+                type="text"
+                className="admin-input"
+                placeholder="New tournament name (e.g. Winter Cup 2026)"
+                value={newTourneyName}
+                onChange={e => setNewTourneyName(e.target.value)}
+              />
+              <div style={{ display: "grid", gap: 6, marginTop: 10, fontSize: 13 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <input type="checkbox" checked={modEntrants} onChange={e => setModEntrants(e.target.checked)} />
+                  <span>Include Entrants &amp; Team Crest Setup</span>
+                </label>
+                <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <input type="checkbox" checked={modLeague} onChange={e => setModLeague(e.target.checked)} />
+                  <span>Include League Table &amp; Replays</span>
+                </label>
+                <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <input type="checkbox" checked={modKnockout} onChange={e => setModKnockout(e.target.checked)} />
+                  <span>Include Knockout Bracket</span>
+                </label>
+              </div>
+              {modLeague && (
+                <div style={{ marginTop: 10 }}>
+                  <label className="admin-label">New Tournament Replays (1x, 2x, or 3x)</label>
+                  <AdminPillSelect
+                    value={modReplays}
+                    onChange={val => setModReplays(Number(val))}
+                    placeholder="Select replays"
+                    menuZIndex={138}
+                    options={[1, 2, 3].map(n => ({ value: n, label: `${n}x Replays`, badge: `${n}X` }))}
+                  />
+                </div>
+              )}
+              {modKnockout && (
+                <div style={{ marginTop: 10 }}>
+                  <label className="admin-label">New Tournament Knockout Round</label>
+                  <AdminPillSelect
+                    value={modKoSize}
+                    onChange={val => setModKoSize(Number(val))}
+                    placeholder="Select knockout stage"
+                    menuZIndex={137}
+                    options={[
+                      { value: 32, label: "Round of 32 (RO32)", badge: "32" },
+                      { value: 16, label: "Round of 16 (RO16)", badge: "16" },
+                      { value: 8, label: "Knockout 8 (KO 8)", badge: "8" },
+                      { value: 4, label: "Quarter-Finals (QF)", badge: "4" },
+                      { value: 2, label: "Semi-Finals (SF)", badge: "2" },
+                    ]}
+                  />
+                </div>
+              )}
+              <div className="admin-btn-row" style={{ marginTop: 12 }}>
+                <button type="button" className="admin-btn-primary" onClick={handleCreateTournamentSession}>
+                  Create Tournament Session
+                </button>
+              </div>
+              {sessionMsg && <p className="warn" style={{ marginTop: 10 }}>{sessionMsg}</p>}
+            </div>
+          </section>
+        );
+      })()}
       <section className="admin-card">
         <h1>Admin Login</h1>
         <label className="admin-label">Email</label>
