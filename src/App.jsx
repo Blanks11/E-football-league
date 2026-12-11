@@ -626,7 +626,7 @@ function VisitorHome() {
   const [tab, setTab] = useState(() => {
     try {
       const saved = localStorage.getItem("efh_active_tab_v1");
-      return saved || "home";
+      return saved && saved !== "matches" ? saved : "home";
     } catch {
       return "home";
     }
@@ -637,6 +637,7 @@ function VisitorHome() {
       localStorage.setItem("efh_active_tab_v1", tab);
     } catch {}
   }, [tab])
+  const [activeLeaderStat, setActiveLeaderStat] = useState(null)
   const [teamFilter, setTeamFilter] = useState("ALL")
   const [selectedMatchday, setSelectedMatchday] = useState(1)
   const [messages, setMessages] = useState([
@@ -1005,61 +1006,81 @@ function VisitorHome() {
 
   const leaders = useMemo(() => {
     const cleanName = (row) => String(row?.name || "").replace(/[–—-]+$/g, "").trim() || "—"
-    const getStatCategoryLeader = (key, unit) => {
-      const best = [...statCategories].sort((a, b) => (b[key] || 0) - (a[key] || 0))[0]
+
+    const buildCategoryRanking = (key, unit) => {
+      const sorted = [...statCategories].sort((a, b) => (b[key] || 0) - (a[key] || 0))
+      const best = sorted[0]
       const val = best ? (best[key] || 0) : 0
       return {
         label: val > 0 ? `${val} ${unit}` : "—",
         sub: best && val > 0 ? best.name : "—",
         crest: best && val > 0 ? best.crest : "",
+        ranking: sorted.map((p) => {
+          const v = p[key] || 0
+          return {
+            id: p.id,
+            name: p.name,
+            crest: p.crest || "",
+            valueText: `${v} ${unit}`,
+            meta: p.mp ? `${p.mp} MP` : "",
+            numericValue: v,
+          }
+        }),
       }
     }
 
-    const topScorerRow = [...standings].sort((a, b) => b.gf - a.gf || b.pts - a.pts)[0]
-    const bestAttackRow = [...standings].sort(
+    const sortedScorers = [...standings].sort((a, b) => b.gf - a.gf || b.pts - a.pts)
+    const topScorerRow = sortedScorers[0]
+
+    const sortedAttack = [...standings].sort(
       (a, b) => b.gf - a.gf || (b.gf / Math.max(1, b.mp)) - (a.gf / Math.max(1, a.mp)) || b.pts - a.pts
-    )[0]
+    )
+    const bestAttackRow = sortedAttack[0]
 
     const playedRows = standings.filter((r) => (r.mp || 0) > 0)
-    const bestDefenseRow = [...playedRows].sort(
+    const sortedDefense = [...playedRows].sort(
       (a, b) =>
         (a.ga / Math.max(1, a.mp)) - (b.ga / Math.max(1, b.mp)) ||
         a.ga - b.ga ||
         b.pts - a.pts
-    )[0]
+    )
+    const bestDefenseRow = sortedDefense[0]
 
-    const topSavesRow = [...standings].sort(
+    const sortedSaves = [...standings].sort(
       (a, b) => (b.statTotals.saves || 0) - (a.statTotals.saves || 0)
-    )[0]
+    )
+    const topSavesRow = sortedSaves[0]
 
-    const topPossRow = [...standings]
+    const possRows = [...standings]
       .filter((p) => p.statCounts.possession > 0)
       .sort(
         (a, b) =>
           b.statTotals.possession / b.statCounts.possession -
           a.statTotals.possession / a.statCounts.possession
-      )[0]
+      )
+    const topPossRow = possRows[0]
 
-    const accurateShooter = [...statCategories]
-      .filter((p) => (p.shotsTotal || 0) > 0 && (p.sotTotal || 0) > 0)
+    const accRows = [...statCategories]
+      .filter((p) => (p.shotsTotal || 0) > 0)
       .sort((a, b) => {
-        const accA = a.sotTotal / a.shotsTotal
-        const accB = b.sotTotal / b.shotsTotal
-        return accB - accA || b.sotTotal - a.sotTotal
-      })[0]
+        const accA = (a.sotTotal || 0) / a.shotsTotal
+        const accB = (b.sotTotal || 0) / b.shotsTotal
+        return accB - accA || (b.sotTotal || 0) - (a.sotTotal || 0)
+      })
+    const accurateShooter = accRows[0]
 
-    const mostShots = getStatCategoryLeader("shotsTotal", "Shots")
-    const shotsOnTarget = getStatCategoryLeader("sotTotal", "On Target")
-    const mostCorners = getStatCategoryLeader("cornersTotal", "Corners")
-    const mostCrosses = getStatCategoryLeader("crossesTotal", "Crosses")
-    const mostOffsides = getStatCategoryLeader("offsidesTotal", "Offsides")
+    const mostShots = buildCategoryRanking("shotsTotal", "Shots")
+    const shotsOnTarget = buildCategoryRanking("sotTotal", "On Target")
+    const mostCorners = buildCategoryRanking("cornersTotal", "Corners")
+    const mostCrosses = buildCategoryRanking("crossesTotal", "Crosses")
+    const mostOffsides = buildCategoryRanking("offsidesTotal", "Offsides")
 
-    const mostInterceptions = getStatCategoryLeader("interceptionsTotal", "Interceptions")
-    const mostTackles = getStatCategoryLeader("tacklesTotal", "Tackles")
-    const mostFouls = getStatCategoryLeader("foulsTotal", "Fouls")
+    const mostInterceptions = buildCategoryRanking("interceptionsTotal", "Interceptions")
+    const mostTackles = buildCategoryRanking("tacklesTotal", "Tackles")
+    const mostFouls = buildCategoryRanking("foulsTotal", "Fouls")
 
-    const succPasses = getStatCategoryLeader("succPassesTotal", "Comp. Passes")
-    const freeKicksWon = getStatCategoryLeader("freeKicksTotal", "Free Kicks")
+    const succPasses = buildCategoryRanking("succPassesTotal", "Comp. Passes")
+    const freeKicksWon = buildCategoryRanking("freeKicksTotal", "Free Kicks")
 
     const avgPoss = topPossRow
       ? (topPossRow.statTotals.possession / topPossRow.statCounts.possession).toFixed(1) + "%"
@@ -1070,75 +1091,144 @@ function VisitorHome() {
       : "0.00"
 
     const shotAccuracyPct = accurateShooter
-      ? ((accurateShooter.sotTotal / accurateShooter.shotsTotal) * 100).toFixed(1) + "%"
+      ? (((accurateShooter.sotTotal || 0) / accurateShooter.shotsTotal) * 100).toFixed(1) + "%"
       : "—"
 
     return [
       {
         id: "attack",
         title: "Attacking Stats",
-        subtitle: "Goals, shooting & final-third threat",
+        subtitle: "Goals, shooting & final-third threat · Tap any card for full rankings",
         items: [
           {
             title: "Top Scorer",
             label: topScorerRow && topScorerRow.gf > 0 ? `${topScorerRow.gf} Goals` : "—",
             sub: topScorerRow && topScorerRow.gf > 0 ? cleanName(topScorerRow) : "—",
             crest: topScorerRow && topScorerRow.gf > 0 ? getPlayerCrest(topScorerRow) : "",
+            description: "Most goals scored in league matches.",
+            ranking: sortedScorers.map((r) => ({
+              id: r.id,
+              name: cleanName(r),
+              crest: getPlayerCrest(r),
+              valueText: `${r.gf} Goals`,
+              meta: `${r.mp || 0} MP · ${r.pts || 0} PTS`,
+              numericValue: r.gf,
+            })),
           },
           {
             title: "Best Attack",
             label: bestAttackRow && bestAttackRow.gf > 0 ? `${bestAttackRow.gf} GF` : "—",
             sub: bestAttackRow && bestAttackRow.gf > 0 ? cleanName(bestAttackRow) : "—",
             crest: bestAttackRow && bestAttackRow.gf > 0 ? getPlayerCrest(bestAttackRow) : "",
+            description: "Highest goals scored and attacking output per game.",
+            ranking: sortedAttack.map((r) => {
+              const rate = (r.gf / Math.max(1, r.mp || 1)).toFixed(2)
+              return {
+                id: r.id,
+                name: cleanName(r),
+                crest: getPlayerCrest(r),
+                valueText: `${r.gf} GF`,
+                meta: `${rate} GF/match · ${r.mp || 0} MP`,
+                numericValue: r.gf,
+              }
+            }),
           },
-          { title: "Most Shots", ...mostShots },
-          { title: "Shots on Target", ...shotsOnTarget },
+          { title: "Most Shots", ...mostShots, description: "Total shots attempted across recorded matches." },
+          { title: "Shots on Target", ...shotsOnTarget, description: "Total attempts hitting the target." },
           {
             title: "Shot Accuracy",
             label: shotAccuracyPct,
-            sub: accurateShooter ? `${accurateShooter.name} (${accurateShooter.sotTotal}/${accurateShooter.shotsTotal})` : "—",
+            sub: accurateShooter ? `${accurateShooter.name} (${accurateShooter.sotTotal || 0}/${accurateShooter.shotsTotal})` : "—",
             crest: accurateShooter ? accurateShooter.crest : "",
+            description: "Percentage of total shots that land on target.",
+            ranking: accRows.map((p) => {
+              const pct = (((p.sotTotal || 0) / p.shotsTotal) * 100).toFixed(1) + "%"
+              return {
+                id: p.id,
+                name: p.name,
+                crest: p.crest || "",
+                valueText: pct,
+                meta: `${p.sotTotal || 0} / ${p.shotsTotal} shots`,
+                numericValue: (p.sotTotal || 0) / p.shotsTotal,
+              }
+            }),
           },
-          { title: "Most Corners", ...mostCorners },
-          { title: "Most Crosses", ...mostCrosses },
-          { title: "Most Offsides", ...mostOffsides },
+          { title: "Most Corners", ...mostCorners, description: "Total corner kicks earned." },
+          { title: "Most Crosses", ...mostCrosses, description: "Total crosses delivered into the box." },
+          { title: "Most Offsides", ...mostOffsides, description: "Total offside calls recorded." },
         ],
       },
       {
         id: "defense",
         title: "Defensive Stats",
-        subtitle: "Goalkeeping, backline solidity & duels",
+        subtitle: "Goalkeeping, backline solidity & duels · Tap any card for full rankings",
         items: [
           {
             title: "Best Defense",
             label: bestDefenseRow ? `${bestDefenseRow.ga} GA (${defAvg}/m)` : "—",
             sub: bestDefenseRow ? cleanName(bestDefenseRow) : "—",
             crest: bestDefenseRow ? getPlayerCrest(bestDefenseRow) : "",
+            description: "Lowest goals conceded per match played.",
+            ranking: sortedDefense.map((r) => {
+              const avg = (r.ga / Math.max(1, r.mp)).toFixed(2)
+              return {
+                id: r.id,
+                name: cleanName(r),
+                crest: getPlayerCrest(r),
+                valueText: `${r.ga} GA`,
+                meta: `${avg} conceded/match · ${r.mp} MP`,
+                numericValue: -Number(avg),
+              }
+            }),
           },
           {
             title: "Most Saves",
             label: topSavesRow && (topSavesRow.statTotals.saves || 0) > 0 ? `${topSavesRow.statTotals.saves} Saves` : "—",
             sub: topSavesRow && (topSavesRow.statTotals.saves || 0) > 0 ? cleanName(topSavesRow) : "—",
             crest: topSavesRow && (topSavesRow.statTotals.saves || 0) > 0 ? getPlayerCrest(topSavesRow) : "",
+            description: "Total goalkeeper saves made.",
+            ranking: sortedSaves.map((r) => {
+              const sv = r.statTotals.saves || 0
+              return {
+                id: r.id,
+                name: cleanName(r),
+                crest: getPlayerCrest(r),
+                valueText: `${sv} Saves`,
+                meta: `${r.mp || 0} MP`,
+                numericValue: sv,
+              }
+            }),
           },
-          { title: "Most Interceptions", ...mostInterceptions },
-          { title: "Most Tackles", ...mostTackles },
-          { title: "Most Fouls", ...mostFouls },
+          { title: "Most Interceptions", ...mostInterceptions, description: "Passes cut out before reaching their target." },
+          { title: "Most Tackles", ...mostTackles, description: "Defensive tackles attempted and won." },
+          { title: "Most Fouls", ...mostFouls, description: "Total fouls committed." },
         ],
       },
       {
         id: "ball",
         title: "Ball & Control Stats",
-        subtitle: "Possession, passing & set-piece control",
+        subtitle: "Possession, passing & set-piece control · Tap any card for full rankings",
         items: [
           {
             title: "Highest Possession",
             label: avgPoss,
             sub: topPossRow ? cleanName(topPossRow) : "—",
             crest: topPossRow ? getPlayerCrest(topPossRow) : "",
+            description: "Average ball possession percentage across matches.",
+            ranking: possRows.map((r) => {
+              const avg = (r.statTotals.possession / r.statCounts.possession).toFixed(1)
+              return {
+                id: r.id,
+                name: cleanName(r),
+                crest: getPlayerCrest(r),
+                valueText: `${avg}%`,
+                meta: `${r.statCounts.possession} match(es) tracked`,
+                numericValue: Number(avg),
+              }
+            }),
           },
-          { title: "Successful Passes", ...succPasses },
-          { title: "Free Kicks Won", ...freeKicksWon },
+          { title: "Successful Passes", ...succPasses, description: "Total completed passes." },
+          { title: "Free Kicks Won", ...freeKicksWon, description: "Free kicks earned from opponent fouls." },
         ],
       },
     ]
@@ -1374,8 +1464,7 @@ function VisitorHome() {
           <button className={`nav-pill ${tab === 'standings' ? 'active' : ''}`} onClick={() => setTab('standings')}>Standings</button>
           <button className={`nav-pill ${tab === 'stats' ? 'active' : ''}`} onClick={() => setTab('stats')}>Stats</button>
           <button className={`nav-pill ${tab === 'ratings' ? 'active' : ''}`} onClick={() => setTab('ratings')}>Ratings</button>
-          <button className={`nav-pill ${tab === 'matches' ? 'active' : ''}`} onClick={() => setTab('matches')}>Fixtures</button>
-          <button className={`nav-pill ${tab === 'matchdays' ? 'active' : ''}`} onClick={() => setTab('matchdays')}>Matchdays</button>
+                    <button className={`nav-pill ${tab === 'matchdays' ? 'active' : ''}`} onClick={() => setTab('matchdays')}>Matchdays</button>
           {knockoutMatches.length > 0 && (
             <button className={`nav-pill ${tab === 'knockout' ? 'active' : ''}`} onClick={() => setTab('knockout')}>Knockouts</button>
           )}
@@ -1832,11 +1921,17 @@ function VisitorHome() {
                         </div>
                         <div className="leaders-grid">
                           {group.items.map((item) => (
-                            <div className="stat-tile" key={item.title}>
+                            <button
+                              type="button"
+                              className="stat-tile stat-tile-btn"
+                              key={item.title}
+                              onClick={() => setActiveLeaderStat({ ...item, groupTitle: group.title })}
+                            >
                               <div className="stat-tile-k">{item.title}</div>
                               <div className="stat-tile-v">{item.label}</div>
                               <div className="stat-tile-s">{item.sub}</div>
-                            </div>
+                              <span className="stat-tile-hint">View full stats →</span>
+                            </button>
                           ))}
                         </div>
                       </div>
@@ -2190,6 +2285,149 @@ function VisitorHome() {
               </>
             )}
 
+            {tab === 'matchdays' && (
+              <>
+                <section className="section-card">
+                  <div className="card-header">
+                    <h2>{`Matchdays Hub (${fixturesPerMd} Fixtures / Matchday)`}</h2>
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => setTab('matches')}
+                    >
+                      All Matches →
+                    </button>
+                  </div>
+                  <p className="muted" style={{ marginBottom: 12 }}>
+                    Select any matchday to view scheduled fixtures or completed scores and download a branded PNG card.
+                  </p>
+                  {matchdayGroups.length === 0 ? (
+                    <p className="muted">No matchdays scheduled yet.</p>
+                  ) : (
+                    <div className="nav-pills" style={{ marginBottom: 14, flexWrap: "wrap" }}>
+                      {matchdayGroups.map((g) => (
+                        <button
+                          type="button"
+                          key={g.matchday}
+                          className={`nav-pill ${activeMatchdayGroup.matchday === g.matchday ? 'active' : ''}`}
+                          onClick={() => setSelectedMatchday(g.matchday)}
+                        >
+                          MD {g.matchday} ({g.playedCount}/{g.totalCount})
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="card-header" style={{ marginTop: 6 }}>
+                    <div>
+                      <h3 style={{ margin: 0 }}>
+                        Matchday {activeMatchdayGroup.matchday}{" "}
+                        <span className="pill-tag" style={{ marginLeft: 8 }}>
+                          {activeMatchdayGroup.isCompleted
+                            ? "Completed"
+                            : activeMatchdayGroup.playedCount > 0
+                            ? `In Progress (${activeMatchdayGroup.playedCount}/${activeMatchdayGroup.totalCount})`
+                            : "Upcoming"}
+                        </span>
+                      </h3>
+                    </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => {
+                          const fixtureRows = activeMatchdayGroup.fixtures.map((m) => {
+                            const homeObj = players.find((pl) => pl.id === m.home_id) || { name: nameOf(m.home_id) }
+                            const awayObj = players.find((pl) => pl.id === m.away_id) || { name: nameOf(m.away_id) }
+                            const played = m.status === "played" && m.home_score != null && m.away_score != null
+                            return {
+                              homeName: homeObj.name,
+                              awayName: awayObj.name,
+                              homeCrest: getPlayerCrest(homeObj),
+                              awayCrest: getPlayerCrest(awayObj),
+                              isPlayed: played,
+                              statusLabel: played ? `${m.home_score} - ${m.away_score}` : "VS",
+                            }
+                          })
+
+                          downloadStatPng({
+                            filename: `matchday-${activeMatchdayGroup.matchday}-fixtures.png`,
+                            title: `Matchday ${activeMatchdayGroup.matchday} Fixtures`,
+                            subtitle: `${activeMatchdayGroup.fixtures.length} Scheduled Games`,
+                            fixtureRows,
+                          })
+                        }}
+                      >
+                        Download Fixtures PNG
+                      </button>
+
+                      {activeMatchdayGroup.playedCount > 0 && (
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={() => {
+                            const playedRows = activeMatchdayGroup.fixtures
+                              .filter((m) => m.status === "played" && m.home_score != null && m.away_score != null)
+                              .map((m) => {
+                                const homeObj = players.find((pl) => pl.id === m.home_id) || { name: nameOf(m.home_id) }
+                                const awayObj = players.find((pl) => pl.id === m.away_id) || { name: nameOf(m.away_id) }
+                                return {
+                                  homeName: homeObj.name,
+                                  awayName: awayObj.name,
+                                  homeCrest: getPlayerCrest(homeObj),
+                                  awayCrest: getPlayerCrest(awayObj),
+                                  isPlayed: true,
+                                  statusLabel: `${m.home_score} - ${m.away_score}`,
+                                }
+                              })
+
+                            downloadStatPng({
+                              filename: `matchday-${activeMatchdayGroup.matchday}-${activeMatchdayGroup.isCompleted ? "results" : "scores"}.png`,
+                              title: activeMatchdayGroup.isCompleted
+                                ? `Matchday ${activeMatchdayGroup.matchday} Full Results`
+                                : `Matchday ${activeMatchdayGroup.matchday} Completed Scores`,
+                              subtitle: `${playedRows.length} of ${activeMatchdayGroup.fixtures.length} Matches Completed`,
+                              fixtureRows: playedRows,
+                            })
+                          }}
+                        >
+                          {activeMatchdayGroup.isCompleted ? "Download Results PNG" : "Download Scores PNG"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {activeMatchdayGroup.fixtures.length === 0 ? (
+                    <p className="muted">No fixtures in this matchday yet.</p>
+                  ) : (
+                    activeMatchdayGroup.fixtures.map((m, idx) => {
+                      const homeObj = players.find((pl) => pl.id === m.home_id) || { name: nameOf(m.home_id) }
+                      const awayObj = players.find((pl) => pl.id === m.away_id) || { name: nameOf(m.away_id) }
+                      const played = m.status === "played" && m.home_score != null && m.away_score != null
+                      return (
+                        <div className="match-item match-item-side" key={m.id || idx}>
+                          <span className="pill-tag match-slot-pill">MD{activeMatchdayGroup.matchday} · #{idx + 1}</span>
+                          <div className="match-side-home">
+                            <b className="team-name-bold match-side-name">{homeObj.name}</b>
+                            <CrestIcon player={homeObj} />
+                          </div>
+                          <div className="match-vs-line">
+                            <span className="score-chip match-side-score">
+                              {played ? `${m.home_score} - ${m.away_score}` : "VS"}
+                            </span>
+                          </div>
+                          <div className="match-side-away">
+                            <CrestIcon player={awayObj} />
+                            <b className="team-name-bold match-side-name">{awayObj.name}</b>
+                          </div>
+                        </div>
+                      )
+                    })
+                  )}
+                </section>
+              </>
+            )}
+
             {tab === 'matches' && (
               <>
                 <section className="section-card">
@@ -2360,7 +2598,61 @@ export default function App() {
         <div style={{ padding: "10px 16px", background: "#fef3c7", color: "#78350f", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span>Weak or offline signal — waiting for connection.</span>
           <button type="button" onClick={() => window.location.reload()}>Retry</button>
+  
+      {activeLeaderStat && (
+        <div
+          className="leader-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeLeaderStat.title}
+          onClick={() => setActiveLeaderStat(null)}
+        >
+          <div className="leader-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="leader-modal-head">
+              <div>
+                <div className="leader-modal-eyebrow">{activeLeaderStat.groupTitle}</div>
+                <h3 className="leader-modal-title">{activeLeaderStat.title}</h3>
+                {activeLeaderStat.description && (
+                  <p className="leader-modal-desc">{activeLeaderStat.description}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="leader-modal-close"
+                aria-label="Close stat leaderboard"
+                onClick={() => setActiveLeaderStat(null)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="leader-modal-list">
+              {(activeLeaderStat.ranking || []).length === 0 ? (
+                <p className="muted">No recorded data for this stat yet.</p>
+              ) : (
+                activeLeaderStat.ranking.map((entry, idx) => (
+                  <div className={`leader-modal-row ${idx === 0 ? "is-top" : ""}`} key={entry.id || entry.name || idx}>
+                    <span className="leader-modal-rank">#{idx + 1}</span>
+                    <span className="leader-modal-crest-wrap">
+                      {entry.crest ? (
+                        <img src={entry.crest} alt="" className="leader-modal-crest" />
+                      ) : (
+                        <span className="crest-fallback">FC</span>
+                      )}
+                    </span>
+                    <div className="leader-modal-player">
+                      <div className="leader-modal-name">{entry.name}</div>
+                      {entry.meta && <div className="leader-modal-meta">{entry.meta}</div>}
+                    </div>
+                    <div className="leader-modal-val">{entry.valueText}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
+      )}
+      </div>
       )}
       <BrowserRouter>
         <Routes>
