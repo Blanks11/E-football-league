@@ -759,6 +759,55 @@ export default function Admin() {
     }
   }
 
+  function exportSessionSnapshot(format = "json") {
+    const activeSess = sessions.find(s => s.id === activeSessionId) || null
+    const snapshot = {
+      exportedAt: new Date().toISOString(),
+      activeSession: activeSess,
+      sessions,
+      players,
+      matches,
+    }
+    if (format === "csv") {
+      const playerMap = Object.fromEntries((players || []).map(p => [String(p.id), p.name || p.club_name || p.id]))
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`
+      const headers = ["match_id", "stage", "leg", "matchday", "home", "away", "home_score", "away_score", "home_pens", "away_pens", "status"]
+      const lines = [
+        headers.join(","),
+        ...(matches || []).map(m => [
+          m.id,
+          m.stage,
+          m.leg,
+          m.matchday,
+          playerMap[String(m.home_id)] ?? m.home_id,
+          playerMap[String(m.away_id)] ?? m.away_id,
+          m.home_score,
+          m.away_score,
+          m.home_pens,
+          m.away_pens,
+          m.status,
+        ].map(esc).join(",")),
+      ]
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `efootball-matches-${Date.now()}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      setSessionMsg(`Exported ${(matches || []).length} matches as CSV.`)
+      return
+    }
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `efootball-snapshot-${Date.now()}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    setSessionMsg(`Exported snapshot (${(players || []).length} entrants, ${(matches || []).length} matches).`)
+  }
+
   async function handleWipeTournamentSession() {
     if (wipeConfirmText.trim().toUpperCase() !== "WIPE") {
       return setWipeMsg("Type WIPE in the confirmation box to clear this tournament session.")
@@ -1232,6 +1281,14 @@ export default function Admin() {
                 <button type="button" className="admin-btn-primary" onClick={handleCreateTournamentSession}>
                   Create Tournament Session
                 </button>
+                <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                  <button type="button" className="admin-btn-secondary" onClick={() => exportSessionSnapshot("json")}>
+                    Export Snapshot (JSON)
+                  </button>
+                  <button type="button" className="admin-btn-secondary" onClick={() => exportSessionSnapshot("csv")}>
+                    Export Matches (CSV)
+                  </button>
+                </div>
               </div>
               {sessionMsg && <p className="warn" style={{ marginTop: 10 }}>{sessionMsg}</p>}
             </div>
