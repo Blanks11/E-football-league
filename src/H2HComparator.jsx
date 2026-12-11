@@ -230,9 +230,11 @@ async function exportEfootballH2hPng({
       const played = m.status === "played" && m.home_score != null && m.away_score != null;
       const homeName = String(m.home_id) === String(playerA.id) ? playerA.name : playerB.name;
       const awayName = String(m.away_id) === String(playerA.id) ? playerA.name : playerB.name;
-      const mdLabel = !m.stage || m.stage === "league"
-        ? `MD${m.matchday || "-"}`
-        : String(m.stage).toUpperCase();
+      const mdLabel = !played
+        ? "H2H"
+        : (!m.stage || m.stage === "league"
+          ? `MD${m.matchday || "-"}`
+          : String(m.stage).toUpperCase());
       const scoreText = played ? `${m.home_score} - ${m.away_score}` : "Upcoming";
 
       roundRectPath(ctx, 56, fy, width - 112, 36, 10);
@@ -589,11 +591,13 @@ export default function H2HComparator({
                 String(m.away_id) === String(playerA.id) ? playerA.name : playerB.name;
               return (
                 <div className="h2h-meeting-row" key={m.id}>
-                  <span className="h2h-md-badge">
-                    {!m.stage || m.stage === "league"
-                      ? `MD${m.matchday || "-"}`
-                      : String(m.stage).toUpperCase()}
-                  </span>
+                  {played && (
+                    <span className="h2h-md-badge">
+                      {!m.stage || m.stage === "league"
+                        ? `MD${m.matchday || "-"}`
+                        : String(m.stage).toUpperCase()}
+                    </span>
+                  )}
                   <span className="h2h-meeting-teams">
                     {homeName} <b>vs</b> {awayName}
                   </span>
