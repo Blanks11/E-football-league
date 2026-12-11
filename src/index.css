@@ -4914,3 +4914,40 @@ html body .section-card .trend-flat::before {
   left: 3.75px !important;
   top: 0 !important;
 }
+
+/* Grouped Stat Leaders Sections */
+.leader-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.leader-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.leader-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.leader-group-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #FFE600;
+}
+
+.leader-group-sub {
+  font-size: 11.5px;
+  color: rgba(248, 250, 252, 0.68);
+}

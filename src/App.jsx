@@ -1004,7 +1004,34 @@ function VisitorHome() {
   }, [standings])
 
   const leaders = useMemo(() => {
+    const cleanName = (row) => String(row?.name || "").replace(/[–—-]+$/g, "").trim() || "—"
+    const getStatCategoryLeader = (key, unit) => {
+      const best = [...statCategories].sort((a, b) => (b[key] || 0) - (a[key] || 0))[0]
+      const val = best ? (best[key] || 0) : 0
+      return {
+        label: val > 0 ? `${val} ${unit}` : "—",
+        sub: best && val > 0 ? best.name : "—",
+        crest: best && val > 0 ? best.crest : "",
+      }
+    }
+
     const topScorerRow = [...standings].sort((a, b) => b.gf - a.gf || b.pts - a.pts)[0]
+    const bestAttackRow = [...standings].sort(
+      (a, b) => b.gf - a.gf || (b.gf / Math.max(1, b.mp)) - (a.gf / Math.max(1, a.mp)) || b.pts - a.pts
+    )[0]
+
+    const playedRows = standings.filter((r) => (r.mp || 0) > 0)
+    const bestDefenseRow = [...playedRows].sort(
+      (a, b) =>
+        (a.ga / Math.max(1, a.mp)) - (b.ga / Math.max(1, b.mp)) ||
+        a.ga - b.ga ||
+        b.pts - a.pts
+    )[0]
+
+    const topSavesRow = [...standings].sort(
+      (a, b) => (b.statTotals.saves || 0) - (a.statTotals.saves || 0)
+    )[0]
+
     const topPossRow = [...standings]
       .filter((p) => p.statCounts.possession > 0)
       .sort(
@@ -1012,52 +1039,108 @@ function VisitorHome() {
           b.statTotals.possession / b.statCounts.possession -
           a.statTotals.possession / a.statCounts.possession
       )[0]
-    const topSavesRow = [...standings].sort(
-      (a, b) => (b.statTotals.saves || 0) - (a.statTotals.saves || 0)
-    )[0]
+
+    const accurateShooter = [...statCategories]
+      .filter((p) => (p.shotsTotal || 0) > 0 && (p.sotTotal || 0) > 0)
+      .sort((a, b) => {
+        const accA = a.sotTotal / a.shotsTotal
+        const accB = b.sotTotal / b.shotsTotal
+        return accB - accA || b.sotTotal - a.sotTotal
+      })[0]
+
+    const mostShots = getStatCategoryLeader("shotsTotal", "Shots")
+    const shotsOnTarget = getStatCategoryLeader("sotTotal", "On Target")
+    const mostCorners = getStatCategoryLeader("cornersTotal", "Corners")
+    const mostCrosses = getStatCategoryLeader("crossesTotal", "Crosses")
+    const mostOffsides = getStatCategoryLeader("offsidesTotal", "Offsides")
+
+    const mostInterceptions = getStatCategoryLeader("interceptionsTotal", "Interceptions")
+    const mostTackles = getStatCategoryLeader("tacklesTotal", "Tackles")
+    const mostFouls = getStatCategoryLeader("foulsTotal", "Fouls")
+
+    const succPasses = getStatCategoryLeader("succPassesTotal", "Comp. Passes")
+    const freeKicksWon = getStatCategoryLeader("freeKicksTotal", "Free Kicks")
+
     const avgPoss = topPossRow
       ? (topPossRow.statTotals.possession / topPossRow.statCounts.possession).toFixed(1) + "%"
       : "—"
+
+    const defAvg = bestDefenseRow
+      ? (bestDefenseRow.ga / Math.max(1, bestDefenseRow.mp)).toFixed(2)
+      : "0.00"
+
+    const shotAccuracyPct = accurateShooter
+      ? ((accurateShooter.sotTotal / accurateShooter.shotsTotal) * 100).toFixed(1) + "%"
+      : "—"
+
     return [
       {
-        title: "Top Scorer",
-        label: topScorerRow ? `${topScorerRow.gf} Goals` : "—",
-        sub: topScorerRow ? String(topScorerRow.name || "").replace(/[–—-]+$/g, "").trim() : "—",
-        crest: topScorerRow ? getPlayerCrest(topScorerRow) : "",
+        id: "attack",
+        title: "Attacking Stats",
+        subtitle: "Goals, shooting & final-third threat",
+        items: [
+          {
+            title: "Top Scorer",
+            label: topScorerRow && topScorerRow.gf > 0 ? `${topScorerRow.gf} Goals` : "—",
+            sub: topScorerRow && topScorerRow.gf > 0 ? cleanName(topScorerRow) : "—",
+            crest: topScorerRow && topScorerRow.gf > 0 ? getPlayerCrest(topScorerRow) : "",
+          },
+          {
+            title: "Best Attack",
+            label: bestAttackRow && bestAttackRow.gf > 0 ? `${bestAttackRow.gf} GF` : "—",
+            sub: bestAttackRow && bestAttackRow.gf > 0 ? cleanName(bestAttackRow) : "—",
+            crest: bestAttackRow && bestAttackRow.gf > 0 ? getPlayerCrest(bestAttackRow) : "",
+          },
+          { title: "Most Shots", ...mostShots },
+          { title: "Shots on Target", ...shotsOnTarget },
+          {
+            title: "Shot Accuracy",
+            label: shotAccuracyPct,
+            sub: accurateShooter ? `${accurateShooter.name} (${accurateShooter.sotTotal}/${accurateShooter.shotsTotal})` : "—",
+            crest: accurateShooter ? accurateShooter.crest : "",
+          },
+          { title: "Most Corners", ...mostCorners },
+          { title: "Most Crosses", ...mostCrosses },
+          { title: "Most Offsides", ...mostOffsides },
+        ],
       },
       {
-        title: "Highest Possession",
-        label: avgPoss,
-        sub: topPossRow ? String(topPossRow.name || "").replace(/[–—-]+$/g, "").trim() : "—",
-        crest: topPossRow ? getPlayerCrest(topPossRow) : "",
+        id: "defense",
+        title: "Defensive Stats",
+        subtitle: "Goalkeeping, backline solidity & duels",
+        items: [
+          {
+            title: "Best Defense",
+            label: bestDefenseRow ? `${bestDefenseRow.ga} GA (${defAvg}/m)` : "—",
+            sub: bestDefenseRow ? cleanName(bestDefenseRow) : "—",
+            crest: bestDefenseRow ? getPlayerCrest(bestDefenseRow) : "",
+          },
+          {
+            title: "Most Saves",
+            label: topSavesRow && (topSavesRow.statTotals.saves || 0) > 0 ? `${topSavesRow.statTotals.saves} Saves` : "—",
+            sub: topSavesRow && (topSavesRow.statTotals.saves || 0) > 0 ? cleanName(topSavesRow) : "—",
+            crest: topSavesRow && (topSavesRow.statTotals.saves || 0) > 0 ? getPlayerCrest(topSavesRow) : "",
+          },
+          { title: "Most Interceptions", ...mostInterceptions },
+          { title: "Most Tackles", ...mostTackles },
+          { title: "Most Fouls", ...mostFouls },
+        ],
       },
       {
-        title: "Most Saves",
-        label: topSavesRow ? `${topSavesRow.statTotals.saves || 0} Saves` : "—",
-        sub: topSavesRow ? String(topSavesRow.name || "").replace(/[–—-]+$/g, "").trim() : "—",
-        crest: topSavesRow ? getPlayerCrest(topSavesRow) : "",
+        id: "ball",
+        title: "Ball & Control Stats",
+        subtitle: "Possession, passing & set-piece control",
+        items: [
+          {
+            title: "Highest Possession",
+            label: avgPoss,
+            sub: topPossRow ? cleanName(topPossRow) : "—",
+            crest: topPossRow ? getPlayerCrest(topPossRow) : "",
+          },
+          { title: "Successful Passes", ...succPasses },
+          { title: "Free Kicks Won", ...freeKicksWon },
+        ],
       },
-      ...[
-        { key: "shotsTotal", title: "Most Shots", unit: "Shots" },
-        { key: "sotTotal", title: "Shots on Target", unit: "On Target" },
-        { key: "succPassesTotal", title: "Successful Passes", unit: "Comp. Passes" },
-        { key: "interceptionsTotal", title: "Most Interceptions", unit: "Interceptions" },
-        { key: "tacklesTotal", title: "Most Tackles", unit: "Tackles" },
-        { key: "cornersTotal", title: "Most Corners", unit: "Corners" },
-        { key: "crossesTotal", title: "Most Crosses", unit: "Crosses" },
-        { key: "freeKicksTotal", title: "Free Kicks Won", unit: "Free Kicks" },
-        { key: "foulsTotal", title: "Most Fouls", unit: "Fouls" },
-        { key: "offsidesTotal", title: "Most Offsides", unit: "Offsides" },
-      ].map((cfg) => {
-        const best = [...statCategories].sort((a, b) => (b[cfg.key] || 0) - (a[cfg.key] || 0))[0]
-        const val = best ? (best[cfg.key] || 0) : 0
-        return {
-          title: cfg.title,
-          label: val > 0 ? `${val} ${cfg.unit}` : "—",
-          sub: best && val > 0 ? best.name : "—",
-          crest: best && val > 0 ? best.crest : "",
-        }
-      }),
     ]
   }, [standings, statCategories])
 
@@ -1116,8 +1199,8 @@ function VisitorHome() {
   const relStart = Infinity // no relegation in this tournament
 
   const topRated = teamScopedRatings[0]
-  const topScorer = leaders.find((x) => x.title === 'Top Scorer')
-  const topPoss = leaders.find((x) => x.title === 'Highest Possession')
+  const topScorer = leaders.flatMap((g) => g.items).find((x) => x.title === 'Top Scorer')
+  const topPoss = leaders.flatMap((g) => g.items).find((x) => x.title === 'Highest Possession')
 
   async function askText(rawText) {
     const trimmed = rawText.trim()
@@ -1730,20 +1813,32 @@ function VisitorHome() {
                           filename: "stat-leaders.png",
                           title: "Stat Leaders",
                           subtitle: "Key Tournament Leaders",
-                          cards: leaders.map((item) => ({
-                            k: item.title,
-                            v: item.label,
-                            m: item.sub && item.sub !== "—" ? item.sub : "",
-                            crest: item.crest || "",
-                          }))
+                          cards: leaders.flatMap((group) =>
+                            group.items.map((item) => ({
+                              k: item.title,
+                              v: item.label,
+                              m: item.sub && item.sub !== "—" ? item.sub : "",
+                              crest: item.crest || "",
+                            }))
+                          )
                         })}>Download PNG</button>
                       </div>
-                  <div className="leaders-grid">
-                    {leaders.map((item) => (
-                      <div className="stat-tile" key={item.title}>
-                        <div className="stat-tile-k">{item.title}</div>
-                        <div className="stat-tile-v">{item.label}</div>
-                        <div className="stat-tile-s">{item.sub}</div>
+                  <div className="leader-groups">
+                    {leaders.map((group) => (
+                      <div className="leader-group" key={group.id}>
+                        <div className="leader-group-head">
+                          <h3 className="leader-group-title">{group.title}</h3>
+                          <span className="leader-group-sub">{group.subtitle}</span>
+                        </div>
+                        <div className="leaders-grid">
+                          {group.items.map((item) => (
+                            <div className="stat-tile" key={item.title}>
+                              <div className="stat-tile-k">{item.title}</div>
+                              <div className="stat-tile-v">{item.label}</div>
+                              <div className="stat-tile-s">{item.sub}</div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     ))}
                   </div>
