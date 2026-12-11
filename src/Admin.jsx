@@ -340,15 +340,23 @@ export default function Admin() {
     )
   }
 
-  async function load() {
-    const p = await supabase.from('players').select('*').order('seat')
-    const m = await supabase.from('matches').select('*').order('matchday').order('id')
+  async function load(targetSessionId = activeSessionId) {
+    let p = await supabase.from('players').select('*').order('seat')
+    let m = await supabase.from('matches').select('*').order('matchday').order('id')
     if (p.error || m.error) return setMsg((p.error || m.error).message)
-    setPlayers(p.data)
-    setMatches(m.data)
-    setLegs(Math.max(1, ...m.data.map(x => x.leg)))
+    let pRows = p.data || []
+    let mRows = m.data || []
+    if (targetSessionId) {
+      const pHasSid = pRows.some(r => r && r.session_id != null && String(r.session_id).trim() !== "")
+      const mHasSid = mRows.some(r => r && r.session_id != null && String(r.session_id).trim() !== "")
+      if (pHasSid) pRows = pRows.filter(r => String(r.session_id) === String(targetSessionId))
+      if (mHasSid) mRows = mRows.filter(r => String(r.session_id) === String(targetSessionId))
+    }
+    setPlayers(pRows)
+    setMatches(mRows)
+    setLegs(Math.max(1, ...mRows.map(x => x.leg || 1)))
   }
-  useEffect(() => { if (session) load() }, [session])
+  useEffect(() => { if (session) load(activeSessionId) }, [session, activeSessionId])
 
   useEffect(() => {
     if (!fixtureOpen) return
@@ -428,6 +436,21 @@ export default function Admin() {
     setMsg(error ? error.message : done)
     if (!error) { setRead(null); setMatchId(''); setForm(EMPTY); setFile(null); await load() }
     setBusy(false)
+  }
+
+  function handleDeleteSession(sessId) {
+    const remaining = (sessions || []).filter((s) => s.id !== sessId);
+    const saved = saveSessions(remaining);
+    setSessions(saved);
+    if (activeSessionId === sessId) {
+      const nextId = saved[0]?.id || "";
+      setActiveSessionId(nextId);
+      setActiveAdminSessionId(nextId);
+    }
+    if (openedSessionId === sessId) {
+      setOpenedSessionId(null);
+    }
+    setSessionMsg("Deleted tournament session.");
   }
 
   function persistSessions(nextList, nextActiveId) {
@@ -719,6 +742,7 @@ async function handleParseEntrantsWithAi() {
         club_name: (r.club_name || "").trim() || null,
         crest_url: (r.crest_url || "").trim() || findPresetCrestByClub(r.club_name) || null,
         seat: startSeat + idx,
+        ...(activeSessionId ? { session_id: activeSessionId } : {}),
       }))
 
       // Retry by stripping any column name that Supabase reports missing in the schema cache
@@ -827,8 +851,24 @@ async function handleParseEntrantsWithAi() {
     try {
       const { error: delErr } = await supabase.from('matches').delete().eq('stage', 'league')
       if (delErr) throw delErr
-      const generated = buildRandomizedReplayFixtures(players, count)
-      const { error: insErr } = await supabase.from('matches').insert(generated)
+      let generated = buildRandomizedReplayFixtures(players, count).map((row) => ({
+        ...row,
+        ...(activeSessionId ? { session_id: activeSessionId } : {}),
+      }))
+      let insErr = null
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const res = await supabase.from('matches').insert(generated)
+        insErr = res.error
+        if (!insErr) break
+        const mStr = String(insErr.message || "")
+        const badMatch = mStr.match(/Could not find the '([^']+)' column of 'matches'/i)
+        if (badMatch && badMatch[1]) {
+          const badCol = badMatch[1]
+          generated = generated.map(({ [badCol]: _removed, ...rest }) => rest)
+          continue
+        }
+        break
+      }
       if (insErr) throw insErr
       setLegs(count)
       setMsg(`Generated ${generated.length} randomized fixtures across ${totalMatchdays} matchdays (${count}x replay).`)

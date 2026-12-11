@@ -797,17 +797,17 @@ function VisitorHome() {
     [matches, activePublicSession]
   )
 
-  const nameOf = (id) => players.find((p) => p.id === id)?.name || "TBD"
+  const nameOf = (id) => scopedPlayers.find((p) => p.id === id)?.name || "TBD"
 
   const standings = useMemo(
-    () => computeStandingsFromMatches(players, matches),
-    [players, matches]
+    () => computeStandingsFromMatches(scopedPlayers, scopedMatches),
+    [scopedPlayers, scopedMatches]
   )
 
   // Indicator reflects latest played match only: 'up' (win), 'down' (loss), 'none' (draw or unplayed -> grey line)
   const movement = useMemo(() => {
     const map = {}
-    const played = matches
+    const played = scopedMatches
       .filter(
         (m) =>
           m.status === 'played' &&
@@ -840,13 +840,13 @@ function VisitorHome() {
       }
     }
     return map
-  }, [matches])
+  }, [scopedMatches])
 
-  const fixturesPerMd = Math.max(1, Math.floor((players?.length || 14) / 2))
+  const fixturesPerMd = Math.max(1, Math.floor((scopedPlayers?.length || 14) / 2))
 
   const matchdayGroups = useMemo(() => {
     const FIXTURES_PER_MD = fixturesPerMd
-    const leagueOnly = (matches || []).filter((m) => !m.stage || m.stage === "league")
+    const leagueOnly = (scopedMatches || []).filter((m) => !m.stage || m.stage === "league")
 
     const byExplicitMd = new Map()
     const unassigned = []
@@ -901,7 +901,7 @@ function VisitorHome() {
     }
 
     return groups
-  }, [matches, fixturesPerMd])
+  }, [scopedMatches, fixturesPerMd])
 
   const unlockedMatchday = useMemo(() => {
     if (matchdayGroups.length === 0) return 1
@@ -924,14 +924,14 @@ function VisitorHome() {
 
   const visibleMatches = useMemo(() => {
     const allowedMds = new Set(visibleMatchdayGroups.map((g) => Number(g.matchday)))
-    return (matches || []).filter((m) => {
+    return (scopedMatches || []).filter((m) => {
       const stage = String(m.stage || "league").toLowerCase()
       if (stage !== "league") return true
       const mdNum = Number(m.matchday)
       if (!Number.isInteger(mdNum) || mdNum < 1) return true
       return allowedMds.has(mdNum)
     })
-  }, [matches, visibleMatchdayGroups])
+  }, [scopedMatches, visibleMatchdayGroups])
 
   useEffect(() => {
     if (visibleMatchdayGroups.length > 0) {
@@ -948,7 +948,7 @@ function VisitorHome() {
 
     const tokens = q.split(" ").filter((t) => t && t !== "vs" && t !== "v" && t !== "-")
     const clubById = new Map()
-    for (const row of [...(standings || []), ...(players || [])]) {
+    for (const row of [...(standings || []), ...(scopedPlayers || [])]) {
       if (row && row.id != null && !clubById.has(String(row.id))) {
         clubById.set(String(row.id), String(row.club_name || row.club || "").toLowerCase())
       }
@@ -1376,8 +1376,8 @@ function VisitorHome() {
   const showcaseSlides = useMemo(() => {
     const themes = ["pitch-a", "pitch-b", "pitch-c", "pitch-d"]
     const entries = Object.entries(PLAYER_CLUB_INFO)
-    if (players.length > 0) {
-      return players.map((p, i) => {
+    if (scopedPlayers.length > 0) {
+      return scopedPlayers.map((p, i) => {
         const clubName = getClubForPlayer(p) || p.name
         const crestSrc = getPlayerCrest(p)
         return {
@@ -1396,10 +1396,10 @@ function VisitorHome() {
       code: info.club.slice(0, 2).toUpperCase(),
       theme: themes[i % themes.length],
     }))
-  }, [players])
+  }, [scopedPlayers])
 
-  const playedMatches = matches.filter((m) => m.status === 'played')
-  const upcomingMatches = (visibleMatches || matches)
+  const playedMatches = scopedMatches.filter((m) => m.status === 'played')
+  const upcomingMatches = (visibleMatches || scopedMatches)
     .filter((m) => m.status !== 'played')
     .sort((a, b) => (Number(a.matchday ?? 999) - Number(b.matchday ?? 999)) || (Number(a.id ?? 0) - Number(b.id ?? 0)))
   const activeDayCarouselMatches = useMemo(() => {
@@ -1414,7 +1414,7 @@ function VisitorHome() {
     return upcomingMatches
   }, [visibleMatchdayGroups, unlockedMatchday, upcomingMatches])
 
-  const knockoutMatches = matches.filter((m) => m.stage && m.stage !== 'league')
+  const knockoutMatches = scopedMatches.filter((m) => m.stage && m.stage !== 'league')
 
   const totalTeams = standings.length
   const qualCutoff = Math.min(QUALIFY_SPOTS, Math.max(1, totalTeams))
@@ -1598,7 +1598,7 @@ function VisitorHome() {
                       className={isSel ? "nav-pill active" : "nav-pill"}
                       onClick={() => {
                         setPublicSelectedSessionId(sess.id);
-                        setSelectedPublicSessionId(sess.id);
+                          setSelectedPublicSessionId(sess.id);
                         if (fmt === "knockout") setTab("knockout");
                       }}
                     >
@@ -2031,7 +2031,7 @@ function VisitorHome() {
             {tab === 'h2h' && (
               <>
                 <H2HComparator
-                  players={players}
+                  players={scopedPlayers}
                   standings={standings}
                   matches={matches}
                   getCrest={getPlayerCrest}
