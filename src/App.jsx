@@ -1351,6 +1351,18 @@ function VisitorHome() {
   const upcomingMatches = (visibleMatches || matches)
     .filter((m) => m.status !== 'played')
     .sort((a, b) => (Number(a.matchday ?? 999) - Number(b.matchday ?? 999)) || (Number(a.id ?? 0) - Number(b.id ?? 0)))
+  const activeDayCarouselMatches = useMemo(() => {
+    const currentGroup = (visibleMatchdayGroups || []).find(
+      (g) => Number(g.matchday) === Number(unlockedMatchday)
+    ) || visibleMatchdayGroups[visibleMatchdayGroups.length - 1]
+    if (currentGroup && Array.isArray(currentGroup.fixtures) && currentGroup.fixtures.length > 0) {
+      return [...currentGroup.fixtures].sort(
+        (a, b) => (Number(a.id ?? 0) - Number(b.id ?? 0))
+      )
+    }
+    return upcomingMatches
+  }, [visibleMatchdayGroups, unlockedMatchday, upcomingMatches])
+
   const knockoutMatches = matches.filter((m) => m.stage && m.stage !== 'league')
 
   const totalTeams = standings.length
@@ -1748,15 +1760,15 @@ function VisitorHome() {
                   </section>
                 )}
 
-                <section className="section-card upcoming-carousel-card" aria-label="Upcoming Matchday Fixtures">
+                <section className="section-card upcoming-carousel-card" aria-label="Matchday Fixtures Carousel">
                   <div className="card-header">
-                    <h2>Upcoming Matchdays</h2>
+                    <h2>Matchday {unlockedMatchday} Carousel</h2>
                     <button type="button" className="link-btn" onClick={() => setTab('matchdays')}>
                       All Fixtures ({upcomingMatches.length}) →
                     </button>
                   </div>
 
-                  {upcomingMatches.length === 0 ? (
+                  {activeDayCarouselMatches.length === 0 ? (
                     <p className="muted">All scheduled fixtures have been played.</p>
                   ) : (
                     <div className="fixtures-marquee-viewport">
@@ -1777,19 +1789,23 @@ function VisitorHome() {
                       >
                         {[0, 1].map((dup) => (
                           <div className="fixtures-marquee-group" key={dup} aria-hidden={dup === 1}>
-                            {upcomingMatches.map((m) => {
+                            {activeDayCarouselMatches.map((m) => {
                               const homePlayer = (players || []).find((p) => String(p.id) === String(m.home_id)) || { name: nameOf(m.home_id) };
                               const awayPlayer = (players || []).find((p) => String(p.id) === String(m.away_id)) || { name: nameOf(m.away_id) };
                               const mdLabel = m.stage === 'league' ? `MD${m.matchday}` : String(m.stage || 'UPCOMING').toUpperCase();
+                              const isPlayed = m.status === 'played' && m.home_score != null && m.away_score != null;
+                              const scoreText = isPlayed
+                                ? `${m.home_score} - ${m.away_score}${m.home_pens != null && m.away_pens != null ? ` (${m.home_pens}-${m.away_pens}p)` : ''}`
+                                : "VS";
                               return (
-                                <div className="fixture-slide-item" key={`${dup}-${m.id}`}>
-                                  <span className="fixture-md-chip">{mdLabel}</span>
+                                <div className={`fixture-slide-item ${isPlayed ? "is-played" : ""}`} key={`${dup}-${m.id}`}>
+                                  <span className="fixture-md-chip">{isPlayed ? `${mdLabel} · FT` : mdLabel}</span>
                                   <div className="fixture-matchup-row">
                                     <span className="fixture-side">
                                       <CrestIcon player={homePlayer} />
                                       <span className="fixture-team-label">{nameOf(m.home_id)}</span>
                                     </span>
-                                    <span className="fixture-vs-badge">VS</span>
+                                    <span className="fixture-vs-badge">{scoreText}</span>
                                     <span className="fixture-side">
                                       <CrestIcon player={awayPlayer} />
                                       <span className="fixture-team-label">{nameOf(m.away_id)}</span>
