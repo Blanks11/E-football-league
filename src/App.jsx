@@ -6,6 +6,15 @@ import BgMusicPlayer from './BgMusicPlayer.jsx'
 import PwaInstallWidget from './PwaInstallWidget.jsx'
 import H2HComparator from './H2HComparator.jsx'
 import { subscribeConnection } from './netGuard.js'
+import {
+  MAX_SESSIONS,
+  loadSessions,
+  getPublicSelectedSessionId,
+  setPublicSelectedSessionId,
+  normalizeFormat,
+  normalizeStatus,
+  filterRowsBySession,
+} from './sessionStore.js'
 
 
 function loadCanvasImage(src) {
@@ -1533,6 +1542,36 @@ function VisitorHome() {
     <>
     <main>
       <header className="topbar">
+          {publicSessions.length > 0 && (
+            <div data-public-session-bar="true" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 14px" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                {publicSessions.slice(0, MAX_SESSIONS).map((sess) => {
+                  const isSel = activePublicSession?.id === sess.id;
+                  const fmt = normalizeFormat(sess.format);
+                  const st = normalizeStatus(sess.status);
+                  return (
+                    <button
+                      key={sess.id}
+                      type="button"
+                      className={isSel ? "nav-pill active" : "nav-pill"}
+                      onClick={() => {
+                        setPublicSelectedSessionId(sess.id);
+                        setSelectedPublicSessionId(sess.id);
+                        if (fmt === "knockout") setTab("knockout");
+                      }}
+                    >
+                      {sess.name} · {fmt.toUpperCase()} ({st})
+                    </button>
+                  );
+                })}
+              </div>
+              {activePublicSession && (
+                <span className="pill-tag">
+                  {activePublicSession.name} — {activePublicFormat.toUpperCase()}
+                </span>
+              )}
+            </div>
+          )}
         <div className="brand brand-top-logo">
           <img
             src="/hero-logo.png"
@@ -1543,7 +1582,9 @@ function VisitorHome() {
         </div>
         <nav className="nav-pills" aria-label="Sections">
           <button className={`nav-pill ${tab === 'home' ? 'active' : ''}`} onClick={() => setTab('home')}>Home</button>
-          <button className={`nav-pill ${tab === 'standings' ? 'active' : ''}`} onClick={() => setTab('standings')}>Standings</button>
+          {!isKnockoutFormat && (
+              <button className={`nav-pill ${tab === 'standings' ? 'active' : ''}`} onClick={() => setTab('standings')}>Standings</button>
+            )}
           <button className={`nav-pill ${tab === 'stats' ? 'active' : ''}`} onClick={() => setTab('stats')}>Stats</button>
           <button className={`nav-pill ${tab === 'h2h' ? 'active' : ''}`} onClick={() => setTab('h2h')}>H2H</button>
           <button className={`nav-pill ${tab === 'ratings' ? 'active' : ''}`} onClick={() => setTab('ratings')}>Ratings</button>

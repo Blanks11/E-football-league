@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase.js'
+import {
+  MAX_SESSIONS,
+  loadSessions,
+  saveSessions,
+  getActiveAdminSessionId,
+  setActiveAdminSessionId,
+  normalizeFormat,
+  normalizeStatus,
+} from './sessionStore.js'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
   'free_kicks','passes','successful_passes','crosses','interceptions','tackles','saves']
@@ -184,6 +193,11 @@ export default function Admin() {
   const [modReplays, setModReplays] = useState(1);
   const [modKoSize, setModKoSize] = useState(16);
   const [sessionMsg, setSessionMsg] = useState("");
+  const [adminView, setAdminView] = useState("dashboard");
+  const activeSessionObj = (sessions || []).find((s) => s.id === activeSessionId) || (sessions || [])[0] || null;
+  const activeSessionFormat = activeSessionObj ? normalizeFormat(activeSessionObj.format) : "league"; // "dashboard" | "create" | "manage"
+  const [newTourneyFormat, setNewTourneyFormat] = useState("league"); // "league" | "knockout"
+  const [newTourneyStatus, setNewTourneyStatus] = useState("active"); // "active" | "upcoming" | "completed"
   const [koSize, setKoSize] = useState(16)
   const [koMatchId, setKoMatchId] = useState("")
   const [koHomeScore, setKoHomeScore] = useState("")
@@ -420,6 +434,21 @@ export default function Admin() {
     } catch {}
   }
 
+  function handleOpenSessionManagement(sessId) {
+    handleSelectSession(sessId);
+    setActiveAdminSessionId(sessId);
+    setAdminView("manage");
+  }
+
+  function handleUpdateSessionStatus(sessId, nextStatus) {
+    const st = normalizeStatus(nextStatus);
+    const updated = saveSessions(
+      (sessions || []).map((s) => (s.id === sessId ? { ...s, status: st } : s))
+    );
+    setSessions(updated);
+    setSessionMsg(`Updated session status to ${st}.`);
+  }
+
   function handleSelectSession(sessId) {
     setActiveSessionId(sessId);
     try { localStorage.setItem("efh_active_admin_session_v1", sessId); } catch {}
@@ -429,28 +458,35 @@ export default function Admin() {
     setSessionMsg(`Switched active session to "${found?.name || sessId}".`);
   }
 
-  function handleCreateTournamentSession() {
+    function handleCreateTournamentSession() {
+    if ((sessions || []).length >= MAX_SESSIONS) {
+      return setSessionMsg(`Maximum of ${MAX_SESSIONS} tournament sessions reached. Wipe or remove an existing session first.`);
+    }
     const cleanName = newTourneyName.trim();
     if (!cleanName) return setSessionMsg("Enter a name for the new tournament session.");
-    if (!modEntrants && !modLeague && !modKnockout) {
-      return setSessionMsg("Enable at least one module (Entrants, League Table, or Knockout Bracket).");
-    }
+    const fmt = normalizeFormat(newTourneyFormat);
+    const st = normalizeStatus(newTourneyStatus);
+    const isKo = fmt === "knockout";
     const id = `sess-${Date.now()}`;
     const created = {
       id,
       name: cleanName,
-      modules: { entrants: modEntrants, league: modLeague, knockout: modKnockout },
-      replays: Number(modReplays) || 1,
-      koSize: Number(modKoSize) || 16,
+      format: fmt,
+      status: st,
+      modules: { entrants: true, league: !isKo, knockout: isKo },
+      replays: isKo ? 1 : (Number(modReplays) || 1),
+      koSize: isKo ? (Number(modKoSize) || 16) : 16,
       createdAt: new Date().toISOString(),
     };
-    const nextList = [created, ...sessions];
-    persistSessions(nextList, id);
+    const nextList = saveSessions([created, ...(sessions || [])]);
+    setSessions(nextList);
+    setActiveAdminSessionId(id);
     setActiveSessionId(id);
     setLegs(created.replays);
     setKoSize(created.koSize);
     setNewTourneyName("");
-    setSessionMsg(`Created and selected "${cleanName}".`);
+    setSessionMsg(`Created "${cleanName}" (${fmt.toUpperCase()} · ${st}).`);
+    setAdminView("manage");
   }
 
   async function save() {
@@ -1467,9 +1503,8 @@ export default function Admin() {
         {renderRatingsSide('away', 'Away', awayTeamName, setAwayTeamName, awayCustomTeam, awayFiles, setAwayFiles, awayRows)}
 
         {ratingMsg && <p className="warn" style={{ marginTop: 10 }}>{ratingMsg}</p>}
-      </section>
-
-      <section className="admin-card">
+      </section>{activeSessionFormat === "knockout" && (
+        <section className="admin-card">
         <div className="admin-card-head">
           <h2>Knockout Bracket (RO32 / RO16 / KO8 / QF / SF)</h2>
           <span className="admin-side-tag">KO</span>
@@ -1558,7 +1593,7 @@ export default function Admin() {
           </div>
         )}
         {koMsg && <p className="warn" style={{ marginTop: 10 }}>{koMsg}</p>}
-      </section>
+      </section>)}
 
       <section className="admin-card">
         <div className="admin-card-head">
@@ -1616,9 +1651,8 @@ export default function Admin() {
           </div>
         )}
         {entrantMsg && <p className="warn" style={{ marginTop: 10 }}>{entrantMsg}</p>}
-      </section>
-
-      <section className="admin-card">
+      </section>{activeSessionFormat === "league" && (
+        <section className="admin-card">
         <div className="admin-card-head">
           <h2>Randomized Matchdays &amp; Replays</h2>
           <span className="admin-side-tag">{replayCount}X</span>
@@ -1642,6 +1676,7 @@ export default function Admin() {
           </button>
         </div>
       </section>
+        )}
 
       <section className="admin-card">
         <div className="admin-card-head">
@@ -1686,5 +1721,5 @@ export default function Admin() {
 
       {announcementSection}
     </main>
-  )
+  );
 }
