@@ -396,13 +396,18 @@ export default function Admin() {
   }
 
   function getKoRoundSequence(size) {
-    if (Number(size) === 32) return ["RO32", "RO16", "QF", "SF", "FINAL"]
+    const n = Number(size)
+    if (n === 32) return ["RO32", "RO16", "QF", "SF", "FINAL"]
+    if (n === 16) return ["RO16", "QF", "SF", "FINAL"]
+    if (n === 8) return ["KO8", "QF", "SF", "FINAL"]
+    if (n === 4) return ["QF", "SF", "FINAL"]
+    if (n === 2) return ["SF", "FINAL"]
     return ["RO16", "QF", "SF", "FINAL"]
   }
 
   async function generateKnockoutBracket() {
     if (players.length < 2) return setKoMsg("Add players before creating a knockout bracket.")
-    const bracketSize = Number(koSize) === 32 ? 32 : 16
+    const validSizes = [32, 16, 8, 4, 2]; const bracketSize = validSizes.includes(Number(koSize)) ? Number(koSize) : 16
     if (matches.some(m => m.stage === "knockout") && !confirm("Replace existing knockout bracket fixtures?")) return
     setKoMsg("Generating bracket...")
     try {
@@ -485,8 +490,8 @@ export default function Admin() {
         const currentRound = String(target.round || target.stage || "").toUpperCase()
         const sameRoundTies = koList.filter(m => String(m.round || m.stage || "").toUpperCase() === currentRound)
         const tiePos = sameRoundTies.findIndex(m => String(m.id) === String(target.id))
-        const nextRoundMap = { RO32: "RO16", RO16: "QF", QF: "SF", SF: "FINAL" }
-        const nextRoundKey = nextRoundMap[currentRound] || (currentRound.startsWith("RO32") ? "RO16" : currentRound.startsWith("RO16") ? "QF" : currentRound.startsWith("QF") ? "SF" : currentRound.startsWith("SF") ? "FINAL" : null)
+        const nextRoundMap = { RO32: "RO16", RO16: "QF", KO8: "QF", QF: "SF", SF: "FINAL" }
+        const nextRoundKey = nextRoundMap[currentRound] || (currentRound.startsWith("RO32") ? "RO16" : (currentRound.startsWith("RO16") || currentRound.startsWith("KO8")) ? "QF" : currentRound.startsWith("QF") ? "SF" : currentRound.startsWith("SF") ? "FINAL" : null)
         if (nextRoundKey && tiePos >= 0) {
           const nextRoundTies = koList.filter(m => String(m.round || m.stage || "").toUpperCase().startsWith(nextRoundKey))
           const destTie = nextRoundTies[Math.floor(tiePos / 2)]
@@ -1032,19 +1037,22 @@ export default function Admin() {
 
       <section className="admin-card">
         <div className="admin-card-head">
-          <h2>Knockout Bracket (RO32 / RO16)</h2>
+          <h2>Knockout Bracket (RO32 / RO16 / KO8 / QF / SF)</h2>
           <span className="admin-side-tag">KO</span>
         </div>
-        <p className="muted">Choose Round of 32 or Round of 16, create knockout ties, enter scores/pens, and advance winners.</p>
+        <p className="muted">Choose starting round (RO32, RO16, KO 8, Quarter-Finals, or Semi-Finals), create ties, enter scores/pens, and advance winners.</p>
         <label className="admin-label">Bracket Starting Round</label>
         <AdminPillSelect
           value={koSize}
           onChange={val => setKoSize(Number(val))}
-          placeholder="Choose RO32 or RO16"
+          placeholder="Choose starting round"
           menuZIndex={134}
           options={[
             { value: 32, label: "Round of 32 (RO32)", badge: "32" },
             { value: 16, label: "Round of 16 (RO16)", badge: "16" },
+            { value: 8, label: "Knockout 8 (KO 8)", badge: "8" },
+            { value: 4, label: "Quarter-Finals (QF)", badge: "4" },
+            { value: 2, label: "Semi-Finals (SF)", badge: "2" },
           ]}
         />
         <div className="admin-btn-row" style={{ marginTop: 10 }}>

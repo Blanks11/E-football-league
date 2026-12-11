@@ -2508,7 +2508,7 @@ function VisitorHome() {
                   <p className="muted">No knockout bracket generated yet.</p>
                 ) : (
                   (() => {
-                    const roundOrder = ["RO32", "RO16", "QF", "SF", "FINAL"];
+                    const roundOrder = ["RO32", "RO16", "KO8", "QF", "SF", "FINAL"];
                     const getRoundKey = (m) => {
                       const raw = String(m.round || m.stage || "KNOCKOUT").toUpperCase();
                       if (raw === "KNOCKOUT" && m.matchday) return `MD${m.matchday}`;
@@ -2539,42 +2539,58 @@ function VisitorHome() {
                     };
                     return (
                       <div className="ko-bracket-grid">
-                        {cols.map(([roundLabel, ties]) => (
-                          <div className="ko-round-col" key={roundLabel}>
-                            <div className="ko-round-title">{roundLabel}</div>
-                            <div className="ko-round-ties">
-                              {ties.map((m, idx) => {
-                                const win = getWinnerSide(m);
-                                const hp = (players || []).find((p) => String(p.id) === String(m.home_id)) || { name: nameOf(m.home_id) || "TBD" };
-                                const ap = (players || []).find((p) => String(p.id) === String(m.away_id)) || { name: nameOf(m.away_id) || "TBD" };
-                                return (
-                                  <div className="ko-tie-card" key={m.id || `${roundLabel}-${idx}`}>
-                                    <div className={`ko-team-row ${win === "home" ? "is-winner" : ""}`}>
-                                      <span className="ko-team-left">
-                                        <CrestIcon player={hp} />
-                                        <span className="ko-team-name">{m.home_id ? nameOf(m.home_id) : "TBD"}</span>
-                                      </span>
-                                      <span className="ko-team-score">
-                                        {m.status === "played" && m.home_score != null ? m.home_score : "-"}
-                                        {m.home_pens != null ? ` (${m.home_pens}p)` : ""}
-                                      </span>
+                        {cols.map(([roundLabel, ties], colIdx) => {
+                          const hasNextCol = colIdx < cols.length - 1;
+                          return (
+                            <div className="ko-round-col" key={roundLabel}>
+                              <div className="ko-round-title">{roundLabel}</div>
+                              <div className="ko-round-ties">
+                                {ties.map((m, idx) => {
+                                  const win = getWinnerSide(m);
+                                  const homeWon = win === "home";
+                                  const awayWon = win === "away";
+                                  const homeLost = win === "away";
+                                  const awayLost = win === "home";
+                                  const hasDecidedWinner = Boolean(win);
+                                  const hp = (players || []).find((p) => String(p.id) === String(m.home_id)) || { name: nameOf(m.home_id) || "TBD" };
+                                  const ap = (players || []).find((p) => String(p.id) === String(m.away_id)) || { name: nameOf(m.away_id) || "TBD" };
+                                  return (
+                                    <div
+                                      className={`ko-tie-card ${hasDecidedWinner ? "is-decided" : ""} ${hasNextCol ? "has-next-round" : ""}`}
+                                      key={m.id || `${roundLabel}-${idx}`}
+                                    >
+                                      <div className={`ko-team-row ${homeWon ? "is-winner is-advancing" : ""} ${homeLost ? "is-eliminated" : ""}`}>
+                                        <span className="ko-team-left">
+                                          <CrestIcon player={hp} />
+                                          <span className="ko-team-name">{m.home_id ? nameOf(m.home_id) : "TBD"}</span>
+                                        </span>
+                                        <span className="ko-team-score">
+                                          {m.status === "played" && m.home_score != null ? m.home_score : "-"}
+                                          {m.home_pens != null ? ` (${m.home_pens}p)` : ""}
+                                        </span>
+                                      </div>
+                                      <div className={`ko-team-row ${awayWon ? "is-winner is-advancing" : ""} ${awayLost ? "is-eliminated" : ""}`}>
+                                        <span className="ko-team-left">
+                                          <CrestIcon player={ap} />
+                                          <span className="ko-team-name">{m.away_id ? nameOf(m.away_id) : "TBD"}</span>
+                                        </span>
+                                        <span className="ko-team-score">
+                                          {m.status === "played" && m.away_score != null ? m.away_score : "-"}
+                                          {m.away_pens != null ? ` (${m.away_pens}p)` : ""}
+                                        </span>
+                                      </div>
+                                      {hasNextCol && (
+                                        <div className={`ko-line-track ${hasDecidedWinner ? "is-progressing" : ""}`} aria-hidden="true">
+                                          <span className="ko-line-pulse" />
+                                        </div>
+                                      )}
                                     </div>
-                                    <div className={`ko-team-row ${win === "away" ? "is-winner" : ""}`}>
-                                      <span className="ko-team-left">
-                                        <CrestIcon player={ap} />
-                                        <span className="ko-team-name">{m.away_id ? nameOf(m.away_id) : "TBD"}</span>
-                                      </span>
-                                      <span className="ko-team-score">
-                                        {m.status === "played" && m.away_score != null ? m.away_score : "-"}
-                                        {m.away_pens != null ? ` (${m.away_pens}p)` : ""}
-                                      </span>
-                                    </div>
-                                  </div>
-                                );
-                              })}
+                                  );
+                                })}
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     );
                   })()
