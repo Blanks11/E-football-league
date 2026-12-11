@@ -4833,3 +4833,51 @@ header.topbar {
     display: none !important;
   }
 }
+
+/* ===== final arrow pulse + dash alignment ===== */
+html body .trend.trend-up .mv,
+html body .trend.trend-down .mv {
+  display: inline-grid !important;
+  place-items: center !important;
+}
+html body .trend .mv i.a1,
+html body .trend .mv i.a2 {
+  grid-area: 1 / 1 !important;
+}
+html body .trend .mv i.a2 {
+  position: relative !important;
+  left: 50% !important;
+  top: 7px !important;
+  display: block !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-top: 2.5px solid currentColor !important;
+  border-left: 2.5px solid currentColor !important;
+  border-radius: 1px !important;
+  transform-origin: center !important;
+  pointer-events: none;
+  opacity: 0;
+}
+html body .trend.trend-up .mv i.a2 {
+  animation: tmGhostUp 1.6s ease-out infinite !important;
+  -webkit-animation: tmGhostUp 1.6s ease-out infinite !important;
+}
+html body .trend.trend-down .mv i.a2 {
+  animation: tmGhostDown 1.6s ease-out infinite !important;
+  -webkit-animation: tmGhostDown 1.6s ease-out infinite !important;
+}
+@keyframes tmGhostUp {
+  0%   { opacity: .8; transform: translateY(1.5px) rotate(45deg) scale(1); }
+  100% { opacity: 0;  transform: translateY(-12px) rotate(45deg) scale(1.15); }
+}
+@keyframes tmGhostDown {
+  0%   { opacity: .8; transform: translateY(-1.5px) rotate(225deg) scale(1); }
+  100% { opacity: 0;  transform: translateY(12px) rotate(225deg) scale(1.15); }
+}
+/* dash gets the same offset the arrows have */
+html body .trend-flat::before,
+html body .section-card .trend-flat::before {
+  position: relative !important;
+  left: 50% !important;
+  top: 7px !important;
+}
