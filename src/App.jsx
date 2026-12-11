@@ -4,6 +4,7 @@ import { supabase } from './supabase.js'
 import Admin from './Admin.jsx'
 import BgMusicPlayer from './BgMusicPlayer.jsx'
 import PwaInstallWidget from './PwaInstallWidget.jsx'
+import H2HComparator from './H2HComparator.jsx'
 import { subscribeConnection } from './netGuard.js'
 
 
@@ -1698,6 +1699,14 @@ function VisitorHome() {
 
             {tab === 'stats' && (
               <>
+                <H2HComparator
+                  players={players}
+                  standings={standings}
+                  matches={matches}
+                  getCrest={getPlayerCrest}
+                  onDownloadPng={downloadStatPng}
+                />
+
                 <section className="section-card">
                   <div className="card-header">
                         <h2>Stat Leaders</h2>
