@@ -787,15 +787,42 @@ async function handleParseEntrantsWithAi() {
     return arr
   }
 
-  function buildRandomizedReplayFixtures(playerList, replays) {
+  const PROTECTED_MATCHDAYS = 3
+
+  function pairKey(aId, bId) {
+    const x = Number(aId)
+    const y = Number(bId)
+    return x < y ? `${x}-${y}` : `${y}-${x}`
+  }
+
+  function buildRandomizedReplayFixtures(playerList, replays, existingProtectedMatches = []) {
     const validPlayers = shuffleArray(playerList || [])
     if (validPlayers.length < 2) return []
+
+    const cycles = Math.max(1, Math.min(3, Number(replays) || 1))
     const working = validPlayers.length % 2 === 0 ? [...validPlayers] : [...validPlayers, null]
     const half = working.length / 2
     const roundsPerCycle = working.length - 1
-    const rotation = [...working]
-    const singleCycleRounds = []
 
+    const protectedRows = (existingProtectedMatches || []).filter(
+      (m) => Number(m.matchday) >= 1 && Number(m.matchday) <= PROTECTED_MATCHDAYS
+    )
+    const playedPairCount = new Map()
+    const usedHomeOrientations = new Map()
+    const leg1PairCounts = new Map()
+
+    for (const m of protectedRows) {
+      const key = pairKey(m.home_id, m.away_id)
+      playedPairCount.set(key, (playedPairCount.get(key) || 0) + 1)
+      if (!usedHomeOrientations.has(key)) usedHomeOrientations.set(key, new Set())
+      usedHomeOrientations.get(key).add(`${m.home_id}->${m.away_id}`)
+      if (Number(m.leg || 1) === 1) {
+        leg1PairCounts.set(key, (leg1PairCounts.get(key) || 0) + 1)
+      }
+    }
+
+    const rotation = [...working]
+    const baseRounds = []
     for (let r = 0; r < roundsPerCycle; r++) {
       const pairs = []
       for (let i = 0; i < half; i++) {
@@ -803,7 +830,7 @@ async function handleParseEntrantsWithAi() {
         const b = rotation[rotation.length - 1 - i]
         if (a && b) pairs.push([a, b])
       }
-      singleCycleRounds.push(shuffleArray(pairs))
+      baseRounds.push(shuffleArray(pairs))
       const fixed = rotation[0]
       const tail = rotation.slice(1)
       tail.unshift(tail.pop())
@@ -811,15 +838,50 @@ async function handleParseEntrantsWithAi() {
     }
 
     const rows = []
-    let matchdayCounter = 1
-    const cycles = Math.max(1, Math.min(3, Number(replays) || 1))
+    let matchdayCounter = PROTECTED_MATCHDAYS + 1
+
     for (let rep = 1; rep <= cycles; rep++) {
-      const orderedRounds = shuffleArray(singleCycleRounds)
+      const orderedRounds = shuffleArray(baseRounds)
       for (const roundPairs of orderedRounds) {
-        for (const [p1, p2] of roundPairs) {
-          const swapSides = rep % 2 === 0 ? true : Math.random() < 0.5
-          const home = swapSides ? p2 : p1
-          const away = swapSides ? p1 : p2
+        const shuffledPairs = shuffleArray(roundPairs)
+        for (const [p1, p2] of shuffledPairs) {
+          const key = pairKey(p1.id, p2.id)
+          const existingCount = playedPairCount.get(key) || 0
+          if (existingCount >= cycles) continue
+          if (cycles === 2 && rep === 1 && (leg1PairCounts.get(key) || 0) >= 1) continue
+
+          const prevDirs = usedHomeOrientations.get(key) || new Set()
+          const dirA = `${p1.id}->${p2.id}`
+          const dirB = `${p2.id}->${p1.id}`
+
+          let home = p1
+          let away = p2
+          if (rep % 2 === 0) {
+            if (!prevDirs.has(dirB) && prevDirs.has(dirA)) {
+              home = p2
+              away = p1
+            } else if (prevDirs.has(dirB) && !prevDirs.has(dirA)) {
+              home = p1
+              away = p2
+            } else {
+              const swap = Math.random() < 0.5
+              home = swap ? p2 : p1
+              away = swap ? p1 : p2
+            }
+          } else {
+            const swap = Math.random() < 0.5
+            home = swap ? p2 : p1
+            away = swap ? p1 : p2
+          }
+
+          const chosenDir = `${home.id}->${away.id}`
+          if (!usedHomeOrientations.has(key)) usedHomeOrientations.set(key, new Set())
+          usedHomeOrientations.get(key).add(chosenDir)
+          playedPairCount.set(key, existingCount + 1)
+          if (rep === 1) {
+            leg1PairCounts.set(key, (leg1PairCounts.get(key) || 0) + 1)
+          }
+
           rows.push({
             home_id: home.id,
             away_id: away.id,
@@ -836,29 +898,58 @@ async function handleParseEntrantsWithAi() {
         matchdayCounter += 1
       }
     }
+
     return rows
   }
 
   async function applyLegs() {
     const n = players.length
-    if (n < 2) return setMsg('Need at least 2 players to generate matchdays.')
+    if (n < 2) return setMsg("Need at least 2 players to generate matchdays.")
     const count = Math.max(1, Math.min(3, Number(replayCount) || Number(legs) || 1))
-    const current = matches.filter(m => m.stage === 'league').length
-    const next = (n * (n - 1) / 2) * count
+
+    const protectedLeagueMatches = matches.filter(
+      (m) => m.stage === "league" && Number(m.matchday) <= PROTECTED_MATCHDAYS
+    )
+    const replaceableCount = matches.filter(
+      (m) => m.stage === "league" && Number(m.matchday) > PROTECTED_MATCHDAYS
+    ).length
+
     const baseRounds = n % 2 === 0 ? n - 1 : n
     const totalMatchdays = baseRounds * count
-    if (!confirm(`Generate ${next} league matches across ${totalMatchdays} randomized matchdays (${count}x replay; currently ${current} league matches)? Continue?`)) return
+
+    if (
+      !confirm(
+        `Preserve Matchdays 1–${PROTECTED_MATCHDAYS} (${protectedLeagueMatches.length} fixtures) and regenerate Matchday ${PROTECTED_MATCHDAYS + 1}–${totalMatchdays} (${count}x replay; replacing ${replaceableCount} later league matches)? Continue?`
+      )
+    ) {
+      return
+    }
+
     setBusy(true)
     try {
-      const { error: delErr } = await supabase.from('matches').delete().eq('stage', 'league')
+      let delQuery = supabase
+        .from("matches")
+        .delete()
+        .eq("stage", "league")
+        .gt("matchday", PROTECTED_MATCHDAYS)
+
+      if (activeSessionId) {
+        delQuery = delQuery.eq("session_id", activeSessionId)
+      }
+
+      const { error: delErr } = await delQuery
       if (delErr) throw delErr
-      let generated = buildRandomizedReplayFixtures(players, count).map((row) => ({
-        ...row,
-        ...(activeSessionId ? { session_id: activeSessionId } : {}),
-      }))
+
+      let generated = buildRandomizedReplayFixtures(players, count, protectedLeagueMatches).map(
+        (row) => ({
+          ...row,
+          ...(activeSessionId ? { session_id: activeSessionId } : {}),
+        })
+      )
+
       let insErr = null
       for (let attempt = 0; attempt < 5; attempt++) {
-        const res = await supabase.from('matches').insert(generated)
+        const res = await supabase.from("matches").insert(generated)
         insErr = res.error
         if (!insErr) break
         const mStr = String(insErr.message || "")
@@ -871,11 +962,14 @@ async function handleParseEntrantsWithAi() {
         break
       }
       if (insErr) throw insErr
+
       setLegs(count)
-      setMsg(`Generated ${generated.length} randomized fixtures across ${totalMatchdays} matchdays (${count}x replay).`)
+      setMsg(
+        `Preserved Matchdays 1–${PROTECTED_MATCHDAYS} and generated ${generated.length} fixtures for Matchdays ${PROTECTED_MATCHDAYS + 1}–${totalMatchdays} (${count}x replay).`
+      )
       await load()
     } catch (e) {
-      setMsg(e.message || 'Failed to generate randomized matchdays.')
+      setMsg(e.message || "Failed to generate randomized matchdays.")
     } finally {
       setBusy(false)
     }
