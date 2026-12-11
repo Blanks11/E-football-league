@@ -4488,3 +4488,40 @@ tbody .trend-flat {
   flex: none !important;
   opacity: 1 !important;
 }
+
+/* Win/Loss Arrow Motion Only (Hero Logo Stays Static) */
+@keyframes efhArrowUpIdle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes efhArrowDownIdle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2.5px); }
+}
+
+.trend-up .mv {
+  animation: efhArrowUpIdle 1.8s ease-in-out infinite !important;
+  -webkit-animation: efhArrowUpIdle 1.8s ease-in-out infinite !important;
+}
+
+.trend-down .mv {
+  animation: efhArrowDownIdle 1.8s ease-in-out infinite !important;
+  -webkit-animation: efhArrowDownIdle 1.8s ease-in-out infinite !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trend-up .mv,
+  .trend-down .mv {
+    animation: none !important;
+    -webkit-animation: none !important;
+  }
+}
+
+/* Keep hero logo strictly static */
+.top-brand-logo,
+.top-brand-logo.is-dragging,
+.hero-center-logo {
+  animation: none !important;
+  -webkit-animation: none !important;
+}
