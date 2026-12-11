@@ -794,32 +794,39 @@ function VisitorHome() {
   const fixturesPerMd = Math.max(1, Math.floor((players?.length || 14) / 2))
 
   const searchResults = useMemo(() => {
-    const q = quickSearch.trim().toLowerCase()
+    const q = quickSearch.trim().toLowerCase().replace(/\s+/g, " ")
     if (!q) return null
+
+    const tokens = q.split(" ").filter((t) => t && t !== "vs" && t !== "v" && t !== "-")
+    const clubById = new Map()
+    for (const row of [...(standings || []), ...(players || [])]) {
+      if (row && row.id != null && !clubById.has(String(row.id))) {
+        clubById.set(String(row.id), String(row.club_name || row.club || "").toLowerCase())
+      }
+    }
 
     const matchedPlayers = (standings || [])
       .map((row, idx) => ({ row, rank: idx + 1 }))
       .filter(({ row }) => {
         const pName = String(row.name || "").toLowerCase()
         const club = String(row.club_name || row.club || "").toLowerCase()
-        return pName.includes(q) || club.includes(q)
+        const haystack = `${pName} ${club}`.trim()
+        return haystack.includes(q) || (tokens.length > 0 && tokens.every((t) => haystack.includes(t)))
       })
-      .slice(0, 6)
+      .slice(0, 8)
 
     const matchedMatches = (matches || [])
       .filter((m) => {
         const hName = String(nameOf(m.home_id) || "").toLowerCase()
         const aName = String(nameOf(m.away_id) || "").toLowerCase()
+        const hClub = clubById.get(String(m.home_id)) || ""
+        const aClub = clubById.get(String(m.away_id)) || ""
         const mdLabel = m.matchday ? `md${m.matchday} matchday ${m.matchday}` : ""
         const stageLabel = String(m.stage || "league").toLowerCase()
-        return (
-          hName.includes(q) ||
-          aName.includes(q) ||
-          mdLabel.includes(q) ||
-          stageLabel.includes(q)
-        )
+        const haystack = `${hName} ${hClub} vs ${aName} ${aClub} ${mdLabel} ${stageLabel}`.replace(/\s+/g, " ").trim()
+        return haystack.includes(q) || (tokens.length > 0 && tokens.every((t) => haystack.includes(t)))
       })
-      .slice(0, 6)
+      .slice(0, 12)
 
     const matchedRatings = (ratings || [])
       .filter((r) => {
@@ -1569,7 +1576,7 @@ function VisitorHome() {
                         type="button"
                         className="efh-search-item"
                         onClick={() => {
-                          setTab("matches")
+                          setTab(m.stage && m.stage !== "league" && knockoutMatches.length > 0 ? "knockout" : "matchdays")
                           setQuickSearch("")
                         }}
                       >
