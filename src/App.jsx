@@ -623,7 +623,20 @@ function VisitorHome() {
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState("")
   const [announcement, setAnnouncement] = useState(null)
-  const [tab, setTab] = useState("home")
+  const [tab, setTab] = useState(() => {
+    try {
+      const saved = localStorage.getItem("efh_active_tab_v1");
+      return saved || "home";
+    } catch {
+      return "home";
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("efh_active_tab_v1", tab);
+    } catch {}
+  }, [tab])
   const [teamFilter, setTeamFilter] = useState("ALL")
   const [selectedMatchday, setSelectedMatchday] = useState(1)
   const [messages, setMessages] = useState([
