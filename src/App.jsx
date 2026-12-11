@@ -2499,21 +2499,86 @@ function VisitorHome() {
             )}
 
             {tab === 'knockout' && (
-              <section className="section-card">
-                <div className="card-header"><h2>Knockout Stage</h2></div>
-                {knockoutMatches.map((m) => (
-                  <div className="match-item" key={m.id}>
-                    <span>
-                      <span className="pill-tag">{m.stage.toUpperCase()}</span>
-                      <b className="team-name-bold">{nameOf(m.home_id)}</b> vs <b className="team-name-bold">{nameOf(m.away_id)}</b>
-                    </span>
-                    <span className="score-chip">
-                      {m.status === 'played'
-                        ? `${m.home_score} - ${m.away_score}${m.home_pens != null && m.away_pens != null ? ` (${m.home_pens}-${m.away_pens}p)` : ''}`
-                        : 'Upcoming'}
-                    </span>
-                  </div>
-                ))}
+              <section className="section-card knockout-bracket-card">
+                <div className="card-header">
+                  <h2>Knockout Bracket</h2>
+                  <span className="pill-tag">{knockoutMatches.length} Ties</span>
+                </div>
+                {knockoutMatches.length === 0 ? (
+                  <p className="muted">No knockout bracket generated yet.</p>
+                ) : (
+                  (() => {
+                    const roundOrder = ["RO32", "RO16", "QF", "SF", "FINAL"];
+                    const getRoundKey = (m) => {
+                      const raw = String(m.round || m.stage || "KNOCKOUT").toUpperCase();
+                      if (raw === "KNOCKOUT" && m.matchday) return `MD${m.matchday}`;
+                      return raw;
+                    };
+                    const grouped = new Map();
+                    for (const m of knockoutMatches) {
+                      const rk = getRoundKey(m);
+                      if (!grouped.has(rk)) grouped.set(rk, []);
+                      grouped.get(rk).push(m);
+                    }
+                    const cols = Array.from(grouped.entries()).sort((a, b) => {
+                      const ia = roundOrder.indexOf(a[0]);
+                      const ib = roundOrder.indexOf(b[0]);
+                      if (ia !== -1 && ib !== -1) return ia - ib;
+                      if (ia !== -1) return -1;
+                      if (ib !== -1) return 1;
+                      return a[0].localeCompare(b[0]);
+                    });
+                    const getWinnerSide = (m) => {
+                      if (m.status !== "played" || m.home_score == null || m.away_score == null) return null;
+                      if (Number(m.home_score) > Number(m.away_score)) return "home";
+                      if (Number(m.away_score) > Number(m.home_score)) return "away";
+                      if (m.home_pens != null && m.away_pens != null && Number(m.home_pens) !== Number(m.away_pens)) {
+                        return Number(m.home_pens) > Number(m.away_pens) ? "home" : "away";
+                      }
+                      return null;
+                    };
+                    return (
+                      <div className="ko-bracket-grid">
+                        {cols.map(([roundLabel, ties]) => (
+                          <div className="ko-round-col" key={roundLabel}>
+                            <div className="ko-round-title">{roundLabel}</div>
+                            <div className="ko-round-ties">
+                              {ties.map((m, idx) => {
+                                const win = getWinnerSide(m);
+                                const hp = (players || []).find((p) => String(p.id) === String(m.home_id)) || { name: nameOf(m.home_id) || "TBD" };
+                                const ap = (players || []).find((p) => String(p.id) === String(m.away_id)) || { name: nameOf(m.away_id) || "TBD" };
+                                return (
+                                  <div className="ko-tie-card" key={m.id || `${roundLabel}-${idx}`}>
+                                    <div className={`ko-team-row ${win === "home" ? "is-winner" : ""}`}>
+                                      <span className="ko-team-left">
+                                        <CrestIcon player={hp} />
+                                        <span className="ko-team-name">{m.home_id ? nameOf(m.home_id) : "TBD"}</span>
+                                      </span>
+                                      <span className="ko-team-score">
+                                        {m.status === "played" && m.home_score != null ? m.home_score : "-"}
+                                        {m.home_pens != null ? ` (${m.home_pens}p)` : ""}
+                                      </span>
+                                    </div>
+                                    <div className={`ko-team-row ${win === "away" ? "is-winner" : ""}`}>
+                                      <span className="ko-team-left">
+                                        <CrestIcon player={ap} />
+                                        <span className="ko-team-name">{m.away_id ? nameOf(m.away_id) : "TBD"}</span>
+                                      </span>
+                                      <span className="ko-team-score">
+                                        {m.status === "played" && m.away_score != null ? m.away_score : "-"}
+                                        {m.away_pens != null ? ` (${m.away_pens}p)` : ""}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()
+                )}
               </section>
             )}
 

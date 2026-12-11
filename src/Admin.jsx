@@ -151,6 +151,13 @@ export default function Admin() {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [legs, setLegs] = useState(1)
+  const [koSize, setKoSize] = useState(16)
+  const [koMatchId, setKoMatchId] = useState("")
+  const [koHomeScore, setKoHomeScore] = useState("")
+  const [koAwayScore, setKoAwayScore] = useState("")
+  const [koHomePens, setKoHomePens] = useState("")
+  const [koAwayPens, setKoAwayPens] = useState("")
+  const [koMsg, setKoMsg] = useState("")
 
   const [ratingMatchId, setRatingMatchId] = useState('')
   const [homeTeamName, setHomeTeamName] = useState('')
@@ -386,6 +393,116 @@ export default function Admin() {
     if (!confirm('Clear this result?')) return
     update({ home_score: null, away_score: null, home_pens: null, away_pens: null,
       home_stats: null, away_stats: null, screenshot_path: null, status: 'scheduled' }, 'Result cleared.')
+  }
+
+  function getKoRoundSequence(size) {
+    if (Number(size) === 32) return ["RO32", "RO16", "QF", "SF", "FINAL"]
+    return ["RO16", "QF", "SF", "FINAL"]
+  }
+
+  async function generateKnockoutBracket() {
+    if (players.length < 2) return setKoMsg("Add players before creating a knockout bracket.")
+    const bracketSize = Number(koSize) === 32 ? 32 : 16
+    if (matches.some(m => m.stage === "knockout") && !confirm("Replace existing knockout bracket fixtures?")) return
+    setKoMsg("Generating bracket...")
+    try {
+      await supabase.from("matches").delete().eq("stage", "knockout")
+      const rounds = getKoRoundSequence(bracketSize)
+      const seeded = [...players]
+      const slots = Array.from({ length: bracketSize }, (_, idx) => seeded[idx]?.id ?? null)
+      const inserts = []
+      let mdCursor = Math.max(1, ...matches.map(m => Number(m.matchday) || 0)) + 1
+
+      rounds.forEach((roundName, rIdx) => {
+        const tieCount = bracketSize / Math.pow(2, rIdx + 1)
+        for (let t = 0; t < tieCount; t++) {
+          inserts.push({
+            home_id: rIdx === 0 ? slots[t * 2] : null,
+            away_id: rIdx === 0 ? slots[t * 2 + 1] : null,
+            matchday: mdCursor + rIdx,
+            leg: 1,
+            stage: "knockout",
+            round: roundName,
+            status: "scheduled",
+            home_score: null,
+            away_score: null,
+            home_pens: null,
+            away_pens: null,
+          })
+        }
+      })
+
+      const { error } = await supabase.from("matches").insert(inserts)
+      if (error) {
+        const fallbackInserts = inserts.map(({ round, ...rest }) => ({
+          ...rest,
+          stage: round === "FINAL" ? "final" : round.toLowerCase(),
+        }))
+        const { error: fbErr } = await supabase.from("matches").insert(fallbackInserts)
+        if (fbErr) throw fbErr
+      }
+      setKoMsg(`Created ${bracketSize}-team (${rounds[0]}) knockout bracket.`)
+      await load()
+    } catch (e) {
+      setKoMsg(e.message || "Could not create knockout bracket.")
+    }
+  }
+
+  async function saveKnockoutResultAndAdvance() {
+    const target = matches.find(m => String(m.id) === String(koMatchId))
+    if (!target) return setKoMsg("Select a knockout tie first.")
+    const hs = num(koHomeScore)
+    const as = num(koAwayScore)
+    if (hs == null || as == null) return setKoMsg("Enter both Home and Away goals.")
+    const hp = num(koHomePens)
+    const ap = num(koAwayPens)
+
+    let winnerId = null
+    if (hs > as) winnerId = target.home_id
+    else if (as > hs) winnerId = target.away_id
+    else if (hp != null && ap != null && hp !== ap) winnerId = hp > ap ? target.home_id : target.away_id
+
+    if (!winnerId) return setKoMsg("Tie is level—enter penalty shootout scores to decide the winner.")
+
+    try {
+      const { error } = await supabase
+        .from("matches")
+        .update({
+          home_score: hs,
+          away_score: as,
+          home_pens: hp,
+          away_pens: ap,
+          status: "played",
+        })
+        .eq("id", target.id)
+      if (error) throw error
+
+      const koList = matches
+        .filter(m => m.stage && m.stage !== "league")
+        .sort((a, b) => (Number(a.matchday) || 0) - (Number(b.matchday) || 0) || (Number(a.id) || 0) - (Number(b.id) || 0))
+      const idxInKo = koList.findIndex(m => String(m.id) === String(target.id))
+      if (idxInKo >= 0) {
+        const currentRound = String(target.round || target.stage || "").toUpperCase()
+        const sameRoundTies = koList.filter(m => String(m.round || m.stage || "").toUpperCase() === currentRound)
+        const tiePos = sameRoundTies.findIndex(m => String(m.id) === String(target.id))
+        const nextRoundMap = { RO32: "RO16", RO16: "QF", QF: "SF", SF: "FINAL" }
+        const nextRoundKey = nextRoundMap[currentRound] || (currentRound.startsWith("RO32") ? "RO16" : currentRound.startsWith("RO16") ? "QF" : currentRound.startsWith("QF") ? "SF" : currentRound.startsWith("SF") ? "FINAL" : null)
+        if (nextRoundKey && tiePos >= 0) {
+          const nextRoundTies = koList.filter(m => String(m.round || m.stage || "").toUpperCase().startsWith(nextRoundKey))
+          const destTie = nextRoundTies[Math.floor(tiePos / 2)]
+          if (destTie) {
+            const slotField = tiePos % 2 === 0 ? "home_id" : "away_id"
+            await supabase.from("matches").update({ [slotField]: winnerId }).eq("id", destTie.id)
+          }
+        }
+      }
+
+      setKoMsg(`Saved result & advanced ${name(winnerId) || "winner"}.`)
+      setKoHomeScore(""); setKoAwayScore(""); setKoHomePens(""); setKoAwayPens("")
+      await load()
+    } catch (e) {
+      setKoMsg(e.message || "Failed to update knockout tie.")
+    }
   }
 
   async function applyLegs() {
@@ -911,6 +1028,94 @@ export default function Admin() {
         {renderRatingsSide('away', 'Away', awayTeamName, setAwayTeamName, awayCustomTeam, awayFiles, setAwayFiles, awayRows)}
 
         {ratingMsg && <p className="warn" style={{ marginTop: 10 }}>{ratingMsg}</p>}
+      </section>
+
+      <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>Knockout Bracket (RO32 / RO16)</h2>
+          <span className="admin-side-tag">KO</span>
+        </div>
+        <p className="muted">Choose Round of 32 or Round of 16, create knockout ties, enter scores/pens, and advance winners.</p>
+        <label className="admin-label">Bracket Starting Round</label>
+        <AdminPillSelect
+          value={koSize}
+          onChange={val => setKoSize(Number(val))}
+          placeholder="Choose RO32 or RO16"
+          menuZIndex={134}
+          options={[
+            { value: 32, label: "Round of 32 (RO32)", badge: "32" },
+            { value: 16, label: "Round of 16 (RO16)", badge: "16" },
+          ]}
+        />
+        <div className="admin-btn-row" style={{ marginTop: 10 }}>
+          <button type="button" className="admin-btn-primary" onClick={generateKnockoutBracket}>
+            Create Bracket
+          </button>
+        </div>
+
+        {matches.some(m => m.stage && m.stage !== "league") && (
+          <div style={{ marginTop: 16 }}>
+            <label className="admin-label">Select Knockout Tie to Progress</label>
+            <AdminPillSelect
+              value={koMatchId}
+              onChange={val => {
+                setKoMatchId(val)
+                const m = matches.find(x => String(x.id) === String(val))
+                setKoHomeScore(m?.home_score ?? "")
+                setKoAwayScore(m?.away_score ?? "")
+                setKoHomePens(m?.home_pens ?? "")
+                setKoAwayPens(m?.away_pens ?? "")
+              }}
+              placeholder="Pick knockout fixture"
+              menuZIndex={133}
+              options={matches
+                .filter(m => m.stage && m.stage !== "league")
+                .map(m => ({
+                  value: String(m.id),
+                  label: `${name(m.home_id) || "TBD"} vs ${name(m.away_id) || "TBD"}`,
+                  badge: String(m.round || m.stage || "KO").toUpperCase(),
+                }))}
+            />
+            <div className="admin-btn-row" style={{ marginTop: 10, gap: 8 }}>
+              <input
+                type="number"
+                className="admin-input"
+                placeholder="Home goals"
+                value={koHomeScore}
+                onChange={e => setKoHomeScore(e.target.value)}
+              />
+              <input
+                type="number"
+                className="admin-input"
+                placeholder="Away goals"
+                value={koAwayScore}
+                onChange={e => setKoAwayScore(e.target.value)}
+              />
+            </div>
+            <div className="admin-btn-row" style={{ marginTop: 8, gap: 8 }}>
+              <input
+                type="number"
+                className="admin-input"
+                placeholder="Home pens (optional)"
+                value={koHomePens}
+                onChange={e => setKoHomePens(e.target.value)}
+              />
+              <input
+                type="number"
+                className="admin-input"
+                placeholder="Away pens (optional)"
+                value={koAwayPens}
+                onChange={e => setKoAwayPens(e.target.value)}
+              />
+            </div>
+            <div className="admin-btn-row" style={{ marginTop: 10 }}>
+              <button type="button" className="admin-btn-primary" onClick={saveKnockoutResultAndAdvance}>
+                Save Result &amp; Advance Winner
+              </button>
+            </div>
+          </div>
+        )}
+        {koMsg && <p className="warn" style={{ marginTop: 10 }}>{koMsg}</p>}
       </section>
 
       <section className="admin-card">

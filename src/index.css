@@ -5487,3 +5487,65 @@ html body .section-card .trend-flat::before {
 .leader-modal-fab:active {
   transform: translateY(1px);
 }
+
+
+.ko-bracket-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.ko-round-col {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px;
+}
+.ko-round-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #FFE600;
+  margin-bottom: 10px;
+}
+.ko-round-ties {
+  display: grid;
+  gap: 10px;
+}
+.ko-tie-card {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(7, 26, 64, 0.72);
+}
+.ko-team-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.ko-team-row + .ko-team-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ko-team-row.is-winner {
+  background: rgba(255, 230, 0, 0.14);
+  font-weight: 700;
+}
+.ko-team-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ko-team-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ko-team-score {
+  font-weight: 800;
+  white-space: nowrap;
+}
