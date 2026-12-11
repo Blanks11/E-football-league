@@ -11,9 +11,29 @@ const TRACKS = [
 export default function BgMusicPlayer() {
   const audioRef = useRef(null);
   const rootRef = useRef(null);
+  const dragRef = useRef({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+  });
+
   const [trackIndex, setTrackIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [offset, setOffset] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("efh_music_pos") || "null");
+      if (saved && typeof saved.x === "number" && typeof saved.y === "number") {
+        return saved;
+      }
+    } catch {}
+    return { x: 0, y: 0 };
+  });
+  const [isDragging, setIsDragging] = useState(false);
+
   const [volume, setVolume] = useState(() => {
     try {
       const saved = localStorage.getItem("efh_bg_music_vol");
@@ -23,7 +43,6 @@ export default function BgMusicPlayer() {
     }
   });
 
-  // Sync audio element volume
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume;
@@ -33,38 +52,12 @@ export default function BgMusicPlayer() {
     } catch {}
   }, [volume]);
 
-  // Attempt background playback immediately or on first user gesture
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.volume = volume;
+    try {
+      localStorage.setItem("efh_music_pos", JSON.stringify(offset));
+    } catch {}
+  }, [offset]);
 
-    let unlocked = false;
-    const tryPlay = () => {
-      if (unlocked) return;
-      audio
-        .play()
-        .then(() => {
-          unlocked = true;
-          setIsPlaying(true);
-          cleanup();
-        })
-        .catch(() => {});
-    };
-
-    const cleanup = () => {
-      document.removeEventListener("pointerdown", tryPlay);
-      document.removeEventListener("keydown", tryPlay);
-    };
-
-    tryPlay();
-    document.addEventListener("pointerdown", tryPlay, { passive: true });
-    document.addEventListener("keydown", tryPlay);
-
-    return cleanup;
-  }, []);
-
-  // Load & play when trackIndex changes
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -78,7 +71,6 @@ export default function BgMusicPlayer() {
     }
   }, [trackIndex]);
 
-  // Close drawer when tapping outside
   useEffect(() => {
     if (!drawerOpen) return;
     const onOutside = (e) => {
@@ -90,11 +82,9 @@ export default function BgMusicPlayer() {
     return () => document.removeEventListener("pointerdown", onOutside);
   }, [drawerOpen]);
 
-  const handleToggleIcon = () => {
+  const togglePlay = () => {
     const audio = audioRef.current;
-    setDrawerOpen(true);
     if (!audio) return;
-
     if (isPlaying) {
       audio.pause();
       setIsPlaying(false);
@@ -103,6 +93,49 @@ export default function BgMusicPlayer() {
         .play()
         .then(() => setIsPlaying(true))
         .catch(() => setIsPlaying(false));
+    }
+  };
+
+  const handleFabPointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: offset.x,
+      originY: offset.y,
+    };
+    setIsDragging(true);
+  };
+
+  const handleFabPointerMove = (e) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+      dragRef.current.moved = true;
+    }
+    const maxW = typeof window !== "undefined" ? Math.max(120, window.innerWidth - 90) : 400;
+    const maxH = typeof window !== "undefined" ? Math.max(160, window.innerHeight - 90) : 700;
+    const nextX = Math.max(-maxW, Math.min(maxW, dragRef.current.originX + dx));
+    const nextY = Math.max(-120, Math.min(maxH, dragRef.current.originY + dy));
+    setOffset({ x: nextX, y: nextY });
+  };
+
+  const handleFabPointerUp = (e) => {
+    if (!dragRef.current.active) return;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    const wasMoved = dragRef.current.moved;
+    dragRef.current.active = false;
+    setIsDragging(false);
+
+    if (!wasMoved) {
+      setDrawerOpen(true);
+      togglePlay();
     }
   };
 
@@ -119,11 +152,17 @@ export default function BgMusicPlayer() {
   const currentTrack = TRACKS[trackIndex];
 
   return (
-    <div className="efh-music-dock" ref={rootRef}>
+    <div
+      className={`efh-music-dock ${isDragging ? "is-dragging" : ""}`}
+      ref={rootRef}
+      style={{
+        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+      }}
+    >
       <audio
         ref={audioRef}
         src={currentTrack.src}
-        preload="auto"
+        preload="none"
         onEnded={handleNext}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
@@ -132,9 +171,12 @@ export default function BgMusicPlayer() {
       <button
         type="button"
         className={`efh-music-fab ${isPlaying ? "is-playing" : "is-paused"}`}
-        onClick={handleToggleIcon}
-        aria-label={isPlaying ? "Pause background music" : "Play background music"}
-        title={isPlaying ? "Pause music" : "Play music"}
+        onPointerDown={handleFabPointerDown}
+        onPointerMove={handleFabPointerMove}
+        onPointerUp={handleFabPointerUp}
+        onPointerCancel={handleFabPointerUp}
+        aria-label={isPlaying ? "Pause or move background music" : "Play or move background music"}
+        title={isPlaying ? "Tap for controls · Drag to move" : "Tap to play & open controls · Drag to move"}
       >
         <span className="efh-music-icon" aria-hidden="true">
           {isPlaying ? "♫" : "♪"}
@@ -174,7 +216,7 @@ export default function BgMusicPlayer() {
             <button
               type="button"
               className="efh-music-play-pill"
-              onClick={handleToggleIcon}
+              onClick={togglePlay}
             >
               {isPlaying ? "Pause" : "Play"}
             </button>

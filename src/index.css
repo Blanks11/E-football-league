@@ -4455,3 +4455,36 @@ header.topbar {
   background: rgba(148, 163, 184, 0.16);
   color: #CBD5E1;
 }
+
+/* Movable Music Dock & Explicit Grey-Line Indicator */
+.efh-music-dock {
+  top: 68px;
+  right: 12px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.efh-music-fab {
+  touch-action: none;
+  cursor: grab;
+}
+
+.efh-music-dock.is-dragging .efh-music-fab,
+.efh-music-fab:active {
+  cursor: grabbing;
+}
+
+.trend-flat,
+.section-card .trend-flat,
+tbody .trend-flat {
+  display: inline-block !important;
+  width: 14px !important;
+  height: 3px !important;
+  border-radius: 2px !important;
+  background: #9ca3af !important;
+  margin-right: 6px !important;
+  vertical-align: middle !important;
+  flex: none !important;
+  opacity: 1 !important;
+}
