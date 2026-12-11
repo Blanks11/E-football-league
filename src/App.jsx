@@ -638,6 +638,9 @@ function VisitorHome() {
     } catch {}
   }, [tab])
   const [activeLeaderStat, setActiveLeaderStat] = useState(null)
+  const [carouselIndices, setCarouselIndices] = useState({})
+  const [categoryModal, setCategoryModal] = useState(null)
+  const [pausedGroupId, setPausedGroupId] = useState(null)
   const [teamFilter, setTeamFilter] = useState("ALL")
   const [selectedMatchday, setSelectedMatchday] = useState(1)
   const [messages, setMessages] = useState([
@@ -1098,7 +1101,7 @@ function VisitorHome() {
       {
         id: "attack",
         title: "Attacking Stats",
-        subtitle: "Goals, shooting & final-third threat · Tap any card for full rankings",
+        subtitle: "Goals, shooting & final-third threat",
         items: [
           {
             title: "Top Scorer",
@@ -1161,7 +1164,7 @@ function VisitorHome() {
       {
         id: "defense",
         title: "Defensive Stats",
-        subtitle: "Goalkeeping, backline solidity & duels · Tap any card for full rankings",
+        subtitle: "Goalkeeping, backline solidity & duels",
         items: [
           {
             title: "Best Defense",
@@ -1207,7 +1210,7 @@ function VisitorHome() {
       {
         id: "ball",
         title: "Ball & Control Stats",
-        subtitle: "Possession, passing & set-piece control · Tap any card for full rankings",
+        subtitle: "Possession, passing & set-piece control",
         items: [
           {
             title: "Highest Possession",
@@ -1233,6 +1236,25 @@ function VisitorHome() {
       },
     ]
   }, [standings, statCategories])
+
+  useEffect(() => {
+    if (tab !== "stats" || !Array.isArray(leaders) || leaders.length === 0) return
+    const timer = setInterval(() => {
+      setCarouselIndices((prev) => {
+        const next = { ...prev }
+        for (const group of leaders) {
+          if (group.id === pausedGroupId) continue
+          const len = group.items?.length || 0
+          if (len > 1) {
+            const cur = next[group.id] || 0
+            next[group.id] = (cur + 1) % len
+          }
+        }
+        return next
+      })
+    }, 3500)
+    return () => clearInterval(timer)
+  }, [tab, leaders, pausedGroupId])
 
   const tickerCards = useMemo(() => {
     const cards = []
@@ -1449,6 +1471,7 @@ function VisitorHome() {
   }
 
   return (
+    <>
     <main>
       <header className="topbar">
         <div className="brand brand-top-logo">
@@ -1913,29 +1936,77 @@ function VisitorHome() {
                         })}>Download PNG</button>
                       </div>
                   <div className="leader-groups">
-                    {leaders.map((group) => (
-                      <div className="leader-group" key={group.id}>
-                        <div className="leader-group-head">
-                          <h3 className="leader-group-title">{group.title}</h3>
-                          <span className="leader-group-sub">{group.subtitle}</span>
+                    {leaders.map((group) => {
+                      const items = group.items || []
+                      const activeIdx = items.length > 0 ? ((carouselIndices[group.id] || 0) % items.length) : 0
+                      const currentItem = items[activeIdx]
+                      return (
+                        <div
+                          className="leader-group"
+                          key={group.id}
+                          onMouseEnter={() => setPausedGroupId(group.id)}
+                          onMouseLeave={() => setPausedGroupId(null)}
+                        >
+                          <div className="leader-group-head">
+                            <h3 className="leader-group-title">{group.title}</h3>
+                            <span className="leader-group-sub">
+                              {items.length > 0 ? `${activeIdx + 1} / ${items.length} stats` : ""}
+                            </span>
+                          </div>
+
+                          {currentItem && (
+                            <div className="category-carousel-viewport">
+                              <div
+                                className="category-carousel-track"
+                                style={{ transform: `translateX(-${activeIdx * 100}%)` }}
+                              >
+                                {items.map((item) => (
+                                  <div className="category-carousel-slide" key={item.title}>
+                                    <button
+                                      type="button"
+                                      className="stat-tile stat-tile-btn category-showcase-box"
+                                      onClick={() => setActiveLeaderStat({ ...item, groupTitle: group.title })}
+                                    >
+                                      <div className="category-showcase-top">
+                                        <span className="stat-tile-k">{item.title}</span>
+                                        <span className="category-badge">{group.title}</span>
+                                      </div>
+                                      <div className="stat-tile-v">{item.label}</div>
+                                      <div className="stat-tile-s">{item.sub}</div>
+                                      <span className="stat-tile-hint">Tap for leader rankings →</span>
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {items.length > 1 && (
+                            <div className="category-carousel-dots" aria-label={`${group.title} indicators`}>
+                              {items.map((item, idx) => (
+                                <button
+                                  type="button"
+                                  key={item.title}
+                                  aria-label={`Show ${item.title}`}
+                                  className={`category-dot ${idx === activeIdx ? "is-active" : ""}`}
+                                  onClick={() =>
+                                    setCarouselIndices((prev) => ({ ...prev, [group.id]: idx }))
+                                  }
+                                />
+                              ))}
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            className="category-full-btn"
+                            onClick={() => setCategoryModal(group)}
+                          >
+                            Show Full {group.title}
+                          </button>
                         </div>
-                        <div className="leaders-grid">
-                          {group.items.map((item) => (
-                            <button
-                              type="button"
-                              className="stat-tile stat-tile-btn"
-                              key={item.title}
-                              onClick={() => setActiveLeaderStat({ ...item, groupTitle: group.title })}
-                            >
-                              <div className="stat-tile-k">{item.title}</div>
-                              <div className="stat-tile-v">{item.label}</div>
-                              <div className="stat-tile-s">{item.sub}</div>
-                              <span className="stat-tile-hint">View full stats →</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </section>
 
@@ -2555,32 +2626,113 @@ function VisitorHome() {
         </div>
       )}
     </main>
-  )
-}
 
-class AppErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props)
-    this.state = { hasError: false, message: "" }
-  }
-  static getDerivedStateFromError(error) {
-    return { hasError: true, message: error?.message || "Unexpected render error" }
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div style={{ padding: 24, fontFamily: "sans-serif" }}>
-          <h2>Low-Signal / Render Recovery</h2>
-          <p>{this.state.message}</p>
-          <button type="button" onClick={() => window.location.reload()}>Retry</button>
+      {categoryModal && (
+        <div
+          className="leader-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Full ${categoryModal.title}`}
+          onClick={() => setCategoryModal(null)}
+        >
+          <div className="leader-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="leader-modal-head">
+              <div>
+                <div className="leader-modal-eyebrow">Complete Category Breakdown</div>
+                <h3 className="leader-modal-title">{categoryModal.title}</h3>
+                <p className="leader-modal-desc">
+                  All statistics in {categoryModal.title}. Tap any stat to view full rankings.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="leader-modal-close"
+                aria-label="Close category statistics"
+                onClick={() => setCategoryModal(null)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="category-modal-grid">
+              {(categoryModal.items || []).map((st) => (
+                <button
+                  type="button"
+                  className="category-modal-stat-card"
+                  key={st.title}
+                  onClick={() => {
+                    const groupTitle = categoryModal.title
+                    setCategoryModal(null)
+                    setActiveLeaderStat({ ...st, groupTitle })
+                  }}
+                >
+                  <div className="category-modal-stat-name">{st.title}</div>
+                  <div className="category-modal-stat-val">{st.label}</div>
+                  <div className="category-modal-stat-sub">{st.sub}</div>
+                  {st.description && <div className="category-modal-stat-desc">{st.description}</div>}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-      )
-    }
-    return this.props.children
-  }
-}
+      )}
 
-export default function App() {
+      {activeLeaderStat && (
+        <div
+          className="leader-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeLeaderStat.title}
+          onClick={() => setActiveLeaderStat(null)}
+        >
+          <div className="leader-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="leader-modal-head">
+              <div>
+                <div className="leader-modal-eyebrow">{activeLeaderStat.groupTitle}</div>
+                <h3 className="leader-modal-title">{activeLeaderStat.title}</h3>
+                {activeLeaderStat.description && (
+                  <p className="leader-modal-desc">{activeLeaderStat.description}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="leader-modal-close"
+                aria-label="Close stat leaderboard"
+                onClick={() => setActiveLeaderStat(null)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="leader-modal-list">
+              {(activeLeaderStat.ranking || []).length === 0 ? (
+                <p className="muted">No recorded data for this stat yet.</p>
+              ) : (
+                activeLeaderStat.ranking.map((entry, idx) => (
+                  <div className={`leader-modal-row ${idx === 0 ? "is-top" : ""}`} key={entry.id || entry.name || idx}>
+                    <span className="leader-modal-rank">#{idx + 1}</span>
+                    <span className="leader-modal-crest-wrap">
+                      {entry.crest ? (
+                        <img src={entry.crest} alt="" className="leader-modal-crest" />
+                      ) : (
+                        <span className="crest-fallback">FC</span>
+                      )}
+                    </span>
+                    <div className="leader-modal-player">
+                      <div className="leader-modal-name">{entry.name}</div>
+                      {entry.meta && <div className="leader-modal-meta">{entry.meta}</div>}
+                    </div>
+                    <div className="leader-modal-val">{entry.valueText}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}export default function App() {
   const [isOnline, setIsOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true)
 
   useEffect(() => {
