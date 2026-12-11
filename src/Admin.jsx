@@ -1599,31 +1599,62 @@ async function handleParseEntrantsWithAi() {
                 (sFmt === "knockout"
                   ? `Knockout bracket session (${s.koSize || 16} entrants) · Status: ${s.status || "Active"}`
                   : `League session (${s.replays || 1}x replays) · Status: ${s.status || "Active"}`);
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => {
-                    handleSelectSession(s.id);
-                    setAnnTargetSessionId(s.id);
-                    setOpenedSessionId(s.id);
-                  }}
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    textAlign: "left",
-                    borderRadius: 8,
-                    padding: "14px 16px",
-                    background: "rgba(255,255,255,0.04)",
-                    border: "1px solid rgba(255,255,255,0.16)",
-                    color: "#f8fafc",
-                    cursor: "pointer",
-                  }}
-                >
-                  <div style={{ fontWeight: 700, fontSize: 16 }}>{s.name}</div>
-                  <div className="muted" style={{ marginTop: 4, fontSize: 13 }}>{desc}</div>
-                </button>
-              );
+                return (
+                  <div
+                    key={s.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      borderRadius: 8,
+                      padding: "14px 16px",
+                      background: "rgba(255,255,255,0.04)",
+                      border: "1px solid rgba(255,255,255,0.16)",
+                      color: "#f8fafc",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSelectSession(s.id);
+                        setAnnTargetSessionId(s.id);
+                        setOpenedSessionId(s.id);
+                      }}
+                      style={{
+                        flex: 1,
+                        textAlign: "left",
+                        background: "transparent",
+                        border: "none",
+                        padding: 0,
+                        color: "#f8fafc",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontSize: 16 }}>{s.name}</div>
+                      <div className="muted" style={{ marginTop: 4, fontSize: 13 }}>{desc}</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteSession(s.id);
+                      }}
+                      style={{
+                        borderRadius: 6,
+                        padding: "8px 12px",
+                        background: "#dc2626",
+                        color: "#ffffff",
+                        border: "none",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        flexShrink: 0,
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                );
             })}
           </div>
           {sessionMsg && <p className="warn" style={{ marginTop: 10 }}>{sessionMsg}</p>}
