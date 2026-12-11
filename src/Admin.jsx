@@ -158,6 +158,10 @@ export default function Admin() {
   const [koHomePens, setKoHomePens] = useState("")
   const [koAwayPens, setKoAwayPens] = useState("")
   const [koMsg, setKoMsg] = useState("")
+  const [entrantRawText, setEntrantRawText] = useState("")
+  const [parsedEntrants, setParsedEntrants] = useState([])
+  const [entrantMsg, setEntrantMsg] = useState("")
+  const [entrantBusy, setEntrantBusy] = useState(false)
 
   const [ratingMatchId, setRatingMatchId] = useState('')
   const [homeTeamName, setHomeTeamName] = useState('')
@@ -507,6 +511,90 @@ export default function Admin() {
       await load()
     } catch (e) {
       setKoMsg(e.message || "Failed to update knockout tie.")
+    }
+  }
+
+  function parseEntrantsLocally(raw) {
+    return raw
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map((line, i) => {
+        const urlMatch = line.match(/https?:\/\/\S+/i)
+        const crestUrl = urlMatch ? urlMatch[0].replace(/[),.;]+$/, "") : ""
+        const withoutUrl = crestUrl ? line.replace(urlMatch[0], "").trim() : line
+        const parts = withoutUrl.split(/\s*(?:\||-|–|—|,|\/|\(|\))\s*/).map(s => s.trim()).filter(Boolean)
+        return {
+          id: `draft-${Date.now()}-${i}`,
+          name: parts[0] || `Player ${i + 1}`,
+          club_name: parts[1] || "",
+          crest_url: crestUrl,
+        }
+      })
+  }
+
+  async function handleParseEntrantsWithAi() {
+    if (!entrantRawText.trim()) return setEntrantMsg("Paste entrant sign-ups first.")
+    setEntrantBusy(true)
+    setEntrantMsg("Parsing entrants...")
+    try {
+      const { data, error } = await supabase.functions.invoke("parse-entrants", {
+        body: { text: entrantRawText },
+      })
+      if (!error && Array.isArray(data?.entrants) && data.entrants.length > 0) {
+        setParsedEntrants(
+          data.entrants.map((item, i) => ({
+            id: `ai-${Date.now()}-${i}`,
+            name: String(item.name || item.player_name || "").trim(),
+            club_name: String(item.club_name || item.club || item.team || "").trim(),
+            crest_url: String(item.crest_url || item.crest || item.logo_url || "").trim(),
+          })).filter(x => x.name)
+        )
+        setEntrantMsg(`AI parsed ${data.entrants.length} entrants. Review & add to tournament.`)
+      } else {
+        const localRows = parseEntrantsLocally(entrantRawText)
+        setParsedEntrants(localRows)
+        setEntrantMsg(`Parsed ${localRows.length} entrants. Check names, clubs & crest URLs before adding.`)
+      }
+    } catch {
+      const localRows = parseEntrantsLocally(entrantRawText)
+      setParsedEntrants(localRows)
+      setEntrantMsg(`Parsed ${localRows.length} entrants locally. Review & add to tournament.`)
+    } finally {
+      setEntrantBusy(false)
+    }
+  }
+
+  async function handleAddParsedEntrants() {
+    const cleanRows = parsedEntrants.filter(r => String(r.name || "").trim())
+    if (cleanRows.length === 0) return setEntrantMsg("No valid entrant rows to add.")
+    setEntrantBusy(true)
+    try {
+      const startSeat = players.reduce((max, p) => Math.max(max, Number(p.seat) || 0), 0) + 1
+      const payload = cleanRows.map((r, idx) => ({
+        name: r.name.trim(),
+        club_name: (r.club_name || "").trim() || null,
+        crest_url: (r.crest_url || "").trim() || null,
+        seat: startSeat + idx,
+      }))
+      const { error } = await supabase.from("players").insert(payload)
+      if (error) {
+        const fallback = payload.map(({ club_name, crest_url, ...rest }) => ({
+          ...rest,
+          ...(club_name ? { club: club_name } : {}),
+          ...(crest_url ? { crest: crest_url } : {}),
+        }))
+        const { error: fbErr } = await supabase.from("players").insert(fallback)
+        if (fbErr) throw fbErr
+      }
+      setParsedEntrants([])
+      setEntrantRawText("")
+      setEntrantMsg(`Added ${payload.length} entrants to the tournament.`)
+      await load()
+    } catch (e) {
+      setEntrantMsg(e.message || "Could not save entrants.")
+    } finally {
+      setEntrantBusy(false)
     }
   }
 
@@ -1124,6 +1212,64 @@ export default function Admin() {
           </div>
         )}
         {koMsg && <p className="warn" style={{ marginTop: 10 }}>{koMsg}</p>}
+      </section>
+
+      <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>AI Entrant &amp; Crest Parser</h2>
+          <span className="admin-side-tag">AI INTAKE</span>
+        </div>
+        <p className="muted">Paste sign-up entries (player name, team/club, and crest URL) so AI can structure them for tournament entry and crest display.</p>
+        <textarea
+          className="admin-input"
+          rows={4}
+          placeholder={"Example:\nAlex - Arsenal - https://example.com/arsenal.png\nTobi - Real Madrid - https://example.com/madrid.png"}
+          value={entrantRawText}
+          onChange={e => setEntrantRawText(e.target.value)}
+        />
+        <div className="admin-btn-row" style={{ marginTop: 10 }}>
+          <button type="button" className="admin-btn-primary" disabled={entrantBusy} onClick={handleParseEntrantsWithAi}>
+            Parse Entrants
+          </button>
+          {parsedEntrants.length > 0 && (
+            <button type="button" className="admin-btn-primary" disabled={entrantBusy} onClick={handleAddParsedEntrants}>
+              Add {parsedEntrants.length} to Tournament
+            </button>
+          )}
+        </div>
+        {parsedEntrants.length > 0 && (
+          <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
+            {parsedEntrants.map((row, idx) => (
+              <div key={row.id} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, border: "1px solid rgba(255,255,255,0.14)" }}>
+                <input
+                  className="admin-input"
+                  value={row.name}
+                  placeholder="Player name"
+                  onChange={e => {
+                    const next = [...parsedEntrants]; next[idx] = { ...next[idx], name: e.target.value }; setParsedEntrants(next);
+                  }}
+                />
+                <input
+                  className="admin-input"
+                  value={row.club_name}
+                  placeholder="Team / Club"
+                  onChange={e => {
+                    const next = [...parsedEntrants]; next[idx] = { ...next[idx], club_name: e.target.value }; setParsedEntrants(next);
+                  }}
+                />
+                <input
+                  className="admin-input"
+                  value={row.crest_url}
+                  placeholder="Crest logo URL"
+                  onChange={e => {
+                    const next = [...parsedEntrants]; next[idx] = { ...next[idx], crest_url: e.target.value }; setParsedEntrants(next);
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+        {entrantMsg && <p className="warn" style={{ marginTop: 10 }}>{entrantMsg}</p>}
       </section>
 
       <section className="admin-card">
