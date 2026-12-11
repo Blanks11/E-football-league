@@ -1486,6 +1486,7 @@ function VisitorHome() {
           <button className={`nav-pill ${tab === 'home' ? 'active' : ''}`} onClick={() => setTab('home')}>Home</button>
           <button className={`nav-pill ${tab === 'standings' ? 'active' : ''}`} onClick={() => setTab('standings')}>Standings</button>
           <button className={`nav-pill ${tab === 'stats' ? 'active' : ''}`} onClick={() => setTab('stats')}>Stats</button>
+          <button className={`nav-pill ${tab === 'h2h' ? 'active' : ''}`} onClick={() => setTab('h2h')}>H2H</button>
           <button className={`nav-pill ${tab === 'ratings' ? 'active' : ''}`} onClick={() => setTab('ratings')}>Ratings</button>
                     <button className={`nav-pill ${tab === 'matchdays' ? 'active' : ''}`} onClick={() => setTab('matchdays')}>Matchdays</button>
           {knockoutMatches.length > 0 && (
@@ -1881,6 +1882,17 @@ function VisitorHome() {
               </>
             )}
 
+            {tab === 'h2h' && (
+              <>
+                <H2HComparator
+                  players={players}
+                  standings={standings}
+                  matches={matches}
+                  getCrest={getPlayerCrest}
+                />
+              </>
+            )}
+
             {tab === 'standings' && (
               <section className="section-card">
                 <div className="card-header">
@@ -1910,13 +1922,7 @@ function VisitorHome() {
 
             {tab === 'stats' && (
               <>
-                <H2HComparator
-                  players={players}
-                  standings={standings}
-                  matches={matches}
-                  getCrest={getPlayerCrest}
-                  onDownloadPng={downloadStatPng}
-                />
+
 
                 <section className="section-card">
                   <div className="card-header">
