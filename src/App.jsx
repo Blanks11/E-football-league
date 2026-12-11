@@ -1299,7 +1299,7 @@ function VisitorHome() {
         }
         return next
       })
-    }, 6500)
+    }, 12000)
     return () => clearInterval(timer)
   }, [tab, leaders, pausedGroupId])
 
@@ -1348,7 +1348,7 @@ function VisitorHome() {
   }, [players])
 
   const playedMatches = matches.filter((m) => m.status === 'played')
-  const upcomingMatches = matches
+  const upcomingMatches = (visibleMatches || matches)
     .filter((m) => m.status !== 'played')
     .sort((a, b) => (Number(a.matchday ?? 999) - Number(b.matchday ?? 999)) || (Number(a.id ?? 0) - Number(b.id ?? 0)))
   const knockoutMatches = matches.filter((m) => m.stage && m.stage !== 'league')
@@ -1751,7 +1751,7 @@ function VisitorHome() {
                 <section className="section-card upcoming-carousel-card" aria-label="Upcoming Matchday Fixtures">
                   <div className="card-header">
                     <h2>Upcoming Matchdays</h2>
-                    <button type="button" className="link-btn" onClick={() => setTab('matches')}>
+                    <button type="button" className="link-btn" onClick={() => setTab('matchdays')}>
                       All Fixtures ({upcomingMatches.length}) →
                     </button>
                   </div>

@@ -204,7 +204,7 @@ main {
 .ticker-track {
   display: flex;
   width: max-content;
-  animation: r2lTicker 32s linear infinite;
+  animation: r2lTicker 95s linear infinite;
 }
 
 /* Idle animation runs continuously unless user is actively dragging */
