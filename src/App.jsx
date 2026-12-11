@@ -815,7 +815,7 @@ function VisitorHome() {
       })
       .slice(0, 8)
 
-    const matchedMatches = (matches || [])
+    const matchedMatches = (visibleMatches || [])
       .filter((m) => {
         const hName = String(nameOf(m.home_id) || "").toLowerCase()
         const aName = String(nameOf(m.away_id) || "").toLowerCase()
@@ -841,7 +841,7 @@ function VisitorHome() {
       matches: matchedMatches,
       ratings: matchedRatings,
     }
-  }, [quickSearch, standings, matches, ratings])
+  }, [quickSearch, standings, visibleMatches, ratings])
 
   const matchdayGroups = useMemo(() => {
     const FIXTURES_PER_MD = fixturesPerMd
@@ -902,8 +902,47 @@ function VisitorHome() {
     return groups
   }, [matches, fixturesPerMd])
 
+  const unlockedMatchday = useMemo(() => {
+    if (matchdayGroups.length === 0) return 1
+    let maxUnlocked = matchdayGroups[0].matchday
+    for (const grp of matchdayGroups) {
+      if (grp.matchday > maxUnlocked) break
+      const isRoundComplete = grp.totalCount > 0 && grp.playedCount >= grp.totalCount
+      if (isRoundComplete) {
+        maxUnlocked = Math.max(maxUnlocked, grp.matchday + 1)
+      } else {
+        break
+      }
+    }
+    return maxUnlocked
+  }, [matchdayGroups])
+
+  const visibleMatchdayGroups = useMemo(() => {
+    return matchdayGroups.filter((g) => Number(g.matchday) <= unlockedMatchday)
+  }, [matchdayGroups, unlockedMatchday])
+
+  const visibleMatches = useMemo(() => {
+    const allowedMds = new Set(visibleMatchdayGroups.map((g) => Number(g.matchday)))
+    return (matches || []).filter((m) => {
+      const stage = String(m.stage || "league").toLowerCase()
+      if (stage !== "league") return true
+      const mdNum = Number(m.matchday)
+      if (!Number.isInteger(mdNum) || mdNum < 1) return true
+      return allowedMds.has(mdNum)
+    })
+  }, [matches, visibleMatchdayGroups])
+
+  useEffect(() => {
+    if (visibleMatchdayGroups.length > 0) {
+      const hasSelected = visibleMatchdayGroups.some((g) => g.matchday === selectedMatchday)
+      if (!hasSelected) {
+        setSelectedMatchday(visibleMatchdayGroups[visibleMatchdayGroups.length - 1].matchday)
+      }
+    }
+  }, [visibleMatchdayGroups, selectedMatchday])
+
   const activeMatchdayGroup = useMemo(() => {
-    if (matchdayGroups.length === 0) {
+    if (visibleMatchdayGroups.length === 0) {
       return {
         matchday: 1,
         fixtures: [],
@@ -914,9 +953,10 @@ function VisitorHome() {
       }
     }
     return (
-      matchdayGroups.find((g) => g.matchday === selectedMatchday) || matchdayGroups[0]
+      visibleMatchdayGroups.find((g) => g.matchday === selectedMatchday) ||
+      visibleMatchdayGroups[visibleMatchdayGroups.length - 1]
     )
-  }, [matchdayGroups, selectedMatchday])
+  }, [visibleMatchdayGroups, selectedMatchday])
 
   const teamScopedRatings = useMemo(() => {
     const map = new Map()
@@ -1259,7 +1299,7 @@ function VisitorHome() {
         }
         return next
       })
-    }, 3500)
+    }, 6500)
     return () => clearInterval(timer)
   }, [tab, leaders, pausedGroupId])
 
@@ -2003,18 +2043,48 @@ function VisitorHome() {
                           )}
 
                           {items.length > 1 && (
-                            <div className="category-carousel-dots" aria-label={`${group.title} indicators`}>
-                              {items.map((item, idx) => (
-                                <button
-                                  type="button"
-                                  key={item.title}
-                                  aria-label={`Show ${item.title}`}
-                                  className={`category-dot ${idx === activeIdx ? "is-active" : ""}`}
-                                  onClick={() =>
-                                    setCarouselIndices((prev) => ({ ...prev, [group.id]: idx }))
-                                  }
-                                />
-                              ))}
+                            <div className="category-carousel-nav" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 10 }}>
+                              <button
+                                type="button"
+                                className="category-nav-btn"
+                                aria-label={`Previous ${group.title} stat`}
+                                onClick={() =>
+                                  setCarouselIndices((prev) => ({
+                                    ...prev,
+                                    [group.id]: ((prev[group.id] || 0) - 1 + items.length) % items.length,
+                                  }))
+                                }
+                                style={{ padding: "2px 8px", borderRadius: 8, fontWeight: 700 }}
+                              >
+                                ‹
+                              </button>
+                              <div className="category-carousel-dots" aria-label={`${group.title} indicators`} style={{ marginTop: 0 }}>
+                                {items.map((item, idx) => (
+                                  <button
+                                    type="button"
+                                    key={item.title}
+                                    aria-label={`Show ${item.title}`}
+                                    className={`category-dot ${idx === activeIdx ? "is-active" : ""}`}
+                                    onClick={() =>
+                                      setCarouselIndices((prev) => ({ ...prev, [group.id]: idx }))
+                                    }
+                                  />
+                                ))}
+                              </div>
+                              <button
+                                type="button"
+                                className="category-nav-btn"
+                                aria-label={`Next ${group.title} stat`}
+                                onClick={() =>
+                                  setCarouselIndices((prev) => ({
+                                    ...prev,
+                                    [group.id]: ((prev[group.id] || 0) + 1) % items.length,
+                                  }))
+                                }
+                                style={{ padding: "2px 8px", borderRadius: 8, fontWeight: 700 }}
+                              >
+                                ›
+                              </button>
                             </div>
                           )}
 
@@ -2572,14 +2642,43 @@ function VisitorHome() {
                   <p className="leader-modal-desc">{activeLeaderStat.description}</p>
                 )}
               </div>
-              <button
-                type="button"
-                className="leader-modal-close"
-                aria-label="Close stat leaderboard"
-                onClick={() => setActiveLeaderStat(null)}
-              >
-                ✕
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {(activeLeaderStat.ranking || []).length > 0 && (
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() =>
+                      downloadStatPng({
+                        filename: `${activeLeaderStat.groupTitle || "stat"}-${activeLeaderStat.title || "ranking"}.png`
+                          .toLowerCase()
+                          .replace(/[^a-z0-9.-]+/g, "-"),
+                        title: activeLeaderStat.title || "Stat Leaderboard",
+                        subtitle: activeLeaderStat.description || activeLeaderStat.groupTitle || "League Statistics",
+                        columns: ["Rank", "Player / Club", "Details", activeLeaderStat.title || "Value"],
+                        rows: (activeLeaderStat.ranking || []).map((entry, idx) => ({
+                          crest: entry.crest || "",
+                          cells: [
+                            `#${idx + 1}`,
+                            entry.name || "—",
+                            entry.meta || "—",
+                            entry.valueText || "—",
+                          ],
+                        })),
+                      })
+                    }
+                  >
+                    Download PNG
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="leader-modal-close"
+                  aria-label="Close stat leaderboard"
+                  onClick={() => setActiveLeaderStat(null)}
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div className="leader-modal-list">
