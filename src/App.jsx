@@ -495,12 +495,12 @@ const QUALIFY_SPOTS = 8 // players who reach the knockout stage
 function TrendMark({ kind }) {
   if (kind === 'up' || kind === 'down') {
     return (
-      <span className={`trend trend-${kind}`} title={kind === 'up' ? 'Rising / winning' : 'Dropping / losing'}>
+      <span className={`trend trend-${kind}`} title={kind === 'up' ? 'Won last match' : 'Lost last match'}>
         <span className="mv"><i className="a1" /><i className="a2" /></span>
       </span>
     )
   }
-  return <span className="trend-flat" title="No movement / draw" />
+  return <span className="trend-flat" title="Draw or no match played" />
 }
 
 function getFormIndicator(row) {
@@ -731,30 +731,43 @@ function VisitorHome() {
     [players, matches]
   )
 
-  // up = rose in the table or won last, down = dropped or lost last, none = static or draw
+  // Indicator reflects latest played match only: 'up' (win), 'down' (loss), 'none' (draw or unplayed -> grey line)
   const movement = useMemo(() => {
-    const played = matches.filter((m) => m.stage === 'league' && m.status === 'played' && m.home_score != null && m.away_score != null)
-    if (!played.length) return {}
-    const md = (m) => Number(m.matchday) || 0
-    const latest = Math.max(...played.map(md))
-    const round = played.filter((m) => md(m) === latest)
-    const before = computeStandingsFromMatches(players, matches.filter((m) => !round.includes(m)))
-    const beforePos = Object.fromEntries(before.map((r, i) => [r.id, i + 1]))
-    const result = {}
-    round.forEach((m) => {
-      const h = m.home_score, a = m.away_score
-      result[m.home_id] = h > a ? 'up' : h < a ? 'down' : 'none'
-      result[m.away_id] = a > h ? 'up' : a < h ? 'down' : 'none'
-    })
-    const out = {}
-    standings.forEach((r, i) => {
-      const delta = beforePos[r.id] != null ? beforePos[r.id] - (i + 1) : 0
-      const res = result[r.id]
-      if (res === 'up' || res === 'down') out[r.id] = res
-      else out[r.id] = delta > 0 ? 'up' : delta < 0 ? 'down' : 'none'
-    })
-    return out
-  }, [players, matches, standings])
+    const map = {}
+    const played = matches
+      .filter(
+        (m) =>
+          m.status === 'played' &&
+          m.home_score != null &&
+          m.away_score != null
+      )
+      .slice()
+      .sort((a, b) => {
+        const mdDiff = Number(a.matchday ?? 0) - Number(b.matchday ?? 0)
+        if (mdDiff !== 0) return mdDiff
+        const tA = a.played_at ? Date.parse(a.played_at) : 0
+        const tB = b.played_at ? Date.parse(b.played_at) : 0
+        if (tA !== tB) return tA - tB
+        return String(a.id ?? "").localeCompare(String(b.id ?? ""))
+      })
+
+    for (const m of played) {
+      const hs = Number(m.home_score)
+      const as = Number(m.away_score)
+      if (Number.isNaN(hs) || Number.isNaN(as)) continue
+      if (hs > as) {
+        map[m.home_id] = 'up'
+        map[m.away_id] = 'down'
+      } else if (as > hs) {
+        map[m.away_id] = 'up'
+        map[m.home_id] = 'down'
+      } else {
+        map[m.home_id] = 'none'
+        map[m.away_id] = 'none'
+      }
+    }
+    return map
+  }, [matches])
 
   const fixturesPerMd = Math.max(1, Math.floor((players?.length || 14) / 2))
 
@@ -1208,16 +1221,8 @@ function VisitorHome() {
           <img
             src="/hero-logo.png"
             alt="eFootball League Hub"
-            className={`top-brand-logo ${logoDrag.active ? "is-dragging" : ""}`}
-            onPointerDown={handleLogoPointerDown}
-            onPointerMove={handleLogoPointerMove}
-            onPointerUp={handleLogoPointerEnd}
-            onPointerCancel={handleLogoPointerEnd}
-            style={
-              logoDrag.active
-                ? { transform: `translate3d(${logoDrag.x}px, 0, 0)` }
-                : undefined
-            }
+            className="top-brand-logo"
+            draggable={false}
           />
         </div>
         <nav className="nav-pills" aria-label="Sections">

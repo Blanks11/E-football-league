@@ -3847,3 +3847,128 @@ header.topbar {
 .efh-install-tip p {
   margin: 0;
 }
+
+/* Static Hero Logo, Win/Loss/Grey-Line Indicator & Shape Variety */
+.brand-top-logo,
+.brand-top-logo * {
+  pointer-events: auto;
+}
+
+.top-brand-logo,
+.top-brand-logo.is-dragging,
+.hero-center-logo {
+  animation: none !important;
+  -webkit-animation: none !important;
+  transition: none !important;
+  -webkit-transition: none !important;
+  transform: none !important;
+  -webkit-transform: none !important;
+  cursor: default !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* Win = green up arrow, Loss = red down arrow, Draw/unplayed = static neutral grey line */
+.trend,
+.trend i,
+.trend .mv,
+.trend-up .a1,
+.trend-up .a2,
+.trend-down .a1,
+.trend-down .a2,
+.trend-up .mv,
+.trend-down .mv,
+.trend-up .mv .a2,
+.trend-down .mv .a2 {
+  animation: none !important;
+  -webkit-animation: none !important;
+}
+
+.trend {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 16px !important;
+  height: 18px !important;
+  margin-right: 6px !important;
+  flex: none !important;
+}
+
+.trend .mv {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.trend .a2 {
+  display: none !important;
+}
+
+.trend i.a1 {
+  position: static !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-top: 2.5px solid currentColor !important;
+  border-left: 2.5px solid currentColor !important;
+  border-radius: 1px !important;
+}
+
+.trend-up {
+  color: #16a34a !important;
+}
+.trend-up i.a1 {
+  transform: rotate(45deg) translate(1px, 1px) !important;
+}
+
+.trend-down {
+  color: #ef4444 !important;
+}
+.trend-down i.a1 {
+  transform: rotate(225deg) translate(1px, 1px) !important;
+}
+
+.trend-flat,
+.section-card .trend-flat {
+  display: inline-block !important;
+  width: 14px !important;
+  height: 2.5px !important;
+  border-radius: 1px !important;
+  background: #94a3b8 !important;
+  margin-right: 6px !important;
+  vertical-align: middle !important;
+  flex: none !important;
+  opacity: 0.85 !important;
+}
+
+/* Shape variety: structured rounded squares & chamfered badges instead of uniform pills */
+.efh-music-fab,
+.efh-install-pill {
+  border-radius: 14px !important;
+}
+
+.efh-music-drawer,
+.efh-install-tip,
+.fx-menu {
+  border-radius: 16px !important;
+}
+
+.efh-music-step-btn,
+.efh-music-play-pill,
+.efh-music-vol-row,
+.admin-card button.fx-trigger,
+.admin-card button.fx-option {
+  border-radius: 10px !important;
+}
+
+.efh-music-track-pill,
+.fx-badge {
+  border-radius: 6px !important;
+}
+
+.efh-install-icon {
+  border-radius: 8px !important;
+}
