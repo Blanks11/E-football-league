@@ -4662,7 +4662,20 @@ header.topbar {
 }
 
 
+
 /* Fix Trend Arrow Idle & Pulse Animations */
+.trend {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 18px !important;
+  height: 20px !important;
+  margin-right: 6px !important;
+  overflow: visible !important;
+  flex: none !important;
+}
+
 .trend .mv {
   position: relative !important;
   display: inline-flex !important;
@@ -4670,23 +4683,37 @@ header.topbar {
   justify-content: center !important;
   width: 14px !important;
   height: 14px !important;
+  overflow: visible !important;
 }
 
 .trend-up .mv {
-  animation: trendMoverUp 3.2s ease-in-out infinite !important;
-  -webkit-animation: trendMoverUp 3.2s ease-in-out infinite !important;
+  animation: trendMoverUp 2.8s ease-in-out infinite !important;
+  -webkit-animation: trendMoverUp 2.8s ease-in-out infinite !important;
 }
 
 .trend-down .mv {
-  animation: trendMoverDown 3.2s ease-in-out infinite !important;
-  -webkit-animation: trendMoverDown 3.2s ease-in-out infinite !important;
+  animation: trendMoverDown 2.8s ease-in-out infinite !important;
+  -webkit-animation: trendMoverDown 2.8s ease-in-out infinite !important;
 }
 
 .trend i.a1 {
   position: relative !important;
   z-index: 2;
+  width: 8px !important;
+  height: 8px !important;
+  border-top: 2.5px solid currentColor !important;
+  border-left: 2.5px solid currentColor !important;
+  border-radius: 1px !important;
   animation: none !important;
   -webkit-animation: none !important;
+}
+
+.trend-up i.a1 {
+  transform: rotate(45deg) translate(1px, 1px) !important;
+}
+
+.trend-down i.a1 {
+  transform: rotate(225deg) translate(1px, 1px) !important;
 }
 
 .trend i.a2 {
@@ -4705,13 +4732,13 @@ header.topbar {
 }
 
 .trend-up i.a2 {
-  animation: trendPulseFromArrowUp 2.1s ease-out infinite !important;
-  -webkit-animation: trendPulseFromArrowUp 2.1s ease-out infinite !important;
+  animation: trendPulseUp2 1.8s ease-out infinite !important;
+  -webkit-animation: trendPulseUp2 1.8s ease-out infinite !important;
 }
 
 .trend-down i.a2 {
-  animation: trendPulseFromArrowDown 2.1s ease-out infinite !important;
-  -webkit-animation: trendPulseFromArrowDown 2.1s ease-out infinite !important;
+  animation: trendPulseDown2 1.8s ease-out infinite !important;
+  -webkit-animation: trendPulseDown2 1.8s ease-out infinite !important;
 }
 
 @keyframes trendMoverUp {
@@ -4724,25 +4751,25 @@ header.topbar {
   50% { transform: translateY(2.5px); }
 }
 
-@keyframes trendPulseFromArrowUp {
+@keyframes trendPulseUp2 {
   0% {
-    opacity: 0.85;
-    transform: translate(-50%, -45%) rotate(45deg) scale(1);
+    opacity: 0.9;
+    transform: translate(-45%, -35%) rotate(45deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -135%) rotate(45deg) scale(1.22);
+    transform: translate(-45%, -145%) rotate(45deg) scale(1.25);
   }
 }
 
-@keyframes trendPulseFromArrowDown {
+@keyframes trendPulseDown2 {
   0% {
-    opacity: 0.85;
-    transform: translate(-50%, -55%) rotate(225deg) scale(1);
+    opacity: 0.9;
+    transform: translate(-55%, -65%) rotate(225deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, 35%) rotate(225deg) scale(1.22);
+    transform: translate(-55%, 45%) rotate(225deg) scale(1.25);
   }
 }
 
