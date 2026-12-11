@@ -4663,8 +4663,33 @@ header.topbar {
 
 
 
+
 /* Fix Trend Arrow Idle & Pulse Animations */
-.trend {
+/* Unified standings row background across all rows & sticky columns */
+.section-card tbody tr,
+.section-card tbody tr td,
+.section-card tbody tr td.sticky-col,
+.section-card tbody tr.qual-row,
+.section-card tbody tr.qual-row td,
+.section-card tbody tr.qual-row .sticky-col,
+.section-card tbody tr.rel-row,
+.section-card tbody tr.rel-row td,
+.section-card tbody tr.rel-row .sticky-col {
+  background-color: #0D3366 !important;
+  color: #FFFFFF !important;
+}
+
+.section-card tbody tr:hover,
+.section-card tbody tr:hover td,
+.section-card tbody tr:hover td.sticky-col {
+  background-color: #123E7A !important;
+}
+
+/* Centered trend arrows & draw/unplayed dash */
+.trend,
+.trend-flat,
+.section-card .trend,
+.section-card .trend-flat {
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -4672,8 +4697,27 @@ header.topbar {
   width: 18px !important;
   height: 20px !important;
   margin-right: 6px !important;
-  overflow: visible !important;
+  padding: 0 !important;
+  vertical-align: middle !important;
   flex: none !important;
+  overflow: visible !important;
+}
+
+.trend-flat::before,
+.section-card .trend-flat::before {
+  content: "" !important;
+  display: block !important;
+  width: 13px !important;
+  height: 2.5px !important;
+  border-radius: 2px !important;
+  background: #94a3b8 !important;
+}
+
+.trend-flat,
+.section-card .trend-flat {
+  background: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
 }
 
 .trend .mv {
@@ -4681,8 +4725,8 @@ header.topbar {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 14px !important;
-  height: 14px !important;
+  width: 18px !important;
+  height: 20px !important;
   overflow: visible !important;
 }
 
@@ -4699,6 +4743,7 @@ header.topbar {
 .trend i.a1 {
   position: relative !important;
   z-index: 2;
+  display: block !important;
   width: 8px !important;
   height: 8px !important;
   border-top: 2.5px solid currentColor !important;
@@ -4709,19 +4754,19 @@ header.topbar {
 }
 
 .trend-up i.a1 {
-  transform: rotate(45deg) translate(1px, 1px) !important;
+  transform: translateY(1px) rotate(45deg) !important;
 }
 
 .trend-down i.a1 {
-  transform: rotate(225deg) translate(1px, 1px) !important;
+  transform: translateY(-1px) rotate(225deg) !important;
 }
 
 .trend i.a2 {
-  display: block !important;
   position: absolute !important;
   top: 50% !important;
   left: 50% !important;
   z-index: 1;
+  display: block !important;
   width: 8px !important;
   height: 8px !important;
   border-top: 2.5px solid currentColor !important;
@@ -4732,13 +4777,13 @@ header.topbar {
 }
 
 .trend-up i.a2 {
-  animation: trendPulseUp2 1.8s ease-out infinite !important;
-  -webkit-animation: trendPulseUp2 1.8s ease-out infinite !important;
+  animation: trendPulseUp2 1.7s ease-out infinite !important;
+  -webkit-animation: trendPulseUp2 1.7s ease-out infinite !important;
 }
 
 .trend-down i.a2 {
-  animation: trendPulseDown2 1.8s ease-out infinite !important;
-  -webkit-animation: trendPulseDown2 1.8s ease-out infinite !important;
+  animation: trendPulseDown2 1.7s ease-out infinite !important;
+  -webkit-animation: trendPulseDown2 1.7s ease-out infinite !important;
 }
 
 @keyframes trendMoverUp {
@@ -4753,23 +4798,23 @@ header.topbar {
 
 @keyframes trendPulseUp2 {
   0% {
-    opacity: 0.9;
-    transform: translate(-45%, -35%) rotate(45deg) scale(1);
+    opacity: 0.95;
+    transform: translate(-50%, -35%) rotate(45deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-45%, -145%) rotate(45deg) scale(1.25);
+    transform: translate(-50%, -155%) rotate(45deg) scale(1.25);
   }
 }
 
 @keyframes trendPulseDown2 {
   0% {
-    opacity: 0.9;
-    transform: translate(-55%, -65%) rotate(225deg) scale(1);
+    opacity: 0.95;
+    transform: translate(-50%, -65%) rotate(225deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-55%, 45%) rotate(225deg) scale(1.25);
+    transform: translate(-50%, 55%) rotate(225deg) scale(1.25);
   }
 }
 
