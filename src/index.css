@@ -4664,6 +4664,7 @@ header.topbar {
 
 
 
+
 /* Fix Trend Arrow Idle & Pulse Animations */
 /* Unified standings row background across all rows & sticky columns */
 .section-card tbody tr,
@@ -4685,7 +4686,7 @@ header.topbar {
   background-color: #123E7A !important;
 }
 
-/* Centered trend arrows & draw/unplayed dash */
+/* Identical slot geometry for arrows and flat dash */
 .trend,
 .trend-flat,
 .section-card .trend,
@@ -4694,23 +4695,14 @@ header.topbar {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 18px !important;
+  width: 20px !important;
   height: 20px !important;
-  margin-right: 6px !important;
+  margin-right: 8px !important;
   padding: 0 !important;
   vertical-align: middle !important;
-  flex: none !important;
+  flex: 0 0 20px !important;
   overflow: visible !important;
-}
-
-.trend-flat::before,
-.section-card .trend-flat::before {
-  content: "" !important;
-  display: block !important;
-  width: 13px !important;
-  height: 2.5px !important;
-  border-radius: 2px !important;
-  background: #94a3b8 !important;
+  box-sizing: border-box !important;
 }
 
 .trend-flat,
@@ -4720,12 +4712,22 @@ header.topbar {
   line-height: 0 !important;
 }
 
+.trend-flat::before,
+.section-card .trend-flat::before {
+  content: "" !important;
+  display: block !important;
+  width: 11px !important;
+  height: 2.5px !important;
+  border-radius: 2px !important;
+  background: #94a3b8 !important;
+}
+
 .trend .mv {
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 18px !important;
+  width: 20px !important;
   height: 20px !important;
   overflow: visible !important;
 }
@@ -4749,16 +4751,17 @@ header.topbar {
   border-top: 2.5px solid currentColor !important;
   border-left: 2.5px solid currentColor !important;
   border-radius: 1px !important;
+  transform-origin: center !important;
   animation: none !important;
   -webkit-animation: none !important;
 }
 
 .trend-up i.a1 {
-  transform: translateY(1px) rotate(45deg) !important;
+  transform: translateY(1.5px) rotate(45deg) !important;
 }
 
 .trend-down i.a1 {
-  transform: translateY(-1px) rotate(225deg) !important;
+  transform: translateY(-1.5px) rotate(225deg) !important;
 }
 
 .trend i.a2 {
@@ -4772,18 +4775,19 @@ header.topbar {
   border-top: 2.5px solid currentColor !important;
   border-left: 2.5px solid currentColor !important;
   border-radius: 1px !important;
+  transform-origin: center !important;
   pointer-events: none;
   opacity: 0;
 }
 
 .trend-up i.a2 {
-  animation: trendPulseUp2 1.7s ease-out infinite !important;
-  -webkit-animation: trendPulseUp2 1.7s ease-out infinite !important;
+  animation: trendPulseUp2 1.6s ease-out infinite !important;
+  -webkit-animation: trendPulseUp2 1.6s ease-out infinite !important;
 }
 
 .trend-down i.a2 {
-  animation: trendPulseDown2 1.7s ease-out infinite !important;
-  -webkit-animation: trendPulseDown2 1.7s ease-out infinite !important;
+  animation: trendPulseDown2 1.6s ease-out infinite !important;
+  -webkit-animation: trendPulseDown2 1.6s ease-out infinite !important;
 }
 
 @keyframes trendMoverUp {
@@ -4798,23 +4802,23 @@ header.topbar {
 
 @keyframes trendPulseUp2 {
   0% {
-    opacity: 0.95;
+    opacity: 0.9;
     transform: translate(-50%, -35%) rotate(45deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -155%) rotate(45deg) scale(1.25);
+    transform: translate(-50%, -140%) rotate(45deg) scale(1.25);
   }
 }
 
 @keyframes trendPulseDown2 {
   0% {
-    opacity: 0.95;
+    opacity: 0.9;
     transform: translate(-50%, -65%) rotate(225deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, 55%) rotate(225deg) scale(1.25);
+    transform: translate(-50%, 40%) rotate(225deg) scale(1.25);
   }
 }
 
