@@ -646,6 +646,28 @@ function VisitorHome() {
       localStorage.setItem("efh_active_tab_v1", tab);
     } catch {}
   }, [tab])
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [menuPos, setMenuPos] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("efh_menu_btn_pos_v1") || "null");
+      if (saved && typeof saved.x === "number" && typeof saved.y === "number") return saved;
+    } catch {}
+    return { x: 14, y: 14 };
+  })
+  const menuDragRef = useRef({ active: false, startX: 0, startY: 0, origX: 14, origY: 14, moved: false })
+  const menuOpenedAtRef = useRef(0)
+
+  useEffect(() => {
+    const clampPos = () => {
+      setMenuPos((prev) => ({
+        x: Math.min(Math.max(8, prev.x), Math.max(8, window.innerWidth - 52)),
+        y: Math.min(Math.max(8, prev.y), Math.max(8, window.innerHeight - 52)),
+      }));
+    };
+    clampPos();
+    window.addEventListener("resize", clampPos);
+    return () => window.removeEventListener("resize", clampPos);
+  }, [])
   const [activeLeaderStat, setActiveLeaderStat] = useState(null)
   const [carouselIndices, setCarouselIndices] = useState({})
   const [categoryModal, setCategoryModal] = useState(null)
@@ -1548,17 +1570,21 @@ function VisitorHome() {
               {rows.map((row, idx) => {
                 const pos = idx + 1
                 const indicator = movement[row.id] || 'none'
+                const isLeader = pos === 1
                 const isQual = pos <= qualCutoff
                 const isRel = pos >= relStart
                 return (
-                  <tr key={row.id} className={isQual ? 'qual-row' : isRel ? 'rel-row' : ''}>
+                  <tr key={row.id} className={[isQual ? 'qual-row' : isRel ? 'rel-row' : '', isLeader ? 'ct-leader-row' : ''].join(' ').trim()}>
                     <td><span className="pos-num">{pos}</span></td>
                     <td className="sticky-col">
                       <span className="team-cell-inline">
                         <TrendMark kind={indicator} />
                         <CrestIcon player={row} />
                         <span className="team-name-bold">{row.name}</span>
-                                                {isQual && <span className="zone-tag-g">Qual</span>}
+                        {isLeader && (
+                          <span className="zone-tag-g ct-crown-badge" title="1st Place Leader" aria-label="1st Place Leader">👑</span>
+                        )}
+                        {isQual && <span className="zone-tag-g">Qual</span>}
                         {isRel && <span className="zone-tag-r">Rel</span>}
                       </span>
                     </td>
@@ -1583,60 +1609,202 @@ function VisitorHome() {
   return (
     <>
     <main>
-      <header className="topbar">
-          {publicSessions.length > 0 && (
-            <div data-public-session-bar="true" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 14px" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                {publicSessions.slice(0, MAX_SESSIONS).map((sess) => {
-                  const isSel = activePublicSession?.id === sess.id;
-                  const fmt = normalizeFormat(sess.format);
-                  const st = normalizeStatus(sess.status);
-                  return (
-                    <button
-                      key={sess.id}
-                      type="button"
-                      className={isSel ? "nav-pill active" : "nav-pill"}
-                      onClick={() => {
-                        setPublicSelectedSessionId(sess.id);
-                          setSelectedPublicSessionId(sess.id);
-                        if (fmt === "knockout") setTab("knockout");
-                      }}
-                    >
-                      {sess.name} · {fmt.toUpperCase()} ({st})
-                    </button>
-                  );
-                })}
-              </div>
-              {activePublicSession && (
-                <span className="pill-tag">
-                  {activePublicSession.name} — {activePublicFormat.toUpperCase()}
-                </span>
-              )}
-            </div>
-          )}
-        <div className="brand brand-top-logo">
-          <img
-            src="/hero-logo.png"
-            alt="eFootball League Hub"
-            className="top-brand-logo"
-            draggable={false}
-          />
+      <button
+        type="button"
+        className="ct-floating-menu-btn"
+        style={{ left: `${menuPos.x}px`, top: `${menuPos.y}px` }}
+        aria-label="Open navigation menu"
+        aria-expanded={drawerOpen}
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          e.stopPropagation();
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+          menuDragRef.current = {
+            active: true,
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: menuPos.x,
+            origY: menuPos.y,
+            lastX: menuPos.x,
+            lastY: menuPos.y,
+            moved: false,
+            justDragged: false,
+          };
+        }}
+        onPointerMove={(e) => {
+          const d = menuDragRef.current;
+          if (!d.active || d.pointerId !== e.pointerId) return;
+          const dx = e.clientX - d.startX;
+          const dy = e.clientY - d.startY;
+          if (Math.hypot(dx, dy) > 10) {
+            d.moved = true;
+          }
+          if (!d.moved) return;
+          const nextX = Math.min(Math.max(8, d.origX + dx), Math.max(8, window.innerWidth - 52));
+          const nextY = Math.min(Math.max(8, d.origY + dy), Math.max(8, window.innerHeight - 52));
+          d.lastX = nextX;
+          d.lastY = nextY;
+          setMenuPos({ x: nextX, y: nextY });
+        }}
+        onPointerUp={(e) => {
+          const d = menuDragRef.current;
+          if (!d.active || d.pointerId !== e.pointerId) return;
+          const wasMoved = d.moved;
+          const finalPos = wasMoved ? { x: d.lastX, y: d.lastY } : null;
+          d.active = false;
+          d.pointerId = null;
+          d.moved = false;
+          d.justDragged = wasMoved;
+          try {
+            if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+          } catch {}
+          e.preventDefault();
+          e.stopPropagation();
+          if (wasMoved && finalPos) {
+            try {
+              localStorage.setItem("efh_menu_btn_pos_v1", JSON.stringify(finalPos));
+            } catch {}
+            setTimeout(() => {
+              menuDragRef.current.justDragged = false;
+            }, 180);
+          } else {
+            menuOpenedAtRef.current = Date.now();
+            setDrawerOpen((prev) => !prev);
+          }
+        }}
+        onPointerCancel={() => {
+          menuDragRef.current.active = false;
+          menuDragRef.current.pointerId = null;
+          menuDragRef.current.moved = false;
+        }}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.detail === 0) setDrawerOpen((prev) => !prev);
+        }}
+      >
+        ☰
+      </button>
+
+      <header className="ct-topbar">
+        <div className="ct-topbar-left">
+          <button
+            type="button"
+            className="ct-brand-btn"
+            onClick={() => setTab("home")}
+            aria-label="Go to Home"
+          >
+            <img
+              src="/hero-logo.png"
+              alt="eFootball League Hub"
+              className="ct-brand-logo"
+              draggable={false}
+            />
+          </button>
         </div>
-        <nav className="nav-pills" aria-label="Sections">
-          <button className={`nav-pill ${tab === 'home' ? 'active' : ''}`} onClick={() => setTab('home')}>Home</button>
-          {!isKnockoutFormat && (
-              <button className={`nav-pill ${tab === 'standings' ? 'active' : ''}`} onClick={() => setTab('standings')}>Standings</button>
-            )}
-          <button className={`nav-pill ${tab === 'stats' ? 'active' : ''}`} onClick={() => setTab('stats')}>Stats</button>
-          <button className={`nav-pill ${tab === 'h2h' ? 'active' : ''}`} onClick={() => setTab('h2h')}>H2H</button>
-          <button className={`nav-pill ${tab === 'ratings' ? 'active' : ''}`} onClick={() => setTab('ratings')}>Ratings</button>
-                    <button className={`nav-pill ${tab === 'matchdays' ? 'active' : ''}`} onClick={() => setTab('matchdays')}>Matchdays</button>
-          {knockoutMatches.length > 0 && (
-            <button className={`nav-pill ${tab === 'knockout' ? 'active' : ''}`} onClick={() => setTab('knockout')}>Knockouts</button>
+        <div className="ct-topbar-right">
+          {activePublicSession && (
+            <button
+              type="button"
+              className="ct-session-pill"
+              onClick={() => setDrawerOpen(true)}
+              title="Switch tournament session"
+            >
+              {activePublicSession.name}
+            </button>
           )}
-          <button className={`nav-pill ${tab === 'ai' ? 'active' : ''}`} onClick={() => setTab('ai')}>AI Assistant</button>
-        </nav>
+        </div>
       </header>
+
+      {drawerOpen && (
+        <div
+          className="ct-nav-modal-backdrop"
+          onClick={() => setDrawerOpen(false)}
+          role="presentation"
+        >
+          <div
+            className="ct-nav-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="League Navigation"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="ct-nav-modal-head">
+              <span className="ct-nav-modal-title">Navigation Menu</span>
+              <button
+                type="button"
+                className="ct-icon-btn"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close navigation menu"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div>
+              <div className="ct-drawer-group-label">League Hub</div>
+              <div className="ct-drawer-list">
+                {[
+                  { id: "home", label: "Overview" },
+                  ...(!isKnockoutFormat ? [{ id: "standings", label: "Standings" }] : []),
+                  { id: "matchdays", label: "Matchdays & Fixtures" },
+                  { id: "stats", label: "Stats & Leaders" },
+                  { id: "h2h", label: "Head-to-Head (H2H)" },
+                  { id: "ratings", label: "Player Ratings" },
+                  ...(knockoutMatches.length > 0 ? [{ id: "knockout", label: "Knockout Bracket" }] : []),
+                  { id: "ai", label: "AI Assistant" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`ct-drawer-item ${tab === item.id ? "is-active" : ""}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (Date.now() - menuOpenedAtRef.current < 180) return;
+                      setTab(item.id);
+                      setDrawerOpen(false);
+                    }}
+                  >
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {publicSessions.length > 0 && (
+              <div>
+                <div className="ct-drawer-group-label">Tournaments</div>
+                <div className="ct-drawer-list">
+                  {publicSessions.slice(0, MAX_SESSIONS).map((sess) => {
+                    const isSel = activePublicSession?.id === sess.id;
+                    const fmt = normalizeFormat(sess.format);
+                    const st = normalizeStatus(sess.status);
+                    return (
+                      <button
+                        key={sess.id}
+                        type="button"
+                        className={`ct-drawer-item ${isSel ? "is-active" : ""}`}
+                        onClick={() => {
+                          setPublicSelectedSessionId(sess.id);
+                          setSelectedPublicSessionId(sess.id);
+                          if (fmt === "knockout") setTab("knockout");
+                          setDrawerOpen(false);
+                        }}
+                      >
+                        <span>{sess.name}</span>
+                        <span style={{ fontSize: 11, opacity: 0.75 }}>{fmt.toUpperCase()} · {st}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <section className="efh-search-wrap" aria-label="Quick League Search">
         <div className="efh-search-box">
@@ -1806,40 +1974,61 @@ function VisitorHome() {
           <div key={tab} className="tab-panel-slide">
             {tab === 'home' && (
               <>
-                <section className="hero-extended hero-broadcast-panel">
-                  <span className="hero-badge">Official Matchday Broadcast</span>
-                  <p className="hero-sub">
-                    Live standings, qualification &amp; relegation zones, and team-scoped player ratings.
+                <div className="ct-hero-block">
+                  <h1 className="ct-hero-title">
+                    {activePublicSession?.name || "eFootball League Hub"}
+                  </h1>
+                  <p className="ct-hero-sub">
+                    {isKnockoutFormat
+                      ? "Knockout bracket, live results, and player performance stats."
+                      : "Live table, matchday fixtures, and team-scoped player ratings."}
                   </p>
-                  <div className="hero-actions">
-                    <button
-                      type="button"
-                      className="explore-standings-btn"
-                      onClick={() => setTab('standings')}
-                    >
-                      Explore Standings →
-                    </button>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => setTab('ai')}
-                    >
-                      Open AI Assistant →
-                    </button>
-                  </div>
-                </section>
+                </div>
 
-                {announcement && announcement.active && String(announcement.message || "").trim() && (!announcement.expiresAt || Date.now() < Number(announcement.expiresAt)) && (!announcement.scope || announcement.scope === "global" || (activePublicSession && announcement.sessionId === activePublicSession.id)) && (
-                  <section className="section-card admin-announcement-banner" role="status" aria-live="polite">
-                    <div className="admin-announcement-top">
-                      <span className="admin-announcement-badge" data-announcement-scope={announcement.scope || "global"}>{announcement.scope === "session" && activePublicSession ? `${activePublicSession.name} Notice` : "Global Notice"}</span>
+                {announcement && announcement.active && String(announcement.message || "").trim() && (!announcement.expiresAt || Date.now() < Number(announcement.expiresAt)) && (!announcement.scope || announcement.scope === "global" || (activePublicSession && announcement.sessionId === activePublicSession.id)) ? (
+                  <section className="ct-spotlight" role="status" aria-live="polite">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <span className="admin-announcement-badge" data-announcement-scope={announcement.scope || "global"}>
+                        {announcement.scope === "session" && activePublicSession ? `${activePublicSession.name} Notice` : "League Notice"}
+                      </span>
                       {announcement.expiresAt && (
-                        <span className="admin-announcement-meta">
-                          Active until {new Date(Number(announcement.expiresAt)).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                        <span style={{ fontSize: 11.5, color: "var(--ct-muted)" }}>
+                          Until {new Date(Number(announcement.expiresAt)).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                         </span>
                       )}
                     </div>
-                    <p className="admin-announcement-text">{announcement.message}</p>
+                    <p className="ct-spotlight-title">{announcement.message}</p>
+                    <button
+                      type="button"
+                      className="ct-cta-btn"
+                      onClick={() => setTab(isKnockoutFormat && knockoutMatches.length > 0 ? "knockout" : "standings")}
+                    >
+                      {isKnockoutFormat && knockoutMatches.length > 0 ? "View Bracket →" : "View Standings →"}
+                    </button>
+                  </section>
+                ) : (
+                  <section className="ct-spotlight">
+                    <p className="ct-spotlight-title">
+                      {isKnockoutFormat
+                        ? `Follow live knockout ties, scorers, and head-to-head stats for ${activePublicSession?.name || "this cup"}.`
+                        : `Matchday ${unlockedMatchday} is live — check updated standings, results, and top performers.`}
+                    </p>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      <button
+                        type="button"
+                        className="ct-cta-btn"
+                        onClick={() => setTab(isKnockoutFormat && knockoutMatches.length > 0 ? "knockout" : "standings")}
+                      >
+                        {isKnockoutFormat && knockoutMatches.length > 0 ? "View Knockout Bracket" : "Explore Standings"}
+                      </button>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => setTab("ai")}
+                      >
+                        Ask AI Assistant →
+                      </button>
+                    </div>
                   </section>
                 )}
 
@@ -2312,8 +2501,17 @@ function VisitorHome() {
                           <tr key={r.id || r.name}>
                             <td className="num">{idx + 1}</td>
                             <td>
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                                {r.crest && <img src={r.crest} alt="" className="crest-img" />}
+                              <span className="ct-stat-player-cell">
+                                {(r.crest || getPlayerCrest?.(r)) && (
+                                  <img
+                                    src={r.crest || getPlayerCrest(r)}
+                                    alt={r.name ? `${r.name} crest` : ""}
+                                    className="ct-stat-crest"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = "none";
+                                    }}
+                                  />
+                                )}
                                 <b>{r.name}</b>
                               </span>
                             </td>

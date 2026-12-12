@@ -1460,7 +1460,7 @@ async function handleParseEntrantsWithAi() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
           <button
             type="button"
-            style={{ borderRadius: 8, background: (adminArea === "create") ? "#facc15" : "rgba(255,255,255,0.06)", color: (adminArea === "create") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+            style={{ borderRadius: 8, background: (adminArea === "create") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (adminArea === "create") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
               setAdminArea("create");
@@ -1470,7 +1470,7 @@ async function handleParseEntrantsWithAi() {
           </button>
           <button
             type="button"
-            style={{ borderRadius: 8, background: (adminArea === "sessions") ? "#facc15" : "rgba(255,255,255,0.06)", color: (adminArea === "sessions") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+            style={{ borderRadius: 8, background: (adminArea === "sessions") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (adminArea === "sessions") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
               setAdminArea("sessions");
@@ -1480,7 +1480,7 @@ async function handleParseEntrantsWithAi() {
           </button>
           <button
             type="button"
-            style={{ borderRadius: 8, background: (adminArea === "announcements") ? "#facc15" : "rgba(255,255,255,0.06)", color: (adminArea === "announcements") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+            style={{ borderRadius: 8, background: (adminArea === "announcements") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (adminArea === "announcements") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
               setAdminArea("announcements");
@@ -1518,8 +1518,8 @@ async function handleParseEntrantsWithAi() {
                       alignItems: "center",
                       padding: "10px 12px",
                       borderRadius: 10,
-                      border: isCurr ? "1px solid #FFE600" : "1px solid rgba(255,255,255,0.14)",
-                      background: isCurr ? "rgba(255,230,0,0.12)" : "rgba(255,255,255,0.03)",
+                      border: isCurr ? "1px solid #e3e5e8" : "1px solid rgba(255,255,255,0.14)",
+                      background: isCurr ? "rgba(227, 229, 232,0.12)" : "rgba(255,255,255,0.03)",
                       textAlign: "left",
                       width: "100%",
                     }}
@@ -1741,7 +1741,7 @@ async function handleParseEntrantsWithAi() {
                       padding: "14px 16px",
                       background: "rgba(255,255,255,0.04)",
                       border: "1px solid rgba(255,255,255,0.16)",
-                      color: "#f8fafc",
+                      color: "#f9fafb",
                     }}
                   >
                     <button
@@ -1757,7 +1757,7 @@ async function handleParseEntrantsWithAi() {
                         background: "transparent",
                         border: "none",
                         padding: 0,
-                        color: "#f8fafc",
+                        color: "#f9fafb",
                         cursor: "pointer",
                       }}
                     >
@@ -1814,7 +1814,7 @@ async function handleParseEntrantsWithAi() {
                   padding: "8px 14px",
                   background: "rgba(255,255,255,0.08)",
                   border: "1px solid rgba(255,255,255,0.18)",
-                  color: "#f8fafc",
+                  color: "#f9fafb",
                   fontWeight: 600,
                 }}
                 onClick={() => setOpenedSessionId(null)}
@@ -2191,14 +2191,14 @@ async function handleParseEntrantsWithAi() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
               <button
                 type="button"
-                style={{ borderRadius: 8, background: (annScope === "global") ? "#facc15" : "rgba(255,255,255,0.06)", color: (annScope === "global") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+                style={{ borderRadius: 8, background: (annScope === "global") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (annScope === "global") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
                 onClick={() => setAnnScope("global")}
               >
                 Global Announcements
               </button>
               <button
                 type="button"
-                style={{ borderRadius: 8, background: (annScope === "session") ? "#facc15" : "rgba(255,255,255,0.06)", color: (annScope === "session") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+                style={{ borderRadius: 8, background: (annScope === "session") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (annScope === "session") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
                 onClick={() => setAnnScope("session")}
               >
                 Session Announcements
@@ -2212,7 +2212,7 @@ async function handleParseEntrantsWithAi() {
                     <button
                       key={s.id}
                       type="button"
-                      style={{ borderRadius: 8, background: (annTargetSessionId === s.id) ? "#facc15" : "rgba(255,255,255,0.06)", color: (annTargetSessionId === s.id) ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+                      style={{ borderRadius: 8, background: (annTargetSessionId === s.id) ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (annTargetSessionId === s.id) ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
                       onClick={() => setAnnTargetSessionId(s.id)}
                     >
                       {s.name}
