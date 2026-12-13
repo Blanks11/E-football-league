@@ -1,4 +1,4 @@
-button.ai-ball{position:fixed;z-index:9998;width:60px;height:60px;padding:0!important;border:3px solid #ffd21f!important;border-radius:50%!important;background:#06066b!important;box-shadow:0 8px 20px rgba(0,0,0,.35);touch-action:none;cursor:grab;animation:aiBob 2.4s ease-in-out infinite}
+button.ai-ball{position:fixed;z-index:9998;width:56px;height:56px;padding:0!important;border:3px solid #06066b!important;border-radius:50%!important;background:#ffd21f!important;box-shadow:0 8px 20px rgba(0,0,0,.35);touch-action:none;cursor:grab;animation:aiBob 2.8s ease-in-out infinite}
 .ai-ball svg{width:100%;height:100%;display:block}
 .ai-chat{position:fixed;z-index:10001;right:10px;left:10px;bottom:10px;margin-left:auto;max-width:400px;height:min(520px,75dvh);display:flex;flex-direction:column;overflow:hidden;border-radius:24px;background:#171a22;color:#f3f4f6;border:2px solid #ffd21f;box-shadow:0 16px 40px rgba(0,0,0,.4);animation:aiPop .25s ease-out;transform-origin:bottom right}
 .ai-chat header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#06066b;color:#fff}
@@ -26,3 +26,10 @@ html[data-theme="light"] .ai-list p.bot{background:#cfd3de}
 @keyframes aiIn{from{opacity:0;transform:translateY(10px)}}
 @keyframes aiDot{50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){.ai-ball,.ai-chat,.ai-list p,.typing i{animation:none!important}}
+.ai-face .ai-eye{transform-box:fill-box;transform-origin:center;animation:aiBlink 4.6s infinite}
+.ai-face .ai-pupil{animation:aiLook 7s ease-in-out infinite}
+.ai-face .ai-talk{opacity:0;transform-box:fill-box;transform-origin:50% 0;animation:aiTalk 7s ease-in-out infinite}
+@keyframes aiBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes aiLook{0%,15%,100%{transform:translateX(0)}30%,45%{transform:translateX(-1.6px)}60%,75%{transform:translateX(1.6px)}}
+@keyframes aiTalk{0%,52%,76%,100%{opacity:0;transform:scaleY(.6)}56%,68%{opacity:1;transform:scaleY(1)}62%,72%{opacity:1;transform:scaleY(.6)}}
+@media (prefers-reduced-motion:reduce){.ai-face *{animation:none!important}}

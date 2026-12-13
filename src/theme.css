@@ -42,3 +42,7 @@ html[data-theme="light"] .admin-shell button.admin-tile :is(strong,span){color:#
 html[data-theme="light"] .admin-shell .admin-card button.alt.admin-tile.is-danger{border-left-color:#dc2626!important}
 
 html[data-theme="light"] body{background:#cfd3de!important}
+
+/* v10 */
+html[data-theme="light"] #root img.hub-pick-logo{border-radius:50%!important}
+html[data-theme] #root .zone-tag-g.ct-crown-badge{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;border-radius:0!important;display:inline-flex;align-items:center;margin-left:4px}
