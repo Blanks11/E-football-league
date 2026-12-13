@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState, useRef } from "react"
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { supabase } from './supabase.js'
 import Admin from './Admin.jsx'
-import BgMusicPlayer from './BgMusicPlayer.jsx'
+import AiBall from './AiBall.jsx'
+import Crown from './Crown.jsx'
 import PwaInstallWidget from './PwaInstallWidget.jsx'
 import H2HComparator from './H2HComparator.jsx'
 import { subscribeConnection } from './netGuard.js'
@@ -314,6 +315,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
       if (!saved || saved === "matches") return "home";
       if (saved === "standings" && session.format === "knockout") return "home";
       if (saved === "knockout" && !session.hasKnockout) return "home";
+      if (saved === "ai") return "home";
       return saved;
     } catch {
       return "home";
@@ -1234,7 +1236,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                         <CrestIcon player={row} />
                         <span className="team-name-bold">{row.name}</span>
                         {isLeader && (
-                          <span className="zone-tag-g ct-crown-badge" title="1st Place Leader" aria-label="1st Place Leader">👑</span>
+                          <span className="zone-tag-g ct-crown-badge" title="1st Place Leader" aria-label="1st Place Leader"><Crown /></span>
                         )}
                         {isQual && showQual && <span className="zone-tag-g qual-tag">Qual</span>}
                         {isRel && <span className="zone-tag-r">Rel</span>}
@@ -1341,6 +1343,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
         ☰
       </button>
 
+      <AiBall messages={messages} busy={chatBusy} onAsk={askText} />
       <header className="ct-topbar">
         <div className="ct-topbar-left">
           <button
@@ -1407,7 +1410,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                   { id: "h2h", label: "Head-to-Head (H2H)" },
                   { id: "ratings", label: "Player Ratings" },
                   ...(knockoutMatches.length > 0 ? [{ id: "knockout", label: "Knockout Bracket" }] : []),
-                  { id: "ai", label: "AI Assistant" },
+                  
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -1674,13 +1677,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                       >
                         {isKnockoutFormat && knockoutMatches.length > 0 ? "View Knockout Bracket" : "Explore Standings"}
                       </button>
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => setTab("ai")}
-                      >
-                        Ask AI Assistant →
-                      </button>
+                      
                     </div>
                   </section>
                 )}
@@ -2440,76 +2437,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
               <KnockoutBracket matches={knockoutMatches} players={scopedPlayers} Crest={CrestIcon} crestOf={getPlayerCrest} title={session.name} />
             )}
 
-            {tab === 'ai' && (
-              <section className="ai-page-shell" aria-label="Dedicated AI Assistant Page">
-                <div className="ai-page-top">
-                  <div>
-                    <h2 className="ai-page-title">eFootball Tournament AI</h2>
-                    <p className="ai-page-sub">Instant tournament answers grounded in live standings, stats, and ratings</p>
-                  </div>
-                  <button type="button" className="link-btn" onClick={() => setTab('home')}>
-                    ← Back to Hub
-                  </button>
-                </div>
-
-                <div className="ai-page-messages">
-                  {messages.map((m, i) => (
-                    <div className={`gpt-msg ${m.role} ${m.fresh ? 'ai-answer-landed' : ''}`} key={i}>{m.text}</div>
-                  ))}
-                  {chatBusy && (
-                    <div className="gpt-msg bot ai-thinking-bubble" aria-live="polite">
-                      <span className="ai-thinking-label">Checking tournament records</span>
-                      <span className="ai-thinking-dots" aria-hidden="true">
-                        <i /><i /><i />
-                      </span>
-                    </div>
-                  )}
-                  <div ref={messagesEndRef} />
-                </div>
-
-                <div className="gpt-bottom">
-                  <div className="gpt-chips">
-                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('Who is currently 1st in the standings?')}>
-                      Who is 1st?
-                    </button>
-                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('Who is the top scorer?')}>
-                      Top scorer
-                    </button>
-                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('Who has the highest average player rating by team?')}>
-                      Highest player ratings
-                    </button>
-                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('What are the played match results so far?')}>
-                      Played results
-                    </button>
-                  </div>
-
-                  <form
-                    className="gpt-composer"
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      askText(question)
-                    }}
-                  >
-                    <textarea
-                      placeholder="Ask anything about this tournament..."
-                      value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault()
-                          askText(question)
-                        }
-                      }}
-                      disabled={chatBusy}
-                    />
-                    <button type="submit" className="gpt-send" disabled={chatBusy || !question.trim()}>
-                      Send
-                    </button>
-                  </form>
-                </div>
-              </section>
-            )}
-          </div>
+                      </div>
         </div>
       )}
     </main>
@@ -2760,7 +2688,7 @@ export default function App() {
             path="*"
             element={
               <>
-                <BgMusicPlayer />
+                
                 <PwaInstallWidget />
                 <PublicHub Hub={VisitorHome} />
               </>

@@ -1,0 +1,28 @@
+button.ai-ball{position:fixed;z-index:9998;width:60px;height:60px;padding:0!important;border:3px solid #ffd21f!important;border-radius:50%!important;background:#06066b!important;box-shadow:0 8px 20px rgba(0,0,0,.35);touch-action:none;cursor:grab;animation:aiBob 2.4s ease-in-out infinite}
+.ai-ball svg{width:100%;height:100%;display:block}
+.ai-chat{position:fixed;z-index:10001;right:10px;left:10px;bottom:10px;margin-left:auto;max-width:400px;height:min(520px,75dvh);display:flex;flex-direction:column;overflow:hidden;border-radius:24px;background:#171a22;color:#f3f4f6;border:2px solid #ffd21f;box-shadow:0 16px 40px rgba(0,0,0,.4);animation:aiPop .25s ease-out;transform-origin:bottom right}
+.ai-chat header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#06066b;color:#fff}
+.ai-chat-ball{width:30px;height:30px;display:block}
+.ai-chat header strong{flex:1}
+.ai-chat .ai-x{width:36px;height:36px;padding:0;border:0;background:#ffd21f;color:#06066b;font-weight:800}
+.ai-list{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ai-list p{margin:0;max-width:85%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;animation:aiIn .3s ease-out}
+.ai-list p.bot{align-self:flex-start;background:#2a2f3b;border-bottom-left-radius:5px}
+.ai-list p.me{align-self:flex-end;background:#ffd21f;color:#06066b;border-bottom-right-radius:5px}
+.typing i{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:currentColor;animation:aiDot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.ai-ideas{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px}
+.ai-ideas button{flex:0 0 auto;padding:7px 12px;font-size:12px;border:1px solid #ffd21f;background:transparent;color:inherit}
+.ai-row{display:flex;gap:8px;padding:10px 12px}
+.ai-row input{flex:1;min-width:0;padding:10px 14px;font-size:16px;border-radius:999px;border:1px solid #4b5263;background:#20242e;color:#f3f4f6}
+.ai-row button{padding:10px 16px;border:0;background:#ffd21f;color:#06066b;font-weight:800}
+.ai-row button:disabled{opacity:.5}
+html[data-theme="light"] .ai-chat{background:#e3e6ed;color:#06066b}
+html[data-theme="light"] .ai-list p.bot{background:#cfd3de}
+.ct-crown-badge{background:none!important;border:0!important;padding:0!important}
+.crown{vertical-align:middle;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+@keyframes aiBob{50%{transform:translateY(-5px)}}
+@keyframes aiPop{from{opacity:0;transform:scale(.6)}}
+@keyframes aiIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes aiDot{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.ai-ball,.ai-chat,.ai-list p,.typing i{animation:none!important}}
