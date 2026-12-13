@@ -492,7 +492,8 @@ export default function Admin() {
     }
     const cleanName = newTourneyName.trim();
     if (!cleanName) return setSessionMsg("Enter a name for the new tournament session.");
-    const fmt = normalizeFormat(newTourneyFormat);
+    if (modLeague === modKnockout) return setSessionMsg("Choose either League or Knockout for this session (not both, not neither).");
+    const fmt = modKnockout ? "knockout" : "league";
     const st = normalizeStatus(newTourneyStatus);
     const isKo = fmt === "knockout";
     try {
@@ -1575,11 +1576,11 @@ async function handleParseEntrantsWithAi() {
                     placeholder="Select knockout stage"
                     menuZIndex={137}
                     options={[
-                      { value: 32, label: "Round of 32 (RO32)", badge: "32" },
-                      { value: 16, label: "Round of 16 (RO16)", badge: "16" },
-                      { value: 8, label: "Knockout 8 (KO 8)", badge: "8" },
-                      { value: 4, label: "Quarter-Finals (QF)", badge: "4" },
-                      { value: 2, label: "Semi-Finals (SF)", badge: "2" },
+                      { value: 32, label: "Round of 32 (RO32) · 32 teams", badge: "32" },
+                      { value: 16, label: "Round of 16 (RO16) · 16 teams", badge: "16" },
+                      { value: 8, label: "Quarter-Finals (QF) · 8 teams", badge: "8" },
+                      { value: 4, label: "Semi-Finals (SF) · 4 teams", badge: "4" },
+                      { value: 2, label: "Final · 2 teams", badge: "2" },
                     ]}
                   />
                 </div>
@@ -1994,11 +1995,11 @@ async function handleParseEntrantsWithAi() {
           placeholder="Choose starting round"
           menuZIndex={134}
           options={[
-            { value: 32, label: "Round of 32 (RO32)", badge: "32" },
-            { value: 16, label: "Round of 16 (RO16)", badge: "16" },
-            { value: 8, label: "Knockout 8 (KO 8)", badge: "8" },
-            { value: 4, label: "Quarter-Finals (QF)", badge: "4" },
-            { value: 2, label: "Semi-Finals (SF)", badge: "2" },
+            { value: 32, label: "Round of 32 (RO32) · 32 teams", badge: "32" },
+            { value: 16, label: "Round of 16 (RO16) · 16 teams", badge: "16" },
+            { value: 8, label: "Quarter-Finals (QF) · 8 teams", badge: "8" },
+            { value: 4, label: "Semi-Finals (SF) · 4 teams", badge: "4" },
+            { value: 2, label: "Final · 2 teams", badge: "2" },
           ]}
         />
         <div className="admin-btn-row" style={{ marginTop: 10 }}>
@@ -2006,6 +2007,7 @@ async function handleParseEntrantsWithAi() {
             Create Bracket
           </button>
         </div>
+        {koMsg && <p className="warn" style={{ marginTop: 10 }}>{koMsg}</p>}
 
         {matches.some(m => m.stage && m.stage !== "league") && (
           <div style={{ marginTop: 16 }}>
@@ -2069,7 +2071,6 @@ async function handleParseEntrantsWithAi() {
             </div>
           </div>
         )}
-        {koMsg && <p className="warn" style={{ marginTop: 10 }}>{koMsg}</p>}
       </section>)}
 
         <section className="admin-card">
