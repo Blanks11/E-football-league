@@ -573,6 +573,7 @@ export default function Admin() {
             away_id: rIdx === 0 ? slots[t * 2 + 1] : null,
             matchday: mdCursor + rIdx,
             leg: 1,
+            slot: t + 1,
             tie_legs: 1,
             stage: "knockout",
             round: roundName,
@@ -736,8 +737,14 @@ async function handleParseEntrantsWithAi() {
     if (cleanRows.length === 0) return setEntrantMsg("No valid entrant rows to add.")
     setEntrantBusy(true)
     try {
-      const startSeat = players.reduce((max, p) => Math.max(max, Number(p.seat) || 0), 0) + 1
-      let rowsToInsert = cleanRows.map((r, idx) => ({
+      if (!activeSessionId) throw new Error("Select a tournament session first.")
+      const exist = await supabase.from("players").select("name,seat").eq("session_id", activeSessionId)
+      if (exist.error) throw exist.error
+      const have = new Set((exist.data || []).map(p => String(p.name || "").trim().toLowerCase()))
+      const fresh = cleanRows.filter(r => !have.has(r.name.trim().toLowerCase()))
+      if (fresh.length === 0) { setEntrantMsg("These entrants are already in this session."); return }
+      const startSeat = (exist.data || []).reduce((max, p) => Math.max(max, Number(p.seat) || 0), 0) + 1
+      let rowsToInsert = fresh.map((r, idx) => ({
         name: r.name.trim(),
         club_name: (r.club_name || "").trim() || null,
         crest_url: (r.crest_url || "").trim() || findPresetCrestByClub(r.club_name) || null,
@@ -753,7 +760,11 @@ async function handleParseEntrantsWithAi() {
         const missingColMatch = msg.match(/Could not find the '([^']+)' column of 'players'/i)
         if (missingColMatch && missingColMatch[1]) {
           const badCol = missingColMatch[1]
-          rowsToInsert = rowsToInsert.map(({ [badCol]: _removed, ...rest }) => rest)
+          if (badCol === "club_name") {
+            rowsToInsert = rowsToInsert.map(({ club_name, ...rest }) => ({ ...rest, ...(club_name ? { club: club_name } : {}) }))
+          } else {
+            rowsToInsert = rowsToInsert.map(({ [badCol]: _removed, ...rest }) => rest)
+          }
           continue
         }
         if (attempt === 0 && rowsToInsert[0] && "club_name" in rowsToInsert[0]) {
