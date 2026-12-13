@@ -9,6 +9,7 @@ import {
   normalizeFormat,
   normalizeStatus,
 } from './sessionStore.js'
+import { fetchSessions, createSessionRow, updateSessionStatus, deleteSessionRow } from './sessionsApi.js'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
   'free_kicks','passes','successful_passes','crosses','interceptions','tackles','saves']
@@ -165,26 +166,10 @@ export default function Admin() {
   const [wipeIncludePlayers, setWipeIncludePlayers] = useState(true)
   const [wipeBusy, setWipeBusy] = useState(false)
   const [wipeMsg, setWipeMsg] = useState("")
-  const [sessions, setSessions] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("efh_admin_sessions_v1") || "null");
-      if (Array.isArray(saved) && saved.length > 0) return saved;
-    } catch {}
-    return [{
-      id: "default-session",
-      name: "Current Active Tournament",
-      modules: { entrants: true, league: true, knockout: true },
-      replays: 1,
-      koSize: 16,
-      createdAt: new Date().toISOString(),
-    }];
-  });
+  const [sessions, setSessions] = useState([]);
+  const [sessionsLoaded, setSessionsLoaded] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState(() => {
-    try {
-      return localStorage.getItem("efh_active_admin_session_v1") || "default-session";
-    } catch {
-      return "default-session";
-    }
+    try { return localStorage.getItem("efh_active_admin_session_v1") || ""; } catch { return ""; }
   });
   const [newTourneyName, setNewTourneyName] = useState("");
   const [modEntrants, setModEntrants] = useState(true);
@@ -197,7 +182,7 @@ export default function Admin() {
   const [adminArea, setAdminArea] = useState("sessions"); // "create" | "sessions" | "announcements"
   const [openedSessionId, setOpenedSessionId] = useState(null); // null = session boxes list, string = opened session page
   const [annScope, setAnnScope] = useState("global"); // "global" | "session"
-  const [annTargetSessionId, setAnnTargetSessionId] = useState(() => activeSessionId || "default-session");
+  const [annTargetSessionId, setAnnTargetSessionId] = useState(() => activeSessionId || "");
   const activeSessionObj = (sessions || []).find((s) => s.id === activeSessionId) || (sessions || [])[0] || null;
   const activeSessionFormat = activeSessionObj ? normalizeFormat(activeSessionObj.format) : "league"; // "dashboard" | "create" | "manage"
   const [newTourneyFormat, setNewTourneyFormat] = useState("league"); // "league" | "knockout"
@@ -242,6 +227,27 @@ export default function Admin() {
       return null
     }
   })
+
+  async function reloadSessions(preferId) {
+    try {
+      const list = await fetchSessions()
+      setSessions(list)
+      setSessionsLoaded(true)
+      setActiveSessionId((cur) => {
+        const want = preferId || cur
+        const next = list.some((s) => s.id === want) ? want : (list[0]?.id || "")
+        try { if (next) localStorage.setItem("efh_active_admin_session_v1", next) } catch {}
+        return next
+      })
+      return list
+    } catch (e) {
+      setSessionMsg("Could not load sessions: " + (e.message || e))
+      setSessionsLoaded(true)
+      return []
+    }
+  }
+
+  useEffect(() => { reloadSessions() }, [])
 
   async function syncAnnouncementFromDb() {
     try {
@@ -341,17 +347,12 @@ export default function Admin() {
   }
 
   async function load(targetSessionId = activeSessionId) {
-    let p = await supabase.from('players').select('*').order('seat')
-    let m = await supabase.from('matches').select('*').order('matchday').order('id')
+    if (!targetSessionId) { setPlayers([]); setMatches([]); return }
+    const p = await supabase.from('players').select('*').eq('session_id', targetSessionId).order('seat')
+    const m = await supabase.from('matches').select('*').eq('session_id', targetSessionId).order('matchday').order('id')
     if (p.error || m.error) return setMsg((p.error || m.error).message)
-    let pRows = p.data || []
-    let mRows = m.data || []
-    if (targetSessionId) {
-      const pHasSid = pRows.some(r => r && r.session_id != null && String(r.session_id).trim() !== "")
-      const mHasSid = mRows.some(r => r && r.session_id != null && String(r.session_id).trim() !== "")
-      if (pHasSid) pRows = pRows.filter(r => String(r.session_id) === String(targetSessionId))
-      if (mHasSid) mRows = mRows.filter(r => String(r.session_id) === String(targetSessionId))
-    }
+    const pRows = p.data || []
+    const mRows = m.data || []
     setPlayers(pRows)
     setMatches(mRows)
     setLegs(Math.max(1, ...mRows.map(x => x.leg || 1)))
@@ -438,20 +439,17 @@ export default function Admin() {
     setBusy(false)
   }
 
-  function handleDeleteSession(sessId) {
-    const remaining = (sessions || []).filter((s) => s.id !== sessId);
-    const saved = saveSessions(remaining);
-    try { localStorage.setItem("efh_admin_sessions_v1", JSON.stringify(saved)); } catch {}
-    setSessions(saved);
-    if (activeSessionId === sessId) {
-      const nextId = saved[0]?.id || "";
-      setActiveSessionId(nextId);
-      setActiveAdminSessionId(nextId);
+  async function handleDeleteSession(sessId) {
+    const target = (sessions || []).find((s) => s.id === sessId)
+    if (!confirm('Delete "' + (target?.name || 'this session') + '" and ALL of its players, matches and ratings? This cannot be undone.')) return
+    try {
+      await deleteSessionRow(sessId)
+      await reloadSessions(activeSessionId === sessId ? "" : activeSessionId)
+      if (openedSessionId === sessId) setOpenedSessionId(null)
+      setSessionMsg("Deleted tournament session.")
+    } catch (e) {
+      setSessionMsg(e.message || "Could not delete the session.")
     }
-    if (openedSessionId === sessId) {
-      setOpenedSessionId(null);
-    }
-    setSessionMsg("Deleted tournament session.");
   }
 
   function persistSessions(nextList, nextActiveId) {
@@ -468,13 +466,15 @@ export default function Admin() {
     setAdminView("manage");
   }
 
-  function handleUpdateSessionStatus(sessId, nextStatus) {
+  async function handleUpdateSessionStatus(sessId, nextStatus) {
     const st = normalizeStatus(nextStatus);
-    const updated = saveSessions(
-      (sessions || []).map((s) => (s.id === sessId ? { ...s, status: st } : s))
-    );
-    setSessions(updated);
-    setSessionMsg(`Updated session status to ${st}.`);
+    try {
+      await updateSessionStatus(sessId, st)
+      await reloadSessions()
+      setSessionMsg(`Updated session status to ${st}.`)
+    } catch (e) {
+      setSessionMsg(e.message || "Could not update the status.")
+    }
   }
 
   function handleSelectSession(sessId) {
@@ -486,35 +486,33 @@ export default function Admin() {
     setSessionMsg(`Switched active session to "${found?.name || sessId}".`);
   }
 
-    function handleCreateTournamentSession() {
+  async function handleCreateTournamentSession() {
     if ((sessions || []).length >= MAX_SESSIONS) {
-      return setSessionMsg(`Maximum of ${MAX_SESSIONS} tournament sessions reached. Wipe or remove an existing session first.`);
+      return setSessionMsg(`Maximum of ${MAX_SESSIONS} tournament sessions reached. Delete an existing session first.`);
     }
     const cleanName = newTourneyName.trim();
     if (!cleanName) return setSessionMsg("Enter a name for the new tournament session.");
     const fmt = normalizeFormat(newTourneyFormat);
     const st = normalizeStatus(newTourneyStatus);
     const isKo = fmt === "knockout";
-    const id = `sess-${Date.now()}`;
-    const created = {
-      id,
-      name: cleanName,
-      format: fmt,
-      status: st,
-      modules: { entrants: true, league: !isKo, knockout: isKo },
-      replays: isKo ? 1 : (Number(modReplays) || 1),
-      koSize: isKo ? (Number(modKoSize) || 16) : 16,
-      createdAt: new Date().toISOString(),
-    };
-    const nextList = saveSessions([created, ...(sessions || [])]);
-    setSessions(nextList);
-    setActiveAdminSessionId(id);
-    setActiveSessionId(id);
-    setLegs(created.replays);
-    setKoSize(created.koSize);
-    setNewTourneyName("");
-    setSessionMsg(`Created "${cleanName}" (${fmt.toUpperCase()} · ${st}).`);
-    setAdminView("manage");
+    try {
+      const created = await createSessionRow({
+        name: cleanName,
+        format: fmt,
+        status: st,
+        replays: isKo ? 1 : (Number(modReplays) || 1),
+        koSize: isKo ? (Number(modKoSize) || 16) : null,
+      });
+      await reloadSessions(created.id);
+      setActiveAdminSessionId(created.id);
+      setLegs(created.replays);
+      setKoSize(created.koSize);
+      setNewTourneyName("");
+      setSessionMsg(`Created "${cleanName}" (${fmt.toUpperCase()} · ${st}).`);
+      setAdminView("manage");
+    } catch (e) {
+      setSessionMsg(e.message || "Could not create the session.");
+    }
   }
 
   async function save() {
@@ -541,33 +539,40 @@ export default function Admin() {
     const n = Number(size)
     if (n === 32) return ["RO32", "RO16", "QF", "SF", "FINAL"]
     if (n === 16) return ["RO16", "QF", "SF", "FINAL"]
-    if (n === 8) return ["KO8", "QF", "SF", "FINAL"]
-    if (n === 4) return ["QF", "SF", "FINAL"]
-    if (n === 2) return ["SF", "FINAL"]
+    if (n === 8) return ["QF", "SF", "FINAL"]
+    if (n === 4) return ["SF", "FINAL"]
+    if (n === 2) return ["FINAL"]
     return ["RO16", "QF", "SF", "FINAL"]
   }
 
   async function generateKnockoutBracket() {
-    if (players.length < 2) return setKoMsg("Add players before creating a knockout bracket.")
-    const validSizes = [32, 16, 8, 4, 2]; const bracketSize = validSizes.includes(Number(koSize)) ? Number(koSize) : 16
+    if (!activeSessionId) return setKoMsg("Select a tournament session first.")
+    const validSizes = [32, 16, 8, 4, 2]
+    const bracketSize = validSizes.includes(Number(koSize)) ? Number(koSize) : 16
+    if (players.length !== bracketSize) {
+      return setKoMsg(`This bracket needs exactly ${bracketSize} entrants; this session has ${players.length}.`)
+    }
     if (matches.some(m => m.stage === "knockout") && !confirm("Replace existing knockout bracket fixtures?")) return
     setKoMsg("Generating bracket...")
     try {
-      await supabase.from("matches").delete().eq("stage", "knockout")
+      const del = await supabase.from("matches").delete().eq("session_id", activeSessionId).eq("stage", "knockout")
+      if (del.error) throw del.error
       const rounds = getKoRoundSequence(bracketSize)
-      const seeded = [...players]
-      const slots = Array.from({ length: bracketSize }, (_, idx) => seeded[idx]?.id ?? null)
+      const slots = players.map(p => p.id)
+      const remaining = matches.filter(m => m.stage !== "knockout")
+      let mdCursor = remaining.length ? Math.max(...remaining.map(m => Number(m.matchday) || 0)) + 1 : 1
       const inserts = []
-      let mdCursor = Math.max(1, ...matches.map(m => Number(m.matchday) || 0)) + 1
 
       rounds.forEach((roundName, rIdx) => {
         const tieCount = bracketSize / Math.pow(2, rIdx + 1)
         for (let t = 0; t < tieCount; t++) {
           inserts.push({
+            session_id: activeSessionId,
             home_id: rIdx === 0 ? slots[t * 2] : null,
             away_id: rIdx === 0 ? slots[t * 2 + 1] : null,
             matchday: mdCursor + rIdx,
             leg: 1,
+            tie_legs: 1,
             stage: "knockout",
             round: roundName,
             status: "scheduled",
@@ -580,14 +585,7 @@ export default function Admin() {
       })
 
       const { error } = await supabase.from("matches").insert(inserts)
-      if (error) {
-        const fallbackInserts = inserts.map(({ round, ...rest }) => ({
-          ...rest,
-          stage: round === "FINAL" ? "final" : round.toLowerCase(),
-        }))
-        const { error: fbErr } = await supabase.from("matches").insert(fallbackInserts)
-        if (fbErr) throw fbErr
-      }
+      if (error) throw error
       setKoMsg(`Created ${bracketSize}-team (${rounds[0]}) knockout bracket.`)
       await load()
     } catch (e) {
@@ -1061,28 +1059,26 @@ async function handleParseEntrantsWithAi() {
   }
 
   async function handleWipeTournamentSession() {
+    if (!activeSessionId) return setWipeMsg("Select a tournament session first.")
     if (wipeConfirmText.trim().toUpperCase() !== "WIPE") {
       return setWipeMsg("Type WIPE in the confirmation box to clear this tournament session.")
     }
-    if (!confirm("This will permanently delete current tournament matches/ratings (and players if checked) to free database space. Continue?")) return
+    const label = activeSessionObj?.name || "this session"
+    if (!confirm('This permanently deletes the matches and ratings' + (wipeIncludePlayers ? ' and players' : '') + ' of "' + label + '" only. Other sessions are not touched. Continue?')) return
     setWipeBusy(true)
-    setWipeMsg("Wiping tournament session...")
+    setWipeMsg('Wiping "' + label + '"...')
     try {
-      await supabase.from("player_ratings").delete().neq("id", 0)
-      const { error: mErr } = await supabase.from("matches").delete().gt("id", 0)
-      if (mErr) {
-        const { error: mAlt } = await supabase.from("matches").delete().neq("id", "00000000-0000-0000-0000-000000000000")
-        if (mAlt) throw mAlt
-      }
+      const sid = activeSessionId
+      const r1 = await supabase.from("player_ratings").delete().eq("session_id", sid)
+      if (r1.error) throw r1.error
+      const r2 = await supabase.from("matches").delete().eq("session_id", sid)
+      if (r2.error) throw r2.error
       if (wipeIncludePlayers) {
-        const { error: pErr } = await supabase.from("players").delete().gt("id", 0)
-        if (pErr) {
-          const { error: pAlt } = await supabase.from("players").delete().neq("id", "00000000-0000-0000-0000-000000000000")
-          if (pAlt) throw pAlt
-        }
+        const r3 = await supabase.from("players").delete().eq("session_id", sid)
+        if (r3.error) throw r3.error
       }
       setWipeConfirmText("")
-      setWipeMsg("Tournament session wiped. Database space is ready for a new tournament.")
+      setWipeMsg('"' + label + '" wiped. Other sessions were not touched.')
       await load()
     } catch (e) {
       setWipeMsg(e.message || "Failed to wipe tournament session.")
@@ -1208,6 +1204,7 @@ async function handleParseEntrantsWithAi() {
         player_name: String(r.player_name || '').trim(),
         rating: Number(r.rating),
         starter: Boolean(r.starter),
+        session_id: activeSessionId,
       }))
       .filter(r => r.player_name && Number.isFinite(r.rating) && r.rating >= 1 && r.rating <= 10)
 
