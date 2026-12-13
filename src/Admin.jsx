@@ -860,7 +860,7 @@ async function handleParseEntrantsWithAi() {
     return x < y ? `${x}-${y}` : `${y}-${x}`
   }
 
-  function buildRandomizedReplayFixtures(playerList, replays, existingProtectedMatches = []) {
+  function buildRandomizedReplayFixtures(playerList, replays, existingProtectedMatches = [], protectedDays = PROTECTED_MATCHDAYS) {
     const validPlayers = shuffleArray(playerList || [])
     if (validPlayers.length < 2) return []
 
@@ -910,7 +910,7 @@ async function handleParseEntrantsWithAi() {
     }
 
     const rows = []
-    let matchdayCounter = PROTECTED_MATCHDAYS + 1
+    let matchdayCounter = protectedDays + 1
 
     for (let rep = 1; rep <= cycles; rep++) {
       const orderedRounds = createCycleRounds()
@@ -1005,14 +1005,18 @@ async function handleParseEntrantsWithAi() {
 
   async function applyLegs() {
     const n = players.length
+    if (!activeSessionId) return setMsg("Select a tournament session first.")
     if (n < 2) return setMsg("Need at least 2 players to generate matchdays.")
     const count = Math.max(1, Math.min(3, Number(replayCount) || Number(legs) || 1))
 
     const protectedLeagueMatches = matches.filter(
       (m) => m.stage === "league" && Number(m.matchday) <= PROTECTED_MATCHDAYS
     )
+    const protectedDays = protectedLeagueMatches.length
+      ? Math.min(PROTECTED_MATCHDAYS, Math.max(...protectedLeagueMatches.map((m) => Number(m.matchday) || 0)))
+      : 0
     const replaceableCount = matches.filter(
-      (m) => m.stage === "league" && Number(m.matchday) > PROTECTED_MATCHDAYS
+      (m) => m.stage === "league" && Number(m.matchday) > protectedDays
     ).length
 
     const baseRounds = n % 2 === 0 ? n - 1 : n
@@ -1020,7 +1024,9 @@ async function handleParseEntrantsWithAi() {
 
     if (
       !confirm(
-        `Preserve Matchdays 1–${PROTECTED_MATCHDAYS} (${protectedLeagueMatches.length} fixtures) and regenerate Matchday ${PROTECTED_MATCHDAYS + 1}–${totalMatchdays} (${count}x replay; replacing ${replaceableCount} later league matches)? Continue?`
+        (protectedDays > 0
+          ? `Preserve Matchdays 1–${protectedDays} (${protectedLeagueMatches.length} fixtures) and regenerate Matchday ${protectedDays + 1}–${totalMatchdays} (${count}x replay; replacing ${replaceableCount} later league matches)? Continue?`
+          : `Generate Matchdays 1–${totalMatchdays} (${count}x replay; replacing ${replaceableCount} existing league matches)? Continue?`)
       )
     ) {
       return
@@ -1032,7 +1038,7 @@ async function handleParseEntrantsWithAi() {
         .from("matches")
         .delete()
         .eq("stage", "league")
-        .gt("matchday", PROTECTED_MATCHDAYS)
+        .gt("matchday", protectedDays)
 
       if (activeSessionId) {
         delQuery = delQuery.eq("session_id", activeSessionId)
@@ -1041,7 +1047,7 @@ async function handleParseEntrantsWithAi() {
       const { error: delErr } = await delQuery
       if (delErr) throw delErr
 
-      let generated = buildRandomizedReplayFixtures(players, count, protectedLeagueMatches).map(
+      let generated = buildRandomizedReplayFixtures(players, count, protectedLeagueMatches, protectedDays).map(
         (row) => ({
           ...row,
           ...(activeSessionId ? { session_id: activeSessionId } : {}),
@@ -1066,7 +1072,7 @@ async function handleParseEntrantsWithAi() {
 
       setLegs(count)
       setMsg(
-        `Preserved Matchdays 1–${PROTECTED_MATCHDAYS} and generated ${generated.length} fixtures for Matchdays ${PROTECTED_MATCHDAYS + 1}–${totalMatchdays} (${count}x replay).`
+        `${protectedDays > 0 ? `Preserved Matchdays 1–${protectedDays} and generated` : "Generated"} ${generated.length} fixtures for Matchdays ${protectedDays + 1}–${totalMatchdays} (${count}x replay).`
       )
       await load()
     } catch (e) {
