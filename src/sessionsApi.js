@@ -10,10 +10,11 @@ export function rowToSession(r) {
     status: r.status,
     replays: r.legs || 1,
     koSize: r.ko_size || 16,
+    hasKnockout: isKo || r.ko_size != null,
     koLegs: r.ko_legs || 1,
     sortOrder: r.sort_order ?? 0,
     createdAt: r.created_at,
-    modules: { entrants: true, league: !isKo, knockout: isKo },
+    modules: { entrants: true, league: !isKo, knockout: isKo || r.ko_size != null },
   }
 }
 
@@ -36,7 +37,7 @@ export async function createSessionRow({ name, format, status, replays, koSize }
       format,
       status,
       legs: isKo ? 1 : Math.min(3, Math.max(1, Number(replays) || 1)),
-      ko_size: isKo ? Number(koSize) : null,
+      ko_size: koSize ? Number(koSize) : null,
       ko_legs: 1,
     })
     .select()

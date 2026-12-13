@@ -168,6 +168,7 @@ export default function Admin() {
   const [wipeMsg, setWipeMsg] = useState("")
   const [sessions, setSessions] = useState([]);
   const [sessionsLoaded, setSessionsLoaded] = useState(false);
+  const [qualList, setQualList] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(() => {
     try { return localStorage.getItem("efh_active_admin_session_v1") || ""; } catch { return ""; }
   });
@@ -185,6 +186,8 @@ export default function Admin() {
   const [annTargetSessionId, setAnnTargetSessionId] = useState(() => activeSessionId || "");
   const activeSessionObj = (sessions || []).find((s) => s.id === activeSessionId) || (sessions || [])[0] || null;
   const activeSessionFormat = activeSessionObj ? normalizeFormat(activeSessionObj.format) : "league"; // "dashboard" | "create" | "manage"
+  const activeSessionHasKo = !!(activeSessionObj && (activeSessionObj.hasKnockout || activeSessionFormat === "knockout"));
+  const qualCount = Number(activeSessionObj?.koSize) || 0;
   const [newTourneyFormat, setNewTourneyFormat] = useState("league"); // "league" | "knockout"
   const [newTourneyStatus, setNewTourneyStatus] = useState("active"); // "active" | "upcoming" | "completed"
   const [koSize, setKoSize] = useState(16)
@@ -492,8 +495,8 @@ export default function Admin() {
     }
     const cleanName = newTourneyName.trim();
     if (!cleanName) return setSessionMsg("Enter a name for the new tournament session.");
-    if (modLeague === modKnockout) return setSessionMsg("Choose either League or Knockout for this session (not both, not neither).");
-    const fmt = modKnockout ? "knockout" : "league";
+    if (!modLeague && !modKnockout) return setSessionMsg("Tick League, Knockout, or both for this session.");
+    const fmt = modLeague ? "league" : "knockout";
     const st = normalizeStatus(newTourneyStatus);
     const isKo = fmt === "knockout";
     try {
@@ -502,7 +505,7 @@ export default function Admin() {
         format: fmt,
         status: st,
         replays: isKo ? 1 : (Number(modReplays) || 1),
-        koSize: isKo ? (Number(modKoSize) || 16) : null,
+        koSize: modKnockout ? (Number(modKoSize) || 16) : null,
       });
       await reloadSessions(created.id);
       setActiveAdminSessionId(created.id);
@@ -546,11 +549,63 @@ export default function Admin() {
     return ["RO16", "QF", "SF", "FINAL"]
   }
 
-  async function generateKnockoutBracket() {
+  function loadQualifiers() {
+    if (!activeSessionId) return setKoMsg("Select a tournament session first.")
+    if (![2, 4, 8, 16, 32].includes(qualCount)) return setKoMsg("This session has no valid knockout size (2, 4, 8, 16 or 32).")
+    if (players.length < qualCount) return setKoMsg(`Only ${players.length} players in this session; ${qualCount} are needed to qualify.`)
+    const table = {}
+    players.forEach(p => { table[p.id] = { id: p.id, name: p.name, pts: 0, gf: 0, ga: 0 } })
+    const league = matches.filter(m => m.stage === "league")
+    league.filter(m => m.status === "played").forEach(m => {
+      const h = table[m.home_id], aw = table[m.away_id]
+      if (!h || !aw) return
+      const hs = Number(m.home_score) || 0
+      const as = Number(m.away_score) || 0
+      h.gf += hs; h.ga += as; aw.gf += as; aw.ga += hs
+      if (hs > as) h.pts += 3
+      else if (hs < as) aw.pts += 3
+      else { h.pts += 1; aw.pts += 1 }
+    })
+    const rows = Object.values(table).map(r => ({ ...r, gd: r.gf - r.ga }))
+    rows.sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf || String(x.name).localeCompare(String(y.name)))
+    const same = (x, y) => x && y && x.pts === y.pts && x.gd === y.gd && x.gf === y.gf
+    rows.forEach((r, i) => { r.tied = same(r, rows[i - 1]) || same(r, rows[i + 1]) })
+    setQualList(rows)
+    const unplayed = league.filter(m => m.status !== "played").length
+    setKoMsg(
+      (unplayed > 0 ? `Heads up: ${unplayed} league matches are still unplayed, so this table is not final. ` : "") +
+      `Top ${qualCount} qualify.` +
+      (rows.some(r => r.tied) ? " Teams marked 'level' are equal on points, GD and GF: order them with the arrows." : "")
+    )
+  }
+
+  function moveQual(i, dir) {
+    setQualList(list => {
+      const j = i + dir
+      if (j < 0 || j >= list.length) return list
+      const next = [...list]
+      ;[next[i], next[j]] = [next[j], next[i]]
+      return next
+    })
+  }
+
+  function koSeedSlots(ids) {
+    // standard bracket order: 1v8, 4v5, 2v7, 3v6 (so seeds 1 and 2 can only meet in the final)
+    let order = [1]
+    while (order.length < ids.length) {
+      const n = order.length * 2
+      order = order.flatMap(s => [s, n + 1 - s])
+    }
+    return order.map(s => ids[s - 1])
+  }
+
+  async function generateKnockoutBracket(seedIds) {
+    const seeded = Array.isArray(seedIds)
     if (!activeSessionId) return setKoMsg("Select a tournament session first.")
     const validSizes = [32, 16, 8, 4, 2]
-    const bracketSize = validSizes.includes(Number(koSize)) ? Number(koSize) : 16
-    if (players.length !== bracketSize) {
+    const bracketSize = seeded ? seedIds.length : (validSizes.includes(Number(koSize)) ? Number(koSize) : 16)
+    if (seeded && !validSizes.includes(bracketSize)) return setKoMsg("Qualifier count must be 2, 4, 8, 16 or 32.")
+    if (!seeded && players.length !== bracketSize) {
       return setKoMsg(`This bracket needs exactly ${bracketSize} entrants; this session has ${players.length}.`)
     }
     if (matches.some(m => m.stage === "knockout") && !confirm("Replace existing knockout bracket fixtures?")) return
@@ -559,7 +614,7 @@ export default function Admin() {
       const del = await supabase.from("matches").delete().eq("session_id", activeSessionId).eq("stage", "knockout")
       if (del.error) throw del.error
       const rounds = getKoRoundSequence(bracketSize)
-      const slots = players.map(p => p.id)
+      const slots = seeded ? koSeedSlots(seedIds) : players.map(p => p.id)
       const remaining = matches.filter(m => m.stage !== "knockout")
       let mdCursor = remaining.length ? Math.max(...remaining.map(m => Number(m.matchday) || 0)) + 1 : 1
       const inserts = []
@@ -1631,7 +1686,9 @@ async function handleParseEntrantsWithAi() {
                 s.description ||
                 (sFmt === "knockout"
                   ? `Knockout bracket session (${s.koSize || 16} entrants) · Status: ${s.status || "Active"}`
-                  : `League session (${s.replays || 1}x replays) · Status: ${s.status || "Active"}`);
+                  : (s.hasKnockout
+                    ? `League + Knockout session (${s.replays || 1}x replays, top ${s.koSize} qualify) · Status: ${s.status || "Active"}`
+                    : `League session (${s.replays || 1}x replays) · Status: ${s.status || "Active"}`));
                 return (
                   <div
                     key={s.id}
@@ -1993,13 +2050,14 @@ async function handleParseEntrantsWithAi() {
         {renderRatingsSide('away', 'Away', awayTeamName, setAwayTeamName, awayCustomTeam, awayFiles, setAwayFiles, awayRows)}
 
         {ratingMsg && <p className="warn" style={{ marginTop: 10 }}>{ratingMsg}</p>}
-      </section>{activeSessionFormat === "knockout" && (
+      </section>{activeSessionHasKo && (
         <section className="admin-card">
         <div className="admin-card-head">
           <h2>Knockout Bracket (RO32 / RO16 / KO8 / QF / SF)</h2>
           <span className="admin-side-tag">KO</span>
         </div>
         <p className="muted">Choose starting round (RO32, RO16, KO 8, Quarter-Finals, or Semi-Finals), create ties, enter scores/pens, and advance winners.</p>
+        {activeSessionFormat === "knockout" ? (<>
         <label className="admin-label">Bracket Starting Round</label>
         <AdminPillSelect
           value={koSize}
@@ -2019,6 +2077,49 @@ async function handleParseEntrantsWithAi() {
             Create Bracket
           </button>
         </div>
+        </>) : (
+          <div style={{ marginTop: 12 }}>
+            <p className="muted">
+              The top {qualCount} of the league table qualify (points, then goal difference, then goals scored).
+              Use the arrows to settle any teams that are level before creating the bracket.
+            </p>
+            <div className="admin-btn-row" style={{ marginTop: 10 }}>
+              <button type="button" className="admin-btn-secondary" onClick={loadQualifiers}>
+                Load qualifiers from league table
+              </button>
+            </div>
+            {qualList.length > 0 && (
+              <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
+                {qualList.map((q, i) => (
+                  <div
+                    key={q.id}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", borderRadius: 8,
+                      background: i < qualCount ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.03)",
+                      opacity: i < qualCount ? 1 : 0.55,
+                    }}
+                  >
+                    <strong style={{ minWidth: 24 }}>{i + 1}</strong>
+                    <span style={{ flex: 1 }}>
+                      {q.name} <span className="muted">· {q.pts} pts · GD {q.gd} · GF {q.gf}{q.tied ? " · level" : ""}</span>
+                    </span>
+                    <button type="button" className="admin-btn-secondary" disabled={i === 0} onClick={() => moveQual(i, -1)}>↑</button>
+                    <button type="button" className="admin-btn-secondary" disabled={i === qualList.length - 1} onClick={() => moveQual(i, 1)}>↓</button>
+                  </div>
+                ))}
+                <div className="admin-btn-row" style={{ marginTop: 6 }}>
+                  <button
+                    type="button"
+                    className="admin-btn-primary"
+                    onClick={() => generateKnockoutBracket(qualList.slice(0, qualCount).map(q => q.id))}
+                  >
+                    Create {qualCount}-team bracket from these
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         {koMsg && <p className="warn" style={{ marginTop: 10 }}>{koMsg}</p>}
 
         {matches.some(m => m.stage && m.stage !== "league") && (
