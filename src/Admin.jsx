@@ -1612,112 +1612,6 @@ async function handleParseEntrantsWithAi() {
               {sessionMsg && <p className="warn" style={{ marginTop: 10 }}>{sessionMsg}</p>}
             </div>
           </section>
-      <section className="admin-card">
-        <div className="admin-card-head">
-          <h2>AI Entrant &amp; Crest Parser</h2>
-          <span className="admin-side-tag">AI INTAKE</span>
-        </div>
-        <p className="muted">Drop player names and clubs (one per line), then pick each player's club crest from the selector below before adding.</p>
-        <textarea
-          className="admin-input"
-          rows={4}
-          placeholder={"Example:\nTunde - Arsenal\nChinedu - Real Madrid\nAmina - Barcelona"}
-          value={entrantRawText}
-          onChange={e => setEntrantRawText(e.target.value)}
-        />
-        <div className="admin-btn-row" style={{ marginTop: 10 }}>
-          <button type="button" className="admin-btn-primary" disabled={entrantBusy} onClick={handleParseEntrantsWithAi}>
-            Parse Entrants
-          </button>
-          {parsedEntrants.length > 0 && (
-            <button type="button" className="admin-btn-primary" disabled={entrantBusy} onClick={handleAddParsedEntrants}>
-              Add {parsedEntrants.length} to Tournament
-            </button>
-          )}
-        </div>
-        {parsedEntrants.length > 0 && (
-          <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
-            {parsedEntrants.map((row, idx) => (
-              <div key={row.id} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, border: "1px solid rgba(255,255,255,0.14)" }}>
-                <input
-                  className="admin-input"
-                  value={row.name}
-                  placeholder="Player name"
-                  onChange={e => {
-                    const next = [...parsedEntrants]; next[idx] = { ...next[idx], name: e.target.value }; setParsedEntrants(next);
-                  }}
-                />
-                <input
-                  className="admin-input"
-                  value={row.club_name}
-                  placeholder="Team / Club"
-                  onChange={e => {
-                    const nextClub = e.target.value;
-                    const autoCrest = !String(parsedEntrants[idx].crest_url || "").trim()
-                      ? findPresetCrestByClub(nextClub)
-                      : parsedEntrants[idx].crest_url;
-                    const next = [...parsedEntrants];
-                    next[idx] = { ...next[idx], club_name: nextClub, crest_url: autoCrest };
-                    setParsedEntrants(next);
-                  }}
-                />
-                <div style={{ display: "grid", gap: 6 }}>
-                  <label className="muted" style={{ fontSize: 12 }}>Pick Club Crest</label>
-                  <select
-                    className="admin-input"
-                    style={{ borderRadius: 6 }}
-                    value={CLUB_CREST_PRESETS.some(p => p.url === row.crest_url) ? row.crest_url : "__custom__"}
-                    onChange={e => {
-                      const val = e.target.value;
-                      const next = [...parsedEntrants];
-                      if (val === "__custom__") {
-                        setParsedEntrants(next);
-                        return;
-                      }
-                      const chosen = CLUB_CREST_PRESETS.find(p => p.url === val);
-                      next[idx] = {
-                        ...next[idx],
-                        club_name: next[idx].club_name || (chosen ? chosen.label : ""),
-                        crest_url: val,
-                      };
-                      setParsedEntrants(next);
-                    }}
-                  >
-                    <option value="">No crest / Custom URL</option>
-                    {CLUB_CREST_PRESETS.map(p => (
-                      <option key={p.label} value={p.url}>{p.label}</option>
-                    ))}
-                    {!CLUB_CREST_PRESETS.some(p => p.url === row.crest_url) && row.crest_url && (
-                      <option value="__custom__">Custom Crest Link</option>
-                    )}
-                  </select>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    {row.crest_url ? (
-                      <img
-                        src={row.crest_url}
-                        alt={row.club_name || "Club crest"}
-                        style={{ width: 28, height: 28, objectFit: "contain", borderRadius: 4, background: "rgba(255,255,255,0.06)", padding: 2, flexShrink: 0 }}
-                      />
-                    ) : null}
-                    <input
-                      className="admin-input"
-                      style={{ borderRadius: 6 }}
-                      value={row.crest_url}
-                      placeholder="Crest image URL (optional)"
-                      onChange={e => {
-                        const next = [...parsedEntrants];
-                        next[idx] = { ...next[idx], crest_url: e.target.value };
-                        setParsedEntrants(next);
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {entrantMsg && <p className="warn" style={{ marginTop: 10 }}>{entrantMsg}</p>}
-      </section>
         </>
       )}
 
@@ -1832,6 +1726,113 @@ async function handleParseEntrantsWithAi() {
               </button>
             </div>
           </section>
+
+      <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>AI Entrant &amp; Crest Parser ({activeSessionObj?.name || "Session"})</h2>
+          <span className="admin-side-tag">AI INTAKE</span>
+        </div>
+        <p className="muted">Drop player names and clubs (one per line), then pick each player's club crest from the selector below before adding.</p>
+        <textarea
+          className="admin-input"
+          rows={4}
+          placeholder={"Example:\nTunde - Arsenal\nChinedu - Real Madrid\nAmina - Barcelona"}
+          value={entrantRawText}
+          onChange={e => setEntrantRawText(e.target.value)}
+        />
+        <div className="admin-btn-row" style={{ marginTop: 10 }}>
+          <button type="button" className="admin-btn-primary" disabled={entrantBusy} onClick={handleParseEntrantsWithAi}>
+            Parse Entrants
+          </button>
+          {parsedEntrants.length > 0 && (
+            <button type="button" className="admin-btn-primary" disabled={entrantBusy} onClick={handleAddParsedEntrants}>
+              Add {parsedEntrants.length} to Tournament
+            </button>
+          )}
+        </div>
+        {parsedEntrants.length > 0 && (
+          <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
+            {parsedEntrants.map((row, idx) => (
+              <div key={row.id} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, border: "1px solid rgba(255,255,255,0.14)" }}>
+                <input
+                  className="admin-input"
+                  value={row.name}
+                  placeholder="Player name"
+                  onChange={e => {
+                    const next = [...parsedEntrants]; next[idx] = { ...next[idx], name: e.target.value }; setParsedEntrants(next);
+                  }}
+                />
+                <input
+                  className="admin-input"
+                  value={row.club_name}
+                  placeholder="Team / Club"
+                  onChange={e => {
+                    const nextClub = e.target.value;
+                    const autoCrest = !String(parsedEntrants[idx].crest_url || "").trim()
+                      ? findPresetCrestByClub(nextClub)
+                      : parsedEntrants[idx].crest_url;
+                    const next = [...parsedEntrants];
+                    next[idx] = { ...next[idx], club_name: nextClub, crest_url: autoCrest };
+                    setParsedEntrants(next);
+                  }}
+                />
+                <div style={{ display: "grid", gap: 6 }}>
+                  <label className="muted" style={{ fontSize: 12 }}>Pick Club Crest</label>
+                  <select
+                    className="admin-input"
+                    style={{ borderRadius: 6 }}
+                    value={CLUB_CREST_PRESETS.some(p => p.url === row.crest_url) ? row.crest_url : "__custom__"}
+                    onChange={e => {
+                      const val = e.target.value;
+                      const next = [...parsedEntrants];
+                      if (val === "__custom__") {
+                        setParsedEntrants(next);
+                        return;
+                      }
+                      const chosen = CLUB_CREST_PRESETS.find(p => p.url === val);
+                      next[idx] = {
+                        ...next[idx],
+                        club_name: next[idx].club_name || (chosen ? chosen.label : ""),
+                        crest_url: val,
+                      };
+                      setParsedEntrants(next);
+                    }}
+                  >
+                    <option value="">No crest / Custom URL</option>
+                    {CLUB_CREST_PRESETS.map(p => (
+                      <option key={p.label} value={p.url}>{p.label}</option>
+                    ))}
+                    {!CLUB_CREST_PRESETS.some(p => p.url === row.crest_url) && row.crest_url && (
+                      <option value="__custom__">Custom Crest Link</option>
+                    )}
+                  </select>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    {row.crest_url ? (
+                      <img
+                        src={row.crest_url}
+                        alt={row.club_name || "Club crest"}
+                        style={{ width: 28, height: 28, objectFit: "contain", borderRadius: 4, background: "rgba(255,255,255,0.06)", padding: 2, flexShrink: 0 }}
+                      />
+                    ) : null}
+                    <input
+                      className="admin-input"
+                      style={{ borderRadius: 6 }}
+                      value={row.crest_url}
+                      placeholder="Crest image URL (optional)"
+                      onChange={e => {
+                        const next = [...parsedEntrants];
+                        next[idx] = { ...next[idx], crest_url: e.target.value };
+                        setParsedEntrants(next);
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {entrantMsg && <p className="warn" style={{ marginTop: 10 }}>{entrantMsg}</p>}
+      </section>
 
       <section className="admin-card">
         <h1>Match Stats Upload</h1>
@@ -2084,6 +2085,7 @@ async function handleParseEntrantsWithAi() {
         )}
       </section>)}
 
+        {activeSessionFormat !== "knockout" && (
         <section className="admin-card">
         <div className="admin-card-head">
           <h2>Randomized Matchdays &amp; Replays</h2>
@@ -2107,7 +2109,7 @@ async function handleParseEntrantsWithAi() {
             Generate Randomized Matchdays
           </button>
         </div>
-      </section>
+      </section>)}
 
 
 
