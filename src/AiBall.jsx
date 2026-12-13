@@ -7,19 +7,15 @@ const fit = (x, y) => ({ x: Math.max(8, Math.min(x, window.innerWidth - 68)), y:
 function Ball() {
   return (
     <svg className="ai-face" viewBox="0 0 40 40" aria-hidden="true">
-      <circle cx="20" cy="20" r="18" fill="#ffd21f" />
-      <ellipse cx="9.5" cy="23.5" rx="2.6" ry="1.8" fill="#ff7a59" opacity=".4" />
-      <ellipse cx="30.5" cy="23.5" rx="2.6" ry="1.8" fill="#ff7a59" opacity=".4" />
+      <circle className="ai-bg" cx="20" cy="20" r="18" />
       <g className="ai-eye">
-        <ellipse cx="14" cy="16" rx="3.8" ry="4.8" fill="#fff" stroke="#06066b" strokeWidth="1.3" />
-        <circle className="ai-pupil" cx="14" cy="16.6" r="2.1" fill="#06066b" />
+        <ellipse cx="13" cy="20" rx="4.600" ry="6" fill="#fff" stroke="#06066b" strokeWidth="1.300" />
+        <circle className="ai-pupil" cx="13" cy="20.800" r="2.500" fill="#06066b" />
       </g>
       <g className="ai-eye">
-        <ellipse cx="26" cy="16" rx="3.8" ry="4.8" fill="#fff" stroke="#06066b" strokeWidth="1.3" />
-        <circle className="ai-pupil" cx="26" cy="16.6" r="2.1" fill="#06066b" />
+        <ellipse cx="27" cy="20" rx="4.600" ry="6" fill="#fff" stroke="#06066b" strokeWidth="1.300" />
+        <circle className="ai-pupil" cx="27" cy="20.800" r="2.500" fill="#06066b" />
       </g>
-      <path d="M13 26Q20 31.500 27 26" fill="none" stroke="#06066b" strokeWidth="2.200" strokeLinecap="round" />
-      <path className="ai-talk" d="M14 26Q20 36 26 26Z" fill="#06066b" />
     </svg>
   )
 }

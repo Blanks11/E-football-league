@@ -31,7 +31,7 @@ html[data-theme="light"] .section-card thead th,html[data-theme="light"] .sectio
 html[data-theme="light"] .section-card tbody tr.ct-leader-row td{background:#f2e3a0!important}
 html[data-theme="light"] :is(input,select,textarea){background:#e3e6ed!important;color:#06066b!important;border:2px solid rgba(6,6,107,.25)!important;border-radius:14px!important}
 html[data-theme="light"] :is(input,textarea)::placeholder{color:rgba(6,6,107,.5)!important}
-html[data-theme="light"] .hub-pick-logo{box-sizing:border-box;width:190px;height:190px;max-width:70vw;max-height:70vw;padding:34px;object-fit:contain;background:#06066b;border-radius:50%;border:5px solid #ffd21f}
+html[data-theme="light"] .hub-pick-logo{box-sizing:border-box;width:140px;height:140px;max-width:55vw;max-height:55vw;padding:26px;object-fit:contain;background:#06066b;border-radius:50%;border:5px solid #ffd21f}
 html[data-theme="light"] .hub-card{background:#e3e6ed;border:1px solid rgba(6,6,107,.14);border-top:6px solid #ffd21f}
 html[data-theme="light"] .hub-line{background:#d3d7e2;color:#06066b}
 html[data-theme="light"] .hub-line>b{background:#ffd21f;color:#06066b;border-radius:999px;padding:2px 0}

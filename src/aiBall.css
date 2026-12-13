@@ -28,8 +28,18 @@ html[data-theme="light"] .ai-list p.bot{background:#cfd3de}
 @media (prefers-reduced-motion:reduce){.ai-ball,.ai-chat,.ai-list p,.typing i{animation:none!important}}
 .ai-face .ai-eye{transform-box:fill-box;transform-origin:center;animation:aiBlink 4.6s infinite}
 .ai-face .ai-pupil{animation:aiLook 7s ease-in-out infinite}
-.ai-face .ai-talk{opacity:0;transform-box:fill-box;transform-origin:50% 0;animation:aiTalk 7s ease-in-out infinite}
 @keyframes aiBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
 @keyframes aiLook{0%,15%,100%{transform:translateX(0)}30%,45%{transform:translateX(-1.6px)}60%,75%{transform:translateX(1.6px)}}
-@keyframes aiTalk{0%,52%,76%,100%{opacity:0;transform:scaleY(.6)}56%,68%{opacity:1;transform:scaleY(1)}62%,72%{opacity:1;transform:scaleY(.6)}}
 @media (prefers-reduced-motion:reduce){.ai-face *{animation:none!important}}
+
+/* v11 theme colours */
+:root,html[data-theme="dark"]{--ai-panel:#171a22;--ai-ink:#f3f4f6;--ai-bot:#2a2f3b;--ai-input:#20242e;--ai-line:#4b5263;--ai-face:#1d2129;--ai-ring:#ffd21f;--ai-chip:#ffd21f}
+html[data-theme="light"]{--ai-panel:#e3e6ed;--ai-ink:#06066b;--ai-bot:#cfd3de;--ai-input:#f1f3f8;--ai-line:rgba(6,6,107,.3);--ai-face:#ffd21f;--ai-ring:#06066b;--ai-chip:#06066b}
+#root button.ai-ball{background:var(--ai-face)!important;border-color:var(--ai-ring)!important}
+.ai-face .ai-bg{fill:var(--ai-face)}
+.ai-chat-ball .ai-bg{fill:#ffd21f}
+#root .ai-chat{background:var(--ai-panel)!important;color:var(--ai-ink)!important}
+#root .ai-list p.bot{background:var(--ai-bot)!important;color:var(--ai-ink)!important}
+#root .ai-row input{background:var(--ai-input)!important;color:var(--ai-ink)!important;border:1px solid var(--ai-line)!important}
+#root .ai-row input::placeholder{color:var(--ai-ink)!important;opacity:.55}
+#root .ai-ideas button{color:var(--ai-ink)!important;border-color:var(--ai-chip)!important;background:transparent!important}
