@@ -1,0 +1,13 @@
+main.hub-pick {
+  max-width: 480px; min-height: 100vh; margin: 0 auto; padding: 32px 18px 96px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: center;
+}
+.hub-pick-logo { width: 190px; max-width: 70%; margin: 0 auto; }
+.hub-pick h1 { font-size: 22px; margin: 8px 0; }
+.hub-pick-notice { border: 1px solid rgba(155, 162, 177, 0.4); border-radius: 8px; padding: 12px; }
+main.hub-pick button.hub-pick-btn {
+  display: grid; gap: 4px; padding: 20px 18px; border-radius: 10px; cursor: pointer;
+  background: #e3e5e8; color: #21242b; border: 0;
+}
+.hub-pick-btn strong { font-size: 18px; color: #21242b; }
+.hub-pick-btn span { font-size: 13px; color: #21242b; opacity: 0.75; }

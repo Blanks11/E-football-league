@@ -6,15 +6,8 @@ import BgMusicPlayer from './BgMusicPlayer.jsx'
 import PwaInstallWidget from './PwaInstallWidget.jsx'
 import H2HComparator from './H2HComparator.jsx'
 import { subscribeConnection } from './netGuard.js'
-import {
-  MAX_SESSIONS,
-  loadSessions,
-  getPublicSelectedSessionId,
-  setPublicSelectedSessionId,
-  normalizeFormat,
-  normalizeStatus,
-  filterRowsBySession,
-} from './sessionStore.js'
+import { normalizeFormat, normalizeStatus } from './sessionStore.js'
+import PublicHub from './PublicHub.jsx'
 
 
 function loadCanvasImage(src) {
@@ -540,7 +533,7 @@ function ShowcaseCrest({ src, fallbackCode }) {
   return <span className="crest-fallback">{fallbackCode || "FC"}</span>
 }
 
-function VisitorHome() {
+function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
   const [tickerDrag, setTickerDrag] = React.useState({ active: false, x: 0, startX: 0 });
   const [logoDrag, setLogoDrag] = React.useState({ active: false, x: 0, startX: 0 });
   const [fixturesDrag, setFixturesDrag] = React.useState({ active: false, x: 0, startX: 0 });
@@ -635,7 +628,10 @@ function VisitorHome() {
   const [tab, setTab] = useState(() => {
     try {
       const saved = localStorage.getItem("efh_active_tab_v1");
-      return saved && saved !== "matches" ? saved : "home";
+      if (!saved || saved === "matches") return "home";
+      if (saved === "standings" && session.format === "knockout") return "home";
+      if (saved === "knockout" && !session.hasKnockout) return "home";
+      return saved;
     } catch {
       return "home";
     }
@@ -757,9 +753,9 @@ function VisitorHome() {
       setErr("")
       try {
         const [pRes, mRes, rRes] = await Promise.all([
-          supabase.from("players").select("*").order("seat"),
-          supabase.from("matches").select("*").order("matchday").order("id"),
-          supabase.from("player_ratings").select("*"),
+          supabase.from("players").select("*").eq("session_id", session.id).order("seat"),
+          supabase.from("matches").select("*").eq("session_id", session.id).order("matchday").order("id"),
+          supabase.from("player_ratings").select("*").eq("session_id", session.id),
         ])
         if (!active) return
         if (pRes.error) throw pRes.error
@@ -775,49 +771,19 @@ function VisitorHome() {
     }
     loadHub()
     return () => { active = false }
-  }, [])
+  }, [session.id])
 
-  const [publicSessions, setPublicSessions] = useState(() => loadSessions())
-  const [selectedPublicSessionId, setSelectedPublicSessionId] = useState(() =>
-    getPublicSelectedSessionId(loadSessions())
-  )
-
-  useEffect(() => {
-    const syncSessions = () => {
-      const list = loadSessions()
-      setPublicSessions(list)
-      setSelectedPublicSessionId(getPublicSelectedSessionId(list))
-    }
-    window.addEventListener("storage", syncSessions)
-    window.addEventListener("efh-sessions-updated", syncSessions)
-    return () => {
-      window.removeEventListener("storage", syncSessions)
-      window.removeEventListener("efh-sessions-updated", syncSessions)
-    }
-  }, [])
-
-  const activePublicSession = useMemo(() => {
-    if (!publicSessions.length) return null
-    if (selectedPublicSessionId) {
-      const found = publicSessions.find((s) => s.id === selectedPublicSessionId)
-      if (found) return found
-    }
-    return publicSessions.length === 1 ? publicSessions[0] : null
-  }, [publicSessions, selectedPublicSessionId])
+  const publicSessions = sessions
+  const activePublicSession = session
 
   const activePublicFormat = activePublicSession
     ? normalizeFormat(activePublicSession.format)
     : "league"
   const isKnockoutFormat = activePublicFormat === "knockout"
 
-  const scopedPlayers = useMemo(
-    () => filterRowsBySession(players, activePublicSession?.id),
-    [players, activePublicSession]
-  )
-  const scopedMatches = useMemo(
-    () => filterRowsBySession(matches, activePublicSession?.id),
-    [matches, activePublicSession]
-  )
+  // already limited to this session by the database queries above
+  const scopedPlayers = players
+  const scopedMatches = matches
 
   const nameOf = (id) => scopedPlayers.find((p) => p.id === id)?.name || "TBD"
 
@@ -1439,7 +1405,7 @@ function VisitorHome() {
   const knockoutMatches = scopedMatches.filter((m) => m.stage && m.stage !== 'league')
 
   const totalTeams = standings.length
-  const qualCutoff = Math.min(QUALIFY_SPOTS, Math.max(1, totalTeams))
+  const qualCutoff = Math.min(session.hasKnockout ? session.koSize : QUALIFY_SPOTS, Math.max(1, totalTeams))
   const relStart = Infinity // no relegation in this tournament
 
   const topRated = teamScopedRatings[0]
@@ -1508,7 +1474,7 @@ function VisitorHome() {
           'apikey': anonKey,
           'Authorization': `Bearer ${anonKey}`,
         },
-        body: JSON.stringify({ question: trimmed }),
+        body: JSON.stringify({ question: trimmed, sessionId: session.id }),
         signal: controller.signal,
       })
 
@@ -1778,7 +1744,10 @@ function VisitorHome() {
               <div>
                 <div className="ct-drawer-group-label">Tournaments</div>
                 <div className="ct-drawer-list">
-                  {publicSessions.slice(0, MAX_SESSIONS).map((sess) => {
+                  <button type="button" className="ct-drawer-item" onClick={onShowAll}>
+                    <span>← All tournaments</span>
+                  </button>
+                  {publicSessions.map((sess) => {
                     const isSel = activePublicSession?.id === sess.id;
                     const fmt = normalizeFormat(sess.format);
                     const st = normalizeStatus(sess.status);
@@ -1788,9 +1757,7 @@ function VisitorHome() {
                         type="button"
                         className={`ct-drawer-item ${isSel ? "is-active" : ""}`}
                         onClick={() => {
-                          setPublicSelectedSessionId(sess.id);
-                          setSelectedPublicSessionId(sess.id);
-                          if (fmt === "knockout") setTab("knockout");
+                          onSelectSession(sess.id);
                           setDrawerOpen(false);
                         }}
                       >
@@ -2222,7 +2189,7 @@ function VisitorHome() {
                 <H2HComparator
                   players={scopedPlayers}
                   standings={standings}
-                  matches={matches}
+                  matches={scopedMatches}
                   getCrest={getPlayerCrest}
                 />
               </>
@@ -3201,7 +3168,7 @@ export default function App() {
               <>
                 <BgMusicPlayer />
                 <PwaInstallWidget />
-                <VisitorHome />
+                <PublicHub Hub={VisitorHome} />
               </>
             }
           />

@@ -1,4 +1,4 @@
-export const MAX_SESSIONS = 2
+export const MAX_SESSIONS = 3
 export const SESSIONS_STORAGE_KEY = "efh_admin_sessions_v1"
 export const ACTIVE_SESSION_STORAGE_KEY = "efh_active_admin_session_v1"
 export const PUBLIC_SESSION_STORAGE_KEY = "efh_public_selected_session_v1"
