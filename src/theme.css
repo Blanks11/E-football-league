@@ -19,14 +19,24 @@ main.hub-pick button.hub-pick-btn{background:#ffd21f;color:#0b1b4d;padding:13px;
 .team-cell-inline{display:flex;align-items:center;width:100%}
 .team-cell-inline .qual-tag{margin-left:auto;width:52px;flex:0 0 52px;text-align:center}
 .zone-tag-g,.zone-tag-r{border-radius:999px!important}
-html[data-theme="light"] body{background:#ffd21f!important}
-html[data-theme="light"] :is(.hub-frame,main.hub-pick,.admin-shell){background:#06066b;color:#ffd21f;border-radius:28px;margin-top:10px;margin-bottom:10px}
-html[data-theme="light"] :is(.hub-frame,.admin-shell){margin-left:6px;margin-right:6px;padding-top:6px;padding-bottom:6px}
-html[data-theme="light"] main.hub-pick{width:calc(100% - 12px)}
-html[data-theme="light"] .card-header{background:#ffd21f;border-radius:24px;padding:12px 16px}
-html[data-theme="light"] .card-header :not(button):not(button *){color:#06066b!important}
-html[data-theme="light"] .card-header button{background:#06066b!important;color:#ffd21f!important}
-html[data-theme="light"] .admin-shell .admin-card button.alt.admin-tile{background:#121a86!important;border:2px solid #ffd21f!important;opacity:1!important}
-html[data-theme="light"] .admin-shell button.admin-tile,html[data-theme="light"] .admin-shell button.admin-tile *{color:#ffd21f!important;-webkit-text-fill-color:#ffd21f!important;opacity:1!important}
-html[data-theme="light"] .admin-shell .admin-card button.alt.admin-tile.is-danger{border-style:dashed!important}
-html[data-theme="light"] .section-card thead th{background:#ffd21f!important;color:#06066b!important}
+
+/* v7 */
+html[data-theme="light"] .admin-shell [style*="rgb(249, 250, 251)"]{color:#06066b!important;border-color:rgba(6,6,107,.25)!important}
+html[data-theme="light"] body{background:#fff!important}
+html[data-theme="light"] .section-card{background:#fff!important;border:1px solid rgba(6,6,107,.14)!important;box-shadow:0 8px 24px rgba(6,6,107,.08)!important}
+html[data-theme="light"] .card-header{background:#06066b;border-bottom:4px solid #ffd21f;border-radius:18px;padding:12px 16px}
+html[data-theme="light"] .card-header :not(button):not(button *){color:#fff!important}
+html[data-theme="light"] .card-header button{background:#ffd21f!important;color:#06066b!important;border:0!important}
+html[data-theme="light"] .section-card thead th,html[data-theme="light"] .section-card thead th.sticky-col{background:#06066b!important;color:#fff!important}
+html[data-theme="light"] .section-card tbody tr.ct-leader-row td{background:#fff3bf!important}
+html[data-theme="light"] :is(input,select,textarea){background:#fff!important;color:#06066b!important;border:2px solid rgba(6,6,107,.25)!important;border-radius:14px!important}
+html[data-theme="light"] :is(input,textarea)::placeholder{color:rgba(6,6,107,.5)!important}
+html[data-theme="light"] .hub-pick-logo{background:#06066b;border-radius:28px;padding:18px;box-sizing:content-box;width:150px;border-bottom:5px solid #ffd21f}
+html[data-theme="light"] .hub-card{background:#fff;border:1px solid rgba(6,6,107,.14);border-top:6px solid #ffd21f}
+html[data-theme="light"] .hub-line{background:#f1f3fa;color:#06066b}
+html[data-theme="light"] .hub-line>b{background:#ffd21f;color:#06066b;border-radius:999px;padding:2px 0}
+html[data-theme="light"] main.hub-pick button.hub-pick-btn{background:#06066b!important}
+html[data-theme="light"] main.hub-pick button.hub-pick-btn *{color:#fff!important;opacity:1}
+html[data-theme="light"] .admin-shell .admin-card button.alt.admin-tile{background:#fff!important;border:1px solid rgba(6,6,107,.25)!important;border-left:6px solid #ffd21f!important}
+html[data-theme="light"] .admin-shell button.admin-tile :is(strong,span){color:#06066b!important;-webkit-text-fill-color:#06066b!important}
+html[data-theme="light"] .admin-shell .admin-card button.alt.admin-tile.is-danger{border-left-color:#dc2626!important}

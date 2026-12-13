@@ -7,7 +7,7 @@ const load = src => new Promise(done => {
   i.src = src
 })
 const THEMES = {
-  light: { bg: '#ffd21f', card: '#06066b', ink: '#ffd21f', soft: '#06066b', note: '#ffd21f', head: '#06066b', headInk: '#ffd21f', hi: '#ffd21f', hiInk: '#06066b', top: '#1a22a8', topInk: '#ffd21f' },
+  light: { bg: '#ffffff', card: '#f1f3fa', ink: '#06066b', soft: '#06066b', note: '#06066b', head: '#06066b', headInk: '#ffffff', hi: '#ffd21f', hiInk: '#06066b', top: '#ffd21f', topInk: '#06066b' },
   dark: { bg: '#111318', card: '#1d2129', ink: '#f3f4f6', soft: '#9ca3af', head: '#2b303c', headInk: '#ffffff', hi: '#e5e7eb', hiInk: '#111318' },
 }
 
