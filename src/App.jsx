@@ -1090,6 +1090,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
   const knockoutMatches = scopedMatches.filter((m) => m.stage && m.stage !== 'league')
 
   const totalTeams = standings.length
+  const showQual = session.hasKnockout && session.format !== 'knockout'
   const qualCutoff = Math.min(session.hasKnockout ? session.koSize : QUALIFY_SPOTS, Math.max(1, totalTeams))
   const relStart = Infinity // no relegation in this tournament
 
@@ -1196,7 +1197,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
     return (
       <>
         <div className="zone-bar">
-          <span><i className="zone-dot-g" />Qualification Zone (Top {qualCutoff})</span>
+          {showQual && <span><i className="zone-dot-g" />Qualification Zone (Top {qualCutoff})</span>}
           {relStart <= totalTeams && (
             <span><i className="zone-dot-r" />Relegation Zone</span>
           )}
@@ -1225,7 +1226,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                 const isQual = pos <= qualCutoff
                 const isRel = pos >= relStart
                 return (
-                  <tr key={row.id} className={[isQual ? 'qual-row' : isRel ? 'rel-row' : '', isLeader ? 'ct-leader-row' : ''].join(' ').trim()}>
+                  <tr key={row.id} className={[isQual && showQual ? 'qual-row' : isRel ? 'rel-row' : '', isLeader ? 'ct-leader-row' : ''].join(' ').trim()}>
                     <td><span className="pos-num">{pos}</span></td>
                     <td className="sticky-col">
                       <span className="team-cell-inline">
@@ -1235,7 +1236,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                         {isLeader && (
                           <span className="zone-tag-g ct-crown-badge" title="1st Place Leader" aria-label="1st Place Leader">👑</span>
                         )}
-                        {isQual && <span className="zone-tag-g">Qual</span>}
+                        {isQual && showQual && <span className="zone-tag-g qual-tag">Qual</span>}
                         {isRel && <span className="zone-tag-r">Rel</span>}
                       </span>
                     </td>

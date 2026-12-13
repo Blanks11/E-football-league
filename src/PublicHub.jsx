@@ -68,7 +68,7 @@ export default function PublicHub({ Hub }) {
   const selected = (sessions || []).find(s => s.id === wanted)
 
   if (selected) {
-    return <Hub key={selected.id} session={selected} sessions={active} onSelectSession={open} onShowAll={() => setParams({})} />
+    return <div className="hub-frame"><Hub key={selected.id} session={selected} sessions={active} onSelectSession={open} onShowAll={() => setParams({})} /></div>
   }
 
   return (

@@ -7,7 +7,7 @@ const load = src => new Promise(done => {
   i.src = src
 })
 const THEMES = {
-  light: { bg: '#f3f6ff', card: '#ffffff', ink: '#0b1b4d', soft: '#5b6795', head: '#0b2a8a', headInk: '#ffffff', hi: '#ffd21f', hiInk: '#0b1b4d' },
+  light: { bg: '#ffd21f', card: '#06066b', ink: '#ffd21f', soft: '#06066b', note: '#ffd21f', head: '#06066b', headInk: '#ffd21f', hi: '#ffd21f', hiInk: '#06066b', top: '#1a22a8', topInk: '#ffd21f' },
   dark: { bg: '#111318', card: '#1d2129', ink: '#f3f4f6', soft: '#9ca3af', head: '#2b303c', headInk: '#ffffff', hi: '#e5e7eb', hiInk: '#111318' },
 }
 
@@ -66,7 +66,7 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
       text(r.awayName, W - P - 108, y + 68, 28, c.ink, 'right', 300)
       box(W / 2 - 70, y + 30, 140, 56, 28, c.hi)
       text(r.statusLabel || 'VS', W / 2, y + 68, 28, c.hiInk, 'center', 120)
-      if (r.note) text(r.note, W / 2, y + 114, 18, c.soft, 'center', W - P * 4)
+      if (r.note) text(r.note, W / 2, y + 114, 18, c.note || c.soft, 'center', W - P * 4)
     } else if (cards?.length) {
       box(P, y, W - P * 2, 108, 34, c.card)
       crest(r.crest, P + 60, y + 54, 62)
@@ -75,9 +75,9 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
       text(r.v, W - P - 32, y + 70, 42, c.ink, 'right', 220)
     } else {
       const first = n === 0
-      box(P, y, W - P * 2, 62, 31, first ? c.hi : c.card)
+      box(P, y, W - P * 2, 62, 31, first ? c.top || c.hi : c.card)
       r.cells.forEach((v, i) => {
-        const ink = first ? c.hiInk : c.ink
+        const ink = first ? c.topInk || c.hiInk : c.ink
         let x = colX(i)
         if (i === nameAt && r.crest) { crest(r.crest, x + 18, y + 31, 36); x += 46 }
         text(v, x, y + 40, 23, ink, 'left', i === nameAt ? unit * 3.4 - 52 : unit - 8)
@@ -87,6 +87,7 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
   })
   text('eFootball League Hub', P, H - 42, 20, c.soft)
   if (logo) {
+    box(W - P - 130, H - 92, 144, 80, 24, '#06066b')
     const k = Math.min(150 / logo.width, 60 / logo.height)
     g.drawImage(logo, W - P - logo.width * k, H - 24 - logo.height * k, logo.width * k, logo.height * k)
   }
