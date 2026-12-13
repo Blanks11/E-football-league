@@ -1,13 +1,41 @@
 import { useEffect, useRef } from 'react'
 import { knockoutRounds, tieWinner, goalsFor, ROUND_NAMES } from './koBracket.js'
 import './knockoutBracket.css'
+import { downloadStatPng } from './pngExport.js'
 
-export default function KnockoutBracket({ matches, players, Crest }) {
+export default function KnockoutBracket({ matches, players, Crest, crestOf, title }) {
   const scroller = useRef(null)
   const byId = new Map(players.map(p => [p.id, p]))
   const rounds = knockoutRounds(matches)
   const openAt = rounds.findIndex(r => r.ties.some(t => !tieWinner(t)))
   const liveIndex = openAt < 0 ? rounds.length - 1 : openAt
+
+  const save = (round, results) => {
+    const name = ROUND_NAMES[round.key] || round.key
+    const side = id => byId.get(id) || { name: 'To be decided' }
+    const crest = id => (byId.get(id) ? crestOf(byId.get(id)) : '')
+    const score = m => (m.status === 'played' ? m.home_score + ' - ' + m.away_score : 'VS')
+    const fixtureRows = round.ties.flatMap(legs => (results ? [legs[0]] : legs).map(m => {
+      const two = legs.length > 1
+      const done = legs.some(x => x.status === 'played')
+      const last = legs[legs.length - 1]
+      const notes = []
+      if (two && results) legs.forEach((x, i) => notes.push('Leg ' + (i + 1) + ': ' + side(x.home_id).name + ' ' + score(x) + ' ' + side(x.away_id).name))
+      if (two && !results) notes.push('Leg ' + (m.leg || 1))
+      if (results && last.home_pens != null) notes.push('Penalties ' + side(last.home_id).name + ' ' + last.home_pens + ' - ' + last.away_pens)
+      return {
+        homeName: side(m.home_id).name, awayName: side(m.away_id).name,
+        homeCrest: crest(m.home_id), awayCrest: crest(m.away_id),
+        statusLabel: results && done ? goalsFor(legs, m.home_id) + ' - ' + goalsFor(legs, m.away_id) : 'VS',
+        note: notes.join('   |   '),
+      }
+    }))
+    downloadStatPng({
+      filename: round.key.toLowerCase() + (results ? '-results.png' : '-fixtures.png'),
+      title: name + (results ? ' results' : ' fixtures'),
+      subtitle: title || 'Knockout', fixtureRows,
+    })
+  }
 
   const show = i => {
     const box = scroller.current
@@ -82,6 +110,10 @@ export default function KnockoutBracket({ matches, players, Crest }) {
           {rounds.map((r, col) => (
             <div className={'kb-col' + (r.key === 'FINAL' ? ' is-final' : '')} key={r.key}>
               <h3>{ROUND_NAMES[r.key] || r.key}</h3>
+              <div className="kb-dl">
+                <button type="button" onClick={() => save(r, false)}>Fixtures PNG</button>
+                <button type="button" onClick={() => save(r, true)}>Results PNG</button>
+              </div>
               <div className="kb-slots">
                 {r.ties.map((legs, i) => {
                   const winner = tieWinner(legs)

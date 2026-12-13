@@ -1,0 +1,99 @@
+const load = src => new Promise(done => {
+  if (!src) return done(null)
+  const i = new Image()
+  i.crossOrigin = 'anonymous'
+  i.onload = () => done(i)
+  i.onerror = () => done(null)
+  i.src = src
+})
+const THEMES = {
+  light: { bg: '#f3f6ff', card: '#ffffff', ink: '#0b1b4d', soft: '#5b6795', head: '#0b2a8a', headInk: '#ffffff', hi: '#ffd21f', hiInk: '#0b1b4d' },
+  dark: { bg: '#111318', card: '#1d2129', ink: '#f3f4f6', soft: '#9ca3af', head: '#2b303c', headInk: '#ffffff', hi: '#e5e7eb', hiInk: '#111318' },
+}
+
+export async function downloadStatPng({ filename, title, subtitle, columns = [], rows = [], cards, fixtureRows }) {
+  const c = THEMES[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light']
+  const items = fixtureRows || (cards?.length ? cards : rows)
+  const urls = [...new Set(items.flatMap(x => [x.crest, x.homeCrest, x.awayCrest]).filter(Boolean))]
+  const images = new Map(await Promise.all(urls.map(async u => [u, await load(u)])))
+  const logo = await load('/hero-logo.png')
+  await document.fonts?.ready
+  const W = 1080, P = 44, top = 250
+  const step = fixtureRows ? 148 : cards?.length ? 124 : 72
+  const H = top + Math.max(items.length, 1) * step + (fixtureRows || cards?.length ? 0 : 56) + 100
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const g = canvas.getContext('2d')
+  if (!g) return
+  const box = (x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill() }
+  const text = (s, x, y, size, color, align = 'left', max) => {
+    g.font = '800 ' + size + 'px "Space Grotesk", system-ui, sans-serif'
+    g.fillStyle = color
+    g.textAlign = align
+    g.fillText(String(s ?? '-'), x, y, max)
+  }
+  const crest = (url, x, y, size) => {
+    const i = images.get(url)
+    if (!i) return
+    const k = size / Math.max(i.width, i.height)
+    g.drawImage(i, x - i.width * k / 2, y - i.height * k / 2, i.width * k, i.height * k)
+  }
+
+  g.fillStyle = c.bg
+  g.fillRect(0, 0, W, H)
+  box(0, 0, W, 210, [0, 0, 48, 48], c.head)
+  box(P, 34, 120, 10, 5, '#ffd21f')
+  text(title, P, 118, 52, c.headInk, 'left', W - P * 2)
+  text(subtitle || 'eFootball League Hub', P, 166, 24, c.headInk, 'left', W - P * 2)
+
+  const cols = columns.length
+  const nameAt = columns.findIndex(n => n === 'Player')
+  const unit = (W - P * 2 - 40) / (cols + 2.4)
+  const colX = i => P + 20 + unit * (i + (nameAt >= 0 && i > nameAt ? 2.4 : 0))
+  let y = top
+  if (!fixtureRows && !cards?.length) {
+    columns.forEach((n, i) => text(n, colX(i), y + 24, 20, c.soft))
+    y += 56
+  }
+  if (!items.length) text('Nothing to show yet', W / 2, y + 40, 28, c.soft, 'center')
+  items.forEach((r, n) => {
+    if (fixtureRows) {
+      box(P, y, W - P * 2, 132, 34, c.card)
+      crest(r.homeCrest, P + 60, y + 58, 64)
+      crest(r.awayCrest, W - P - 60, y + 58, 64)
+      text(r.homeName, P + 108, y + 68, 28, c.ink, 'left', 300)
+      text(r.awayName, W - P - 108, y + 68, 28, c.ink, 'right', 300)
+      box(W / 2 - 70, y + 30, 140, 56, 28, c.hi)
+      text(r.statusLabel || 'VS', W / 2, y + 68, 28, c.hiInk, 'center', 120)
+      if (r.note) text(r.note, W / 2, y + 114, 18, c.soft, 'center', W - P * 4)
+    } else if (cards?.length) {
+      box(P, y, W - P * 2, 108, 34, c.card)
+      crest(r.crest, P + 60, y + 54, 62)
+      text(r.k, P + 112, y + 42, 20, c.soft, 'left', 620)
+      text(r.m, P + 112, y + 80, 26, c.ink, 'left', 620)
+      text(r.v, W - P - 32, y + 70, 42, c.ink, 'right', 220)
+    } else {
+      const first = n === 0
+      box(P, y, W - P * 2, 62, 31, first ? c.hi : c.card)
+      r.cells.forEach((v, i) => {
+        const ink = first ? c.hiInk : c.ink
+        let x = colX(i)
+        if (i === nameAt && r.crest) { crest(r.crest, x + 18, y + 31, 36); x += 46 }
+        text(v, x, y + 40, 23, ink, 'left', i === nameAt ? unit * 3.4 - 52 : unit - 8)
+      })
+    }
+    y += step
+  })
+  text('eFootball League Hub', P, H - 42, 20, c.soft)
+  if (logo) {
+    const k = Math.min(150 / logo.width, 60 / logo.height)
+    g.drawImage(logo, W - P - logo.width * k, H - 24 - logo.height * k, logo.width * k, logo.height * k)
+  }
+  const a = document.createElement('a')
+  a.download = filename || 'efootball.png'
+  a.href = canvas.toDataURL('image/png')
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
