@@ -27,3 +27,14 @@
   padding: 10px; background: rgba(255, 255, 255, 0.06) !important; color: #f9fafb !important; border: 1px solid rgba(255, 255, 255, 0.18) !important;
 }
 .admin-shell .admin-card .admin-toggle button.alt.is-on { background: #e3e5e8 !important; color: #21242b !important; }
+
+.admin-toggle.admin-legs { grid-template-columns: 1fr auto auto; align-items: center; }
+.admin-legs span { font-size: 13px; font-weight: 700; }
+.admin-tie { display: grid; gap: 6px; padding: 10px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; }
+.admin-tie-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.admin-shell .admin-card button.alt.admin-leg {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; text-align: left;
+  background: rgba(255, 255, 255, 0.06) !important; color: #f9fafb !important; border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+.admin-leg b { white-space: nowrap; }
+.admin-shell .admin-card button.alt.admin-leg:disabled { opacity: 0.45; }

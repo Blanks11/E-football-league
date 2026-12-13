@@ -10,7 +10,7 @@ import {
   normalizeStatus,
 } from './sessionStore.js'
 import { fetchSessions, createSessionRow, updateSessionStatus, deleteSessionRow } from './sessionsApi.js'
-import { planKnockoutChange, applyKnockoutChange, resetWarning } from './koBracket.js'
+import { planKnockoutChange, applyKnockoutChange, resetWarning, knockoutRounds, tieWinner, goalsFor, ROUND_NAMES, CLEARED } from './koBracket.js'
 import AdminPopup from './AdminPopup.jsx'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
@@ -175,6 +175,8 @@ export default function Admin() {
   const [showPlayed, setShowPlayed] = useState(false);
   const [fixSearch, setFixSearch] = useState("");
   const [fixMsg, setFixMsg] = useState("");
+  const [legsByRound, setLegsByRound] = useState({});
+  const [shotKey, setShotKey] = useState(0);
   const [activeSessionId, setActiveSessionId] = useState(() => {
     try { return localStorage.getItem("efh_active_admin_session_v1") || ""; } catch { return ""; }
   });
@@ -423,54 +425,76 @@ export default function Admin() {
     setMsg(error ? error.message : '')
   }
 
+  const formFrom = m => ({ hs: m.home_score ?? '', as: m.away_score ?? '',
+    hp: m.home_pens ?? '', ap: m.away_pens ?? '', h: m.home_stats || {}, a: m.away_stats || {} })
+  const playerCalled = text => players.find(p => clean(p.name) === clean(text))
+  // screenshot values, turned round if the fixture has the teams the other way
+  const fromShot = (data, m) => {
+    const l = playerCalled(data.left.name), r = playerCalled(data.right.name)
+    const flip = m && ((r && m.home_id === r.id) || (l && m.away_id === l.id))
+    return flip ? fromSides(data.right, data.left) : fromSides(data.left, data.right)
+  }
+  const tagOf = m => m.stage === 'league' ? `MD${m.matchday}`
+    : String(m.round || m.stage || 'CUP').toUpperCase() + (m.tie_legs === 2 ? ` L${m.leg}` : '')
+
   function pick(id) {
     setMatchId(id)
     const m = matches.find(x => x.id === Number(id))
-    if (!read && m) setForm({ hs: m.home_score ?? '', as: m.away_score ?? '',
-      hp: m.home_pens ?? '', ap: m.away_pens ?? '', h: m.home_stats || {}, a: m.away_stats || {} })
+    if (m) setForm(read ? fromShot(read, m) : formFrom(m))
   }
+
+  function openResult(m) {
+    setPanel('results'); setShowPlayed(m.status === 'played'); setFixSearch('')
+    setRead(null); setFile(null); setShotKey(k => k + 1); setMsg('')
+    setMatchId(String(m.id)); setForm(formFrom(m))
+  }
+
   const fromSides = (h, a) => ({ hs: h.score ?? '', as: a.score ?? '', hp: h.pens ?? '',
     ap: a.pens ?? '', h: h.stats || {}, a: a.stats || {} })
 
-  async function readShot() {
-    if (!file) return
-    setBusy(true); setMsg('Reading screenshot...'); setRead(null); setMatchId(''); setForm(EMPTY)
+  async function readShot(shot) {
+    setFile(shot || null); setRead(null)
+    if (!shot) return
+    const chosen = matches.find(x => x.id === Number(matchId))
+    setBusy(true); setMsg('Reading screenshot...')
     try {
       const { data, error } = await supabase.functions.invoke('read-match', {
-        body: { image: await toBase64(file), mimeType: 'image/jpeg' }
+        body: { image: await toBase64(shot), mimeType: 'image/jpeg' }
       })
       if (error) {
         const body = await error.context?.json?.().catch(() => null)
         throw new Error(body?.error || body?.message || error.message)
       }
       if (!data.valid) throw new Error('That is not a match stats screen.')
-      const l = players.find(p => clean(p.name) === clean(data.left.name))
-      const r = players.find(p => clean(p.name) === clean(data.right.name))
-      const found = matches.filter(m => l && r &&
-        [m.home_id, m.away_id].includes(l.id) && [m.home_id, m.away_id].includes(r.id))
-      const m = found.find(x => x.status === 'scheduled') || found[0]
-      const flip = m && m.home_id === r.id
+      const l = playerCalled(data.left.name), r = playerCalled(data.right.name)
+      const involves = m => l && r && [m.home_id, m.away_id].includes(l.id) && [m.home_id, m.away_id].includes(r.id)
+      const found = matches.filter(involves)
+      const open = x => x.status !== 'played'
+      const m = chosen || found.find(x => open(x) && x.home_id === l.id) || found.find(open)
+        || found.find(x => x.home_id === l.id) || found[0]
       setRead(data)
       setMatchId(m ? String(m.id) : '')
-      setForm(flip ? fromSides(data.right, data.left) : fromSides(data.left, data.right))
-      setMsg(m ? 'Check everything before saving.'
-        : `No fixture found for ${data.left.name} v ${data.right.name}. Choose it yourself.`)
-    } catch (e) { setMsg(e.message) }
+      setForm(fromShot(data, m))
+      setMsg(!m ? `No fixture found for ${data.left.name} v ${data.right.name}. Choose it yourself.`
+        : chosen && l && r && !involves(chosen)
+          ? `Careful: the screenshot shows ${data.left.name} v ${data.right.name}, not this fixture.`
+          : 'Check the fixture and score, then save.')
+    } catch (e) { setMsg(e.message + ' You can still choose the fixture and type the score.') }
     setBusy(false)
   }
 
   const swap = () => setForm(f => ({ hs: f.as, as: f.hs, hp: f.ap, ap: f.hp, h: f.a, a: f.h }))
 
-  async function update(values, done, winnerId = null) {
+  async function update(values, done) {
     setBusy(true)
     try {
       if (match.stage === 'league') {
         const { error } = await supabase.from('matches').update(values).eq('id', match.id)
         if (error) throw error
       } else {
-        await applyKnockoutChange(supabase, matches, match, values, winnerId)
+        await applyKnockoutChange(supabase, matches, match, values)
       }
-      setMsg(done); setRead(null); setMatchId(''); setForm(EMPTY); setFile(null)
+      setMsg(done); setRead(null); setMatchId(''); setForm(EMPTY); setFile(null); setShotKey(k => k + 1)
     } catch (e) {
       setMsg(e.message || 'Could not save the result.')
     }
@@ -556,34 +580,43 @@ export default function Admin() {
   }
 
   async function save() {
+    if (!match) return
     if (num(form.hs) === null || num(form.as) === null) return setMsg('Enter both scores.')
-    let winnerId = null
+    const values = { home_score: num(form.hs), away_score: num(form.as), home_pens: num(form.hp),
+      away_pens: num(form.ap), home_stats: form.h, away_stats: form.a, status: 'played' }
+    let done = 'Result saved.'
     let warning = ''
     if (match.stage !== 'league') {
-      const hs = num(form.hs), as = num(form.as), hp = num(form.hp), ap = num(form.ap)
-      if (hs > as) winnerId = match.home_id
-      else if (as > hs) winnerId = match.away_id
-      else if (hp != null && ap != null && hp !== ap) winnerId = hp > ap ? match.home_id : match.away_id
-      if (!winnerId) return setMsg('Level knockout tie: enter the penalty scores.')
-      warning = resetWarning(planKnockoutChange(matches, match, winnerId).reset, name)
+      const two = match.tie_legs === 2
+      const after = knockoutRounds(matches.map(m => m.id === match.id ? { ...m, ...values } : m))
+        .flatMap(r => r.ties).find(t => t.some(m => m.id === match.id))
+      const complete = after.length === (match.tie_legs || 1) && after.every(m => m.status === 'played')
+      const [x, y] = [after[0].home_id, after[0].away_id]
+      const level = complete && goalsFor(after, x) === goalsFor(after, y)
+      if (!level || (two && match.leg === 1)) { values.home_pens = null; values.away_pens = null }
+      const winner = tieWinner(after.map(m => m.id === match.id ? { ...m, ...values } : m))
+      if (level && !winner) {
+        if (!two || match.leg === 2) return setMsg(two ? 'Level on total goals: enter the penalties.' : 'Level: enter the penalties.')
+        done = 'Saved. Level on total goals: open Leg 2 and add the penalties.'
+      }
+      if (winner) done = `Result saved. ${name(winner)} goes through.`
+      warning = resetWarning(planKnockoutChange(matches, match, values).reset, name)
     }
     if ((match.status === 'played' || warning) && !confirm('Replace the saved result?' + warning)) return
     let path = match.screenshot_path
-    if (file && read) {
+    if (file) {
+      setBusy(true)
       path = `${match.id}-${Date.now()}`
       const { error } = await supabase.storage.from('screenshots').upload(path, file)
-      if (error) return setMsg(error.message)
+      if (error) { setBusy(false); return setMsg(error.message) }
     }
-    update({ home_score: num(form.hs), away_score: num(form.as), home_pens: num(form.hp),
-      away_pens: num(form.ap), home_stats: form.h, away_stats: form.a,
-      screenshot_path: path, status: 'played' }, 'Result saved.', winnerId)
+    update({ ...values, screenshot_path: path }, done)
   }
 
   function clearResult() {
-    const warning = match.stage === 'league' ? '' : resetWarning(planKnockoutChange(matches, match, null).reset, name)
+    const warning = match.stage === 'league' ? '' : resetWarning(planKnockoutChange(matches, match, CLEARED).reset, name)
     if (!confirm('Clear this result?' + warning)) return
-    update({ home_score: null, away_score: null, home_pens: null, away_pens: null,
-      home_stats: null, away_stats: null, screenshot_path: null, status: 'scheduled' }, 'Result cleared.')
+    update(CLEARED, 'Result cleared.')
   }
 
   function getKoRoundSequence(size) {
@@ -668,24 +701,30 @@ export default function Admin() {
 
       rounds.forEach((roundName, rIdx) => {
         const tieCount = bracketSize / Math.pow(2, rIdx + 1)
+        const legs = legsByRound[roundName] === 2 ? 2 : 1
         for (let t = 0; t < tieCount; t++) {
-          inserts.push({
-            session_id: activeSessionId,
-            home_id: rIdx === 0 ? slots[t * 2] : null,
-            away_id: rIdx === 0 ? slots[t * 2 + 1] : null,
-            matchday: mdCursor + rIdx,
-            leg: 1,
-            slot: t + 1,
-            tie_legs: 1,
-            stage: "knockout",
-            round: roundName,
-            status: "scheduled",
-            home_score: null,
-            away_score: null,
-            home_pens: null,
-            away_pens: null,
-          })
+          const first = rIdx === 0 ? slots[t * 2] : null
+          const second = rIdx === 0 ? slots[t * 2 + 1] : null
+          for (let leg = 1; leg <= legs; leg++) {
+            inserts.push({
+              session_id: activeSessionId,
+              home_id: leg === 1 ? first : second,
+              away_id: leg === 1 ? second : first,
+              matchday: mdCursor + leg - 1,
+              leg,
+              slot: t + 1,
+              tie_legs: legs,
+              stage: "knockout",
+              round: roundName,
+              status: "scheduled",
+              home_score: null,
+              away_score: null,
+              home_pens: null,
+              away_pens: null,
+            })
+          }
         }
+        mdCursor += legs
       })
 
       const { error } = await supabase.from("matches").insert(inserts)
@@ -695,37 +734,6 @@ export default function Admin() {
     } catch (e) {
       setKoMsg(e.message || "Could not create knockout bracket.")
     }
-  }
-
-  async function saveKnockoutResultAndAdvance() {
-    const target = matches.find(m => String(m.id) === String(koMatchId))
-    if (!target) return setKoMsg("Select a knockout tie first.")
-    if (!target.home_id || !target.away_id) return setKoMsg("This tie is still waiting for both teams.")
-    const hs = num(koHomeScore)
-    const as = num(koAwayScore)
-    if (hs == null || as == null) return setKoMsg("Enter both Home and Away goals.")
-    const hp = num(koHomePens)
-    const ap = num(koAwayPens)
-
-    let winnerId = null
-    if (hs > as) winnerId = target.home_id
-    else if (as > hs) winnerId = target.away_id
-    else if (hp != null && ap != null && hp !== ap) winnerId = hp > ap ? target.home_id : target.away_id
-
-    if (!winnerId) return setKoMsg("Tie is level. Enter penalty shootout scores to decide the winner.")
-
-    const warning = resetWarning(planKnockoutChange(matches, target, winnerId).reset, name)
-    if ((target.status === "played" || warning) && !confirm("Save this result?" + warning)) return
-
-    try {
-      await applyKnockoutChange(supabase, matches, target,
-        { home_score: hs, away_score: as, home_pens: hp, away_pens: ap, status: "played" }, winnerId)
-      setKoMsg(`Saved result & advanced ${name(winnerId) || "winner"}.`)
-      setKoMatchId(""); setKoHomeScore(""); setKoAwayScore(""); setKoHomePens(""); setKoAwayPens("")
-    } catch (e) {
-      setKoMsg(e.message || "Failed to update knockout tie.")
-    }
-    await load()
   }
 
   function parseEntrantsLocally(raw) {
@@ -1332,6 +1340,23 @@ async function handleParseEntrantsWithAi() {
     setRatingBusy(false)
   }
 
+  const legsChooser = size => (
+    <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+      <label className="admin-label">Matches per tie</label>
+      {getKoRoundSequence(size).map(r => (
+        <div className="admin-toggle admin-legs" key={r}>
+          <span>{ROUND_NAMES[r]}</span>
+          {[1, 2].map(n => (
+            <button key={n} type="button" className={`alt ${(legsByRound[r] || 1) === n ? 'is-on' : ''}`}
+              onClick={() => setLegsByRound(v => ({ ...v, [r]: n }))}>
+              {n === 1 ? '1 match' : 'Home & away'}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+
   const poss = Number(form.h.possession || 0) + Number(form.a.possession || 0)
   const formatStatLabel = (k) =>
     k
@@ -1833,8 +1858,8 @@ async function handleParseEntrantsWithAi() {
       <AdminPopup open={panel === "results"} onClose={() => setPanel(null)}>
         <section className="admin-card">
         <h2>Enter or Fix Results</h2>
-        <input type="file" accept="image/*" onChange={e => setFile(e.target.files[0])} />
-        <button disabled={!file || busy} onClick={readShot}>Read screenshot</button>
+        <label className="admin-label">Upload the match screenshot</label>
+        <input key={shotKey} type="file" accept="image/*" disabled={busy} onChange={e => readShot(e.target.files[0])} />
         {msg && <p className="warn">{msg}</p>}
         {read && <p>Screenshot shows {read.left.name} {read.left.score} : {read.right.score} {read.right.name}</p>}
         {read && !read.full_time && <p className="warn">This may not be a full time screen.</p>}
@@ -1845,7 +1870,7 @@ async function handleParseEntrantsWithAi() {
             To play ({openMatches.length})
           </button>
           <button type="button" className={`alt ${showPlayed ? 'is-on' : ''}`}
-            onClick={() => { setShowPlayed(true); setMatchId(''); setForm(EMPTY); setRead(null); setMsg('') }}>
+            onClick={() => { setShowPlayed(true); setMatchId(''); setForm(EMPTY); setRead(null); setFile(null); setShotKey(k => k + 1); setMsg('') }}>
             Played: fix ({playedMatches.length})
           </button>
         </div>
@@ -1863,7 +1888,7 @@ async function handleParseEntrantsWithAi() {
               {match ? (
                 <>
                   <span className="fx-badge">
-                    {match.stage === 'league' ? `MD${match.matchday}` : (match.round || match.stage || 'CUP').toUpperCase()}
+                    {tagOf(match)}
                   </span>
                   <span className="fx-pair">{name(match.home_id)} vs {name(match.away_id)}</span>
                 </>
@@ -1883,7 +1908,7 @@ async function handleParseEntrantsWithAi() {
               ) : (
                 listMatches.map((m, idx) => {
                   const active = String(m.id) === String(matchId)
-                  const tag = m.stage === 'league' ? `MD${m.matchday}` : (m.round || m.stage || 'CUP').toUpperCase()
+                  const tag = tagOf(m)
                   return (
                     <button
                       key={m.id}
@@ -1933,14 +1958,16 @@ async function handleParseEntrantsWithAi() {
                 {field('as', name(match.away_id))}
               </div>
 
-              {match.stage !== 'league' && (
+              {match.stage !== 'league' && !(match.tie_legs === 2 && match.leg === 1) && (
                 <div className="admin-stat-row is-highlight">
                   {field('hp', `${name(match.home_id)} Penalties`)}
-                  <span className="admin-stat-label">Penalties</span>
+                  <span className="admin-stat-label">Pens (if level)</span>
                   {field('ap', `${name(match.away_id)} Penalties`)}
                 </div>
               )}
 
+              <details>
+              <summary className="admin-label">Match stats ({KEYS.length}), tap to check</summary>
               {KEYS.map((k) => (
                 <div className="admin-stat-row" key={k}>
                   {stat('h', k, name(match.home_id))}
@@ -1948,6 +1975,7 @@ async function handleParseEntrantsWithAi() {
                   {stat('a', k, name(match.away_id))}
                 </div>
               ))}
+              </details>
             </div>
 
             {poss > 0 && Math.abs(poss - 100) > 1 && (
@@ -2138,6 +2166,7 @@ async function handleParseEntrantsWithAi() {
             { value: 2, label: "Final · 2 teams", badge: "2" },
           ]}
         />
+        {legsChooser(koSize)}
         <div className="admin-btn-row" style={{ marginTop: 10 }}>
           <button type="button" className="admin-btn-primary" onClick={generateKnockoutBracket}>
             Create Bracket
@@ -2173,6 +2202,7 @@ async function handleParseEntrantsWithAi() {
                     <button type="button" className="admin-btn-secondary" disabled={i === qualList.length - 1} onClick={() => moveQual(i, 1)}>↓</button>
                   </div>
                 ))}
+                {legsChooser(qualCount)}
                 <div className="admin-btn-row" style={{ marginTop: 6 }}>
                   <button
                     type="button"
@@ -2188,68 +2218,33 @@ async function handleParseEntrantsWithAi() {
         )}
         {koMsg && <p className="warn" style={{ marginTop: 10 }}>{koMsg}</p>}
 
-        {matches.some(m => m.stage && m.stage !== "league") && (
-          <div style={{ marginTop: 16 }}>
-            <label className="admin-label">Select Knockout Tie to Progress</label>
-            <AdminPillSelect
-              value={koMatchId}
-              onChange={val => {
-                setKoMatchId(val)
-                const m = matches.find(x => String(x.id) === String(val))
-                setKoHomeScore(m?.home_score ?? "")
-                setKoAwayScore(m?.away_score ?? "")
-                setKoHomePens(m?.home_pens ?? "")
-                setKoAwayPens(m?.away_pens ?? "")
-              }}
-              placeholder="Pick knockout fixture"
-              menuZIndex={133}
-              options={matches
-                .filter(m => m.stage && m.stage !== "league")
-                .map(m => ({
-                  value: String(m.id),
-                  label: `${name(m.home_id) || "TBD"} vs ${name(m.away_id) || "TBD"}`,
-                  badge: String(m.round || m.stage || "KO").toUpperCase(),
-                }))}
-            />
-            <div className="admin-btn-row" style={{ marginTop: 10, gap: 8 }}>
-              <input
-                type="number"
-                className="admin-input"
-                placeholder="Home goals"
-                value={koHomeScore}
-                onChange={e => setKoHomeScore(e.target.value)}
-              />
-              <input
-                type="number"
-                className="admin-input"
-                placeholder="Away goals"
-                value={koAwayScore}
-                onChange={e => setKoAwayScore(e.target.value)}
-              />
-            </div>
-            <div className="admin-btn-row" style={{ marginTop: 8, gap: 8 }}>
-              <input
-                type="number"
-                className="admin-input"
-                placeholder="Home pens (optional)"
-                value={koHomePens}
-                onChange={e => setKoHomePens(e.target.value)}
-              />
-              <input
-                type="number"
-                className="admin-input"
-                placeholder="Away pens (optional)"
-                value={koAwayPens}
-                onChange={e => setKoAwayPens(e.target.value)}
-              />
-            </div>
-            <div className="admin-btn-row" style={{ marginTop: 10 }}>
-              <button type="button" className="admin-btn-primary" onClick={saveKnockoutResultAndAdvance}>
-                Save Result &amp; Advance Winner
-              </button>
-            </div>
+        {knockoutRounds(matches).map(({ key, ties }) => (
+          <div key={key} style={{ display: "grid", gap: 8, marginTop: 14 }}>
+            <label className="admin-label">{ROUND_NAMES[key] || key}</label>
+            {ties.map(legs => {
+              const [x, y] = [legs[0].home_id, legs[0].away_id]
+              const winner = tieWinner(legs)
+              const played = legs.some(m => m.status === 'played')
+              return (
+                <div className="admin-tie" key={legs[0].id}>
+                  <div className="admin-tie-head">
+                    <strong>{name(x) || "TBD"} v {name(y) || "TBD"}</strong>
+                    <span>
+                      {legs[0].tie_legs === 2 && played ? `Total ${goalsFor(legs, x)}-${goalsFor(legs, y)}` : ""}
+                      {winner ? ` · ${name(winner)} through` : ""}
+                    </span>
+                  </div>
+                  {legs.map(m => (
+                    <button key={m.id} type="button" className="alt admin-leg" disabled={!m.home_id || !m.away_id} onClick={() => openResult(m)}>
+                      <span>{m.tie_legs === 2 ? `Leg ${m.leg}: ` : ""}{name(m.home_id) || "TBD"} v {name(m.away_id) || "TBD"}</span>
+                      <b>{m.status === 'played' ? `${m.home_score}-${m.away_score} · Edit` : !m.home_id || !m.away_id ? "Waiting" : "Add result"}</b>
+                    </button>
+                  ))}
+                </div>
+              )
+            })}
           </div>
-        )}
+        ))}
       </section>
       </AdminPopup>
 
@@ -2273,7 +2268,7 @@ async function handleParseEntrantsWithAi() {
             ...matches.map(m => ({
               value: String(m.id),
               label: `${name(m.home_id)} v ${name(m.away_id)}`,
-              badge: m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase(),
+              badge: tagOf(m),
             })),
           ]}
         />

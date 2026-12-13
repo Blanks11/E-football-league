@@ -1,34 +1,13 @@
 import { useEffect, useRef } from 'react'
+import { knockoutRounds, tieWinner, goalsFor, ROUND_NAMES } from './koBracket.js'
 import './knockoutBracket.css'
-
-const ORDER = ['RO32', 'RO16', 'QF', 'SF', 'FINAL']
-const TITLES = { RO32: 'Round of 32', RO16: 'Round of 16', QF: 'Quarter-finals', SF: 'Semi-finals', FINAL: 'Final' }
-const roundOf = m => {
-  const r = String(m.round || m.stage || '').toUpperCase()
-  return r === 'KO8' ? 'QF' : r
-}
-const rank = r => (ORDER.indexOf(r) < 0 ? ORDER.length : ORDER.indexOf(r))
-
-function winnerSide(m) {
-  if (m.status !== 'played' || m.home_score == null || m.away_score == null) return null
-  if (m.home_score !== m.away_score) return m.home_score > m.away_score ? 'home' : 'away'
-  if (m.home_pens != null && m.away_pens != null && m.home_pens !== m.away_pens) {
-    return m.home_pens > m.away_pens ? 'home' : 'away'
-  }
-  return null
-}
 
 export default function KnockoutBracket({ matches, players, Crest }) {
   const scroller = useRef(null)
   const byId = new Map(players.map(p => [p.id, p]))
-  const rounds = [...new Set(matches.map(roundOf))]
-    .sort((x, y) => rank(x) - rank(y))
-    .map(key => ({
-      key,
-      ties: matches.filter(m => roundOf(m) === key).sort((x, y) => (x.slot || 0) - (y.slot || 0) || x.id - y.id),
-    }))
-  const current = Math.max(0, rounds.findIndex(r => r.ties.some(m => m.status !== 'played')))
-  const liveIndex = rounds.some(r => r.ties.some(m => m.status !== 'played')) ? current : rounds.length - 1
+  const rounds = knockoutRounds(matches)
+  const openAt = rounds.findIndex(r => r.ties.some(t => !tieWinner(t)))
+  const liveIndex = openAt < 0 ? rounds.length - 1 : openAt
 
   const show = i => {
     const box = scroller.current
@@ -38,21 +17,36 @@ export default function KnockoutBracket({ matches, players, Crest }) {
   useEffect(() => { show(liveIndex) }, [liveIndex, rounds.length])
 
   const final = rounds.find(r => r.key === 'FINAL')?.ties[0]
-  const side = final && winnerSide(final)
-  const champion = side ? byId.get(side === 'home' ? final.home_id : final.away_id) : null
+  const champion = final ? byId.get(tieWinner(final)) : null
 
-  const row = (m, which, win) => {
-    const id = m[which + '_id']
+  const row = (legs, id, index, winner) => {
     const player = byId.get(id)
-    const state = !win ? '' : win === which ? 'is-winner' : 'is-out'
+    const two = legs[0].tie_legs === 2
+    const last = legs[legs.length - 1]
+    const pens = last.status === 'played' ? (last.home_id === id ? last.home_pens : last.away_pens) : null
+    const anyPlayed = legs.some(m => m.status === 'played')
+    const goals = m => (m.status !== 'played' ? '-' : m.home_id === id ? m.home_score : m.away_score)
     return (
-      <div className={'kb-team ' + state} key={which + (id || 'tbd')}>
+      <div className={'kb-team ' + (!winner ? '' : winner === id ? 'is-winner' : 'is-out')} key={index + '-' + (id || 'tbd')}>
         <span className="kb-crest">{player ? <Crest player={player} /> : <i>?</i>}</span>
         <span className="kb-name">{player ? player.name : 'To be decided'}</span>
-        {m.status === 'played' && m[which + '_pens'] != null && <span className="kb-pens">({m[which + '_pens']})</span>}
-        <span className="kb-score">{m.status === 'played' ? m[which + '_score'] : '-'}</span>
+        {two && legs.map(m => <span className="kb-leg" key={m.id}>{id ? goals(m) : '-'}</span>)}
+        {pens != null && <span className="kb-pens">({pens})</span>}
+        <span className="kb-score">{id && anyPlayed ? goalsFor(legs, id) : '-'}</span>
       </div>
     )
+  }
+
+  const status = (legs, winner) => {
+    const two = legs[0].tie_legs === 2
+    const done = legs.filter(m => m.status === 'played').length
+    if (winner) {
+      if (goalsFor(legs, legs[0].home_id) === goalsFor(legs, legs[0].away_id)) return 'Won on penalties'
+      return two ? 'Won on total goals' : 'Full time'
+    }
+    if (!legs[0].home_id || !legs[0].away_id) return 'Waiting for winners'
+    if (two) return done ? done + ' of 2 legs played' : 'Home and away'
+    return 'To be played'
   }
 
   return (
@@ -77,7 +71,7 @@ export default function KnockoutBracket({ matches, players, Crest }) {
         <div className="kb-tabs">
           {rounds.map((r, i) => (
             <button key={r.key} type="button" className={i === liveIndex ? 'is-live' : ''} onClick={() => show(i)}>
-              {TITLES[r.key] || r.key}
+              {ROUND_NAMES[r.key] || r.key}
             </button>
           ))}
         </div>
@@ -87,23 +81,21 @@ export default function KnockoutBracket({ matches, players, Crest }) {
         <div className="kb-cols">
           {rounds.map((r, col) => (
             <div className={'kb-col' + (r.key === 'FINAL' ? ' is-final' : '')} key={r.key}>
-              <h3>{TITLES[r.key] || r.key}</h3>
+              <h3>{ROUND_NAMES[r.key] || r.key}</h3>
               <div className="kb-slots">
-                {r.ties.map((m, i) => {
-                  const win = winnerSide(m)
+                {r.ties.map((legs, i) => {
+                  const winner = tieWinner(legs)
+                  const [x, y] = [legs[0].home_id, legs[0].away_id]
                   return (
-                    <div className="kb-slot" key={m.id}>
-                      {col > 0 && <span className={'kb-in' + (m.home_id || m.away_id ? ' is-lit' : '')} aria-hidden="true" />}
-                      <article className={'kb-tie' + (win ? ' is-done' : '')} style={{ animationDelay: (col * 140 + i * 50) + 'ms' }}>
-                        {row(m, 'home', win)}
-                        {row(m, 'away', win)}
-                        <footer>
-                          {win ? (m.home_score === m.away_score ? 'Won on penalties' : 'Full time')
-                            : m.home_id && m.away_id ? 'To be played' : 'Waiting for winners'}
-                        </footer>
+                    <div className="kb-slot" key={legs[0].id}>
+                      {col > 0 && <span className={'kb-in' + (x || y ? ' is-lit' : '')} aria-hidden="true" />}
+                      <article className={'kb-tie' + (winner ? ' is-done' : '')} style={{ animationDelay: (col * 140 + i * 50) + 'ms' }}>
+                        {row(legs, x, 0, winner)}
+                        {row(legs, y, 1, winner)}
+                        <footer>{status(legs, winner)}</footer>
                       </article>
                       {col < rounds.length - 1 && (
-                        <span className={'kb-out ' + (i % 2 ? 'is-lower' : 'is-upper') + (win ? ' is-lit' : '')} aria-hidden="true" />
+                        <span className={'kb-out ' + (i % 2 ? 'is-lower' : 'is-upper') + (winner ? ' is-lit' : '')} aria-hidden="true" />
                       )}
                     </div>
                   )

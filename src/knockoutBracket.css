@@ -78,3 +78,4 @@
   .kb *, .kb-champion { animation: none !important; }
   .kb-champion b { display: none; }
 }
+.kb-leg { min-width: 14px; text-align: center; font-size: 12px; opacity: 0.6; }
