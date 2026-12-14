@@ -60,7 +60,7 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
 
   const cols = columns.length
   const nameAt = columns.findIndex(n => n === 'Player' || n === 'Player / Club')
-  const unit = (W - P * 2 - 40) / (cols + 2.4 + (columns.includes('Last 3') ? 0.5 : 0))
+  const unit = (W - P * 2 - 40) / (cols + 2.4 + (columns.includes('Last 3') ? 0.2 : 0))
   const colX = i => P + 20 + unit * (i + (nameAt >= 0 && i > nameAt ? 2.4 : 0))
   let y = top
   if (!fixtureRows && !cards?.length) {
@@ -109,15 +109,15 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
         if (Array.isArray(v)) {
           // form guide: newest result is last and gets a ring
           v.forEach((res, j) => {
-            const bx = x + j * 33
+            const bx = x + j * 25
             const color = res === 'W' ? '#15803d' : res === 'L' ? '#dc2626' : '#6b7280'
-            box(bx, y + 17, 28, 28, 7, color)
-            text(res, bx + 14, y + 37, 16, '#ffffff', 'center')
+            box(bx, y + 21, 20, 20, 5, color)
+            text(res, bx + 10, y + 35, 12, '#ffffff', 'center')
             if (j === v.length - 1) {
               g.strokeStyle = color
-              g.lineWidth = 2
+              g.lineWidth = 1.5
               g.beginPath()
-              g.roundRect(bx - 3, y + 14, 34, 34, 9)
+              g.roundRect(bx - 2, y + 19, 24, 24, 7)
               g.stroke()
             }
           })
