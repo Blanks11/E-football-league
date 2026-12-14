@@ -466,6 +466,24 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
     [scopedPlayers, scopedMatches]
   )
 
+  // Last 3 league results per player, oldest first
+  const form = useMemo(() => {
+    const map = {}
+    scopedMatches
+      .filter((m) => (!m.stage || m.stage === 'league') && m.status === 'played' && m.home_score != null && m.away_score != null)
+      .sort((a, b) =>
+        Number(a.matchday ?? 0) - Number(b.matchday ?? 0) ||
+        (Date.parse(a.played_at) || 0) - (Date.parse(b.played_at) || 0) ||
+        String(a.id).localeCompare(String(b.id), undefined, { numeric: true }))
+      .forEach((m) => {
+        const diff = Number(m.home_score) - Number(m.away_score)
+        ;[[m.home_id, diff], [m.away_id, -diff]].forEach(([id, d]) => {
+          map[id] = [...(map[id] || []), d > 0 ? 'W' : d < 0 ? 'L' : 'D'].slice(-3)
+        })
+      })
+    return map
+  }, [scopedMatches])
+
   // Indicator reflects latest played match only: 'up' (win), 'down' (loss), 'none' (draw or unplayed -> grey line)
   const movement = useMemo(() => {
     const map = {}
@@ -1205,6 +1223,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                 <th className="num">GA</th>
                 <th className="num">GD</th>
                 <th className="num">Pts</th>
+                <th>Last 3</th>
               </tr>
             </thead>
             <tbody>
@@ -1237,6 +1256,11 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                     <td className="num">{row.ga}</td>
                     <td className="num">{row.gd > 0 ? `+${row.gd}` : row.gd}</td>
                     <td className="num"><b>{row.pts}</b></td>
+                    <td>
+                      <span className="efh-form" role="img" aria-label={`Last results, oldest first: ${(form[row.id] || []).join(' ') || 'none'}`}>
+                        {(form[row.id] || []).map((r, i) => <i key={i} className={`efh-form-${r}`}>{r}</i>)}
+                      </span>
+                    </td>
                   </tr>
                 )
               })}
@@ -1702,10 +1726,10 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                               filename: "tournament-standings.png",
                               title: "Tournament Standings",
                               subtitle: "Top 8 League Table",
-                              columns: ["#", "Player", "MP", "W", "D", "L", "GD", "PTS"],
+                              columns: ["#", "Player", "MP", "W", "D", "L", "GD", "PTS", "Last 3"],
                               rows: standings.slice(0, 8).map((p, idx) => ({
                                 crest: getPlayerCrest(p),
-                                cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gd, p.pts],
+                                cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gd, p.pts, form[p.id] || []],
                               })),
                             })
                           }
@@ -1837,10 +1861,10 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                         filename: "full-league-standings.png",
                         title: "Full League Standings",
                         subtitle: "Complete Standings Table",
-                        columns: ["#", "Player", "MP", "W", "D", "L", "GF", "GA", "GD", "PTS"],
+                        columns: ["#", "Player", "MP", "W", "D", "L", "GF", "GA", "GD", "PTS", "Last 3"],
                         rows: standings.map((p, idx) => ({
                           crest: getPlayerCrest(p),
-                          cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gf, p.ga, p.gd, p.pts],
+                          cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gf, p.ga, p.gd, p.pts, form[p.id] || []],
                         })),
                       })
                     }
