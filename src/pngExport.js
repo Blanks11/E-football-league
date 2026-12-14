@@ -1,9 +1,10 @@
+import { crestInitials, markCrestBroken } from './crests.js'
 const load = src => new Promise(done => {
   if (!src) return done(null)
   const i = new Image()
   i.crossOrigin = 'anonymous'
   i.onload = () => done(i)
-  i.onerror = () => done(null)
+  i.onerror = () => { markCrestBroken(src); done(null) }
   i.src = src
 })
 const THEMES = {
@@ -33,11 +34,21 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
     g.textAlign = align
     g.fillText(String(s ?? '-'), x, y, max)
   }
-  const crest = (url, x, y, size) => {
+  const crest = (url, x, y, size, label) => {
     const i = images.get(url)
-    if (!i) return
-    const k = size / Math.max(i.width, i.height)
-    g.drawImage(i, x - i.width * k / 2, y - i.height * k / 2, i.width * k, i.height * k)
+    if (!i) {
+      if (label === undefined) return
+      g.beginPath()
+      g.arc(x, y, size / 2, 0, Math.PI * 2)
+      g.fillStyle = c.head
+      g.fill()
+      text(crestInitials(label), x, y + size * 0.14, Math.round(size * 0.4), c.headInk, 'center', size * 0.8)
+      return
+    }
+    const iw = i.naturalWidth || i.width || size
+    const ih = i.naturalHeight || i.height || size
+    const k = size / Math.max(iw, ih)
+    g.drawImage(i, x - iw * k / 2, y - ih * k / 2, iw * k, ih * k)
   }
 
   g.fillStyle = c.bg
@@ -48,20 +59,20 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
   text(subtitle || 'eFootball League Hub', P, 166, 24, c.headInk, 'left', W - P * 2)
 
   const cols = columns.length
-  const nameAt = columns.findIndex(n => n === 'Player')
+  const nameAt = columns.findIndex(n => n === 'Player' || n === 'Player / Club')
   const unit = (W - P * 2 - 40) / (cols + 2.4)
   const colX = i => P + 20 + unit * (i + (nameAt >= 0 && i > nameAt ? 2.4 : 0))
   let y = top
   if (!fixtureRows && !cards?.length) {
-    columns.forEach((n, i) => text(n, colX(i), y + 24, 20, c.soft))
+    columns.forEach((n, i) => text(n, colX(i), y + 24, 20, c.soft, 'left', i === nameAt ? unit * 3.4 - 20 : unit - 8))
     y += 56
   }
   if (!items.length) text('Nothing to show yet', W / 2, y + 40, 28, c.soft, 'center')
   items.forEach((r, n) => {
     if (fixtureRows) {
       box(P, y, W - P * 2, 132, 34, c.card)
-      crest(r.homeCrest, P + 60, y + 58, 64)
-      crest(r.awayCrest, W - P - 60, y + 58, 64)
+      crest(r.homeCrest, P + 60, y + 58, 64, r.homeName)
+      crest(r.awayCrest, W - P - 60, y + 58, 64, r.awayName)
       text(r.homeName, P + 108, y + 68, 28, c.ink, 'left', 300)
       text(r.awayName, W - P - 108, y + 68, 28, c.ink, 'right', 300)
       box(W / 2 - 70, y + 30, 140, 56, 28, c.hi)
@@ -69,7 +80,7 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
       if (r.note) text(r.note, W / 2, y + 114, 18, c.note || c.soft, 'center', W - P * 4)
     } else if (cards?.length) {
       box(P, y, W - P * 2, 108, 34, c.card)
-      crest(r.crest, P + 60, y + 54, 62)
+      crest(r.crest, P + 60, y + 54, 62, r.m || r.k)
       text(r.k, P + 112, y + 42, 20, c.soft, 'left', 620)
       text(r.m, P + 112, y + 80, 26, c.ink, 'left', 620)
       text(r.v, W - P - 32, y + 70, 42, c.ink, 'right', 220)
@@ -79,8 +90,8 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
       r.cells.forEach((v, i) => {
         const ink = first ? c.topInk || c.hiInk : c.ink
         let x = colX(i)
-        if (i === nameAt && r.crest) { crest(r.crest, x + 18, y + 31, 36); x += 46 }
-        if (i === nameAt && first) {
+        if (i === nameAt) { crest(r.crest, x + 18, y + 31, 36, v); x += 46 }
+        if (i === nameAt && first && columns[nameAt] === 'Player') {
           g.font = '800 23px "Space Grotesk", system-ui, sans-serif'
           const cx = x + Math.min(g.measureText(String(v)).width, unit * 3.4 - 90) + 14
           const ck = 0.72
@@ -95,7 +106,7 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
           box(cx, y + 40 + 2 * ck, 34 * ck, 6 * ck, 2, '#7a5200')
           box(cx + 14 * ck, y + 40 - 11 * ck, 6 * ck, 6 * ck, 3, '#d7263d')
         }
-        text(v, x, y + 40, 23, ink, 'left', i === nameAt ? unit * 3.4 - (first ? 90 : 52) : unit - 8)
+        text(v, x, y + 40, 23, ink, 'left', i === nameAt ? unit * 3.4 - (first && columns[nameAt] === 'Player' ? 90 : 52) : unit - 8)
       })
     }
     y += step

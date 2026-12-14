@@ -11,6 +11,7 @@ import { normalizeFormat, normalizeStatus } from './sessionStore.js'
 import PublicHub from './PublicHub.jsx'
 import KnockoutBracket from './KnockoutBracket.jsx'
 import { downloadStatPng } from './pngExport.js'
+import { localCrestForClub, markCrestBroken, isCrestBroken, crestInitials } from './crests.js'
 import useLiveResults from './useLiveResults.js'
 
 
@@ -148,7 +149,7 @@ function getClubForPlayer(player) {
   return PLAYER_CLUB_INFO[key]?.club || ""
 }
 
-function getPlayerCrest(player) {
+function getPlayerCrestRaw(player) {
   if (!player) return ""
   if (player.crest_url) return player.crest_url
   if (player.crest) return player.crest
@@ -156,14 +157,21 @@ function getPlayerCrest(player) {
   return PLAYER_CLUB_INFO[key]?.crest || ""
 }
 
-function CrestIcon({ player }) {
-  const [imgFailed, setImgFailed] = useState(false)
-  const src = getPlayerCrest(player)
-  const club = getClubForPlayer(player)
-  const label = club && club !== "TBD" ? club : player?.name || "FC"
-  const initials = label.trim().slice(0, 2).toUpperCase()
+// Best usable crest: the saved link, or the local file for the same club once the link is known to fail
+function getPlayerCrest(player) {
+  const primary = getPlayerCrestRaw(player)
+  if (primary && isCrestBroken(primary)) return localCrestForClub(getClubForPlayer(player)) || primary
+  return primary
+}
 
-  if (src && !imgFailed) {
+function CrestIcon({ player }) {
+  const [step, setStep] = useState(0)
+  const club = getClubForPlayer(player)
+  const sources = [getPlayerCrestRaw(player), localCrestForClub(club)].filter((s, i, a) => s && a.indexOf(s) === i)
+  const label = club && club !== "TBD" ? club : player?.name || "FC"
+  const src = sources[step]
+
+  if (src) {
     return (
       <img
         src={src}
@@ -171,11 +179,11 @@ function CrestIcon({ player }) {
         loading="eager"
         decoding="async"
         className="crest-img"
-        onError={() => setImgFailed(true)}
+        onError={() => { markCrestBroken(src); setStep(step + 1) }}
       />
     )
   }
-  return <span className="crest-fallback">{initials}</span>
+  return <span className="crest-fallback">{crestInitials(label)}</span>
 }
 const QUALIFY_SPOTS = 8 // players who reach the knockout stage
 
@@ -2040,57 +2048,6 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                         </div>
                       )
                     })}
-                  </div>
-                </section>
-
-                <section className="section-card">
-                  <div className="card-header">
-                        <h2>Player Totals Breakdown</h2>
-                        <button type="button" className="link-btn" onClick={() => downloadStatPng({
-                          filename: "player-totals-breakdown.png",
-                          title: "Player Totals Breakdown",
-                          subtitle: "Goals, Assists, Passes, Tackles & Saves",
-                          columns: ["Player", "W", "GF", "Assists", "Tackles", "Saves"],
-                          rows: standings.map((p) => ({
-                            crest: getPlayerCrest(p),
-                            cells: [String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.w, p.gf, p.statTotals.assists ?? 0, p.statTotals.tackles ?? 0, p.statTotals.saves ?? 0],
-                          }))
-                        })}>Download PNG</button>
-                      </div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th className="sticky-col">Player</th>
-                          <th className="num">W</th>
-                          <th className="num">GF</th>
-                          <th className="num">Poss %</th>
-                          <th className="num">SOT</th>
-                          <th className="num">Pass</th>
-                          <th className="num">Tackles</th>
-                          <th className="num">Saves</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {standings.map((p) => {
-                          const avgPoss = p.statCounts.possession
-                            ? (p.statTotals.possession / p.statCounts.possession).toFixed(1)
-                            : '—'
-                          return (
-                            <tr key={p.id}>
-                              <td className="sticky-col"><span className="team-name-bold">{p.name}</span></td>
-                              <td className="num">{p.w}</td>
-                              <td className="num">{p.gf}</td>
-                              <td className="num">{avgPoss}</td>
-                              <td className="num">{p.statTotals.shots_on_target ?? 0}</td>
-                              <td className="num">{p.statTotals.successful_passes ?? 0}</td>
-                              <td className="num">{p.statTotals.tackles ?? 0}</td>
-                              <td className="num">{p.statTotals.saves ?? 0}</td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
                   </div>
                 </section>
 

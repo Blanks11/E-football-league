@@ -12,6 +12,7 @@ import {
 import { fetchSessions, createSessionRow, updateSessionStatus, deleteSessionRow } from './sessionsApi.js'
 import { planKnockoutChange, applyKnockoutChange, resetWarning, knockoutRounds, tieWinner, goalsFor, ROUND_NAMES, CLEARED } from './koBracket.js'
 import AdminPopup from './AdminPopup.jsx'
+import CrestFixer, { CrestCheck } from './CrestFixer.jsx'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
   'free_kicks','passes','successful_passes','crosses','interceptions','tackles','saves']
@@ -2091,6 +2092,7 @@ async function handleParseEntrantsWithAi() {
                         style={{ width: 28, height: 28, objectFit: "contain", borderRadius: 4, background: "rgba(255,255,255,0.06)", padding: 2, flexShrink: 0 }}
                       />
                     ) : null}
+                    {row.crest_url ? <CrestCheck url={row.crest_url} /> : null}
                     <input
                       className="admin-input"
                       style={{ borderRadius: 6 }}
@@ -2109,6 +2111,7 @@ async function handleParseEntrantsWithAi() {
           </div>
         )}
         {entrantMsg && <p className="warn" style={{ marginTop: 10 }}>{entrantMsg}</p>}
+        <CrestFixer players={players} sessionId={activeSessionId} presets={CLUB_CREST_PRESETS} onSaved={() => load(activeSessionId)} />
       </section>
       </AdminPopup>
 
