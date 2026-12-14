@@ -38,7 +38,7 @@ button:active{scale:.94}
 button:active{scale:1}
 }
 
-/* Form guide: last 5 results, newest on the right */
+/* Form guide: last 3 results, newest on the right */
 .efh-form{display:inline-flex;gap:4px;white-space:nowrap}
 .efh-form i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:800 10px/1 system-ui,sans-serif;color:#fff}
 .efh-form i:last-child{outline:2px solid currentColor;outline-offset:1px}

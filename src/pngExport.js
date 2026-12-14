@@ -60,7 +60,7 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
 
   const cols = columns.length
   const nameAt = columns.findIndex(n => n === 'Player' || n === 'Player / Club')
-  const unit = (W - P * 2 - 40) / (cols + 2.4)
+  const unit = (W - P * 2 - 40) / (cols + 2.4 + (columns.includes('Last 3') ? 0.5 : 0))
   const colX = i => P + 20 + unit * (i + (nameAt >= 0 && i > nameAt ? 2.4 : 0))
   let y = top
   if (!fixtureRows && !cards?.length) {
@@ -105,6 +105,23 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
           g.stroke()
           box(cx, y + 40 + 2 * ck, 34 * ck, 6 * ck, 2, '#7a5200')
           box(cx + 14 * ck, y + 40 - 11 * ck, 6 * ck, 6 * ck, 3, '#d7263d')
+        }
+        if (Array.isArray(v)) {
+          // form guide: newest result is last and gets a ring
+          v.forEach((res, j) => {
+            const bx = x + j * 33
+            const color = res === 'W' ? '#15803d' : res === 'L' ? '#dc2626' : '#6b7280'
+            box(bx, y + 17, 28, 28, 7, color)
+            text(res, bx + 14, y + 37, 16, '#ffffff', 'center')
+            if (j === v.length - 1) {
+              g.strokeStyle = color
+              g.lineWidth = 2
+              g.beginPath()
+              g.roundRect(bx - 3, y + 14, 34, 34, 9)
+              g.stroke()
+            }
+          })
+          return
         }
         text(v, x, y + 40, 23, ink, 'left', i === nameAt ? unit * 3.4 - (first && columns[nameAt] === 'Player' ? 90 : 52) : unit - 8)
       })

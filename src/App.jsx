@@ -466,7 +466,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
     [scopedPlayers, scopedMatches]
   )
 
-  // Last 5 league results per player, oldest first
+  // Last 3 league results per player, oldest first
   const form = useMemo(() => {
     const map = {}
     scopedMatches
@@ -478,7 +478,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
       .forEach((m) => {
         const diff = Number(m.home_score) - Number(m.away_score)
         ;[[m.home_id, diff], [m.away_id, -diff]].forEach(([id, d]) => {
-          map[id] = [...(map[id] || []), d > 0 ? 'W' : d < 0 ? 'L' : 'D'].slice(-5)
+          map[id] = [...(map[id] || []), d > 0 ? 'W' : d < 0 ? 'L' : 'D'].slice(-3)
         })
       })
     return map
@@ -1223,7 +1223,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                 <th className="num">GA</th>
                 <th className="num">GD</th>
                 <th className="num">Pts</th>
-                <th>Last 5</th>
+                <th>Last 3</th>
               </tr>
             </thead>
             <tbody>
@@ -1726,10 +1726,10 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                               filename: "tournament-standings.png",
                               title: "Tournament Standings",
                               subtitle: "Top 8 League Table",
-                              columns: ["#", "Player", "MP", "W", "D", "L", "GD", "PTS"],
+                              columns: ["#", "Player", "MP", "W", "D", "L", "GD", "PTS", "Last 3"],
                               rows: standings.slice(0, 8).map((p, idx) => ({
                                 crest: getPlayerCrest(p),
-                                cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gd, p.pts],
+                                cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gd, p.pts, form[p.id] || []],
                               })),
                             })
                           }
@@ -1861,10 +1861,10 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                         filename: "full-league-standings.png",
                         title: "Full League Standings",
                         subtitle: "Complete Standings Table",
-                        columns: ["#", "Player", "MP", "W", "D", "L", "GF", "GA", "GD", "PTS"],
+                        columns: ["#", "Player", "MP", "W", "D", "L", "GF", "GA", "GD", "PTS", "Last 3"],
                         rows: standings.map((p, idx) => ({
                           crest: getPlayerCrest(p),
-                          cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gf, p.ga, p.gd, p.pts],
+                          cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gf, p.ga, p.gd, p.pts, form[p.id] || []],
                         })),
                       })
                     }
