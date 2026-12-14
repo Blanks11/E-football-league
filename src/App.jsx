@@ -4,6 +4,7 @@ import { supabase } from './supabase.js'
 import Admin from './Admin.jsx'
 import AiBall from './AiBall.jsx'
 import './bottomNav.css'
+import './polish.css'
 import Crown from './Crown.jsx'
 import PwaInstallWidget from './PwaInstallWidget.jsx'
 import NavIcon from './NavIcons.jsx'
@@ -1196,7 +1197,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
               <tr>
                 <th>#</th>
                 <th className="sticky-col">Team / Player</th>
-                <th className="num">P</th>
+                <th className="num">MP</th>
                 <th className="num">W</th>
                 <th className="num">D</th>
                 <th className="num">L</th>
@@ -1581,13 +1582,14 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                 {visibleAnns.length > 0 ? (
                   <>
                     {visibleAnns.map((ann) => (
-                      <section key={ann.id} className="ct-spotlight" role="status" aria-live="polite">
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <section key={ann.id} className="ct-spotlight efh-ann" role="status" aria-live="polite">
+                        <div className="efh-ann-head">
                           <span className="admin-announcement-badge" data-announcement-scope="session">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 10v4h4l9 5V5l-9 5H3zm15-1v6a3.5 3.5 0 0 0 0-6zM6 15l1.5 6H11l-1.5-6z" /></svg>
                             {`${activePublicSession.name} Notice`}
                           </span>
                           {ann.expires_at && (
-                            <span style={{ fontSize: 11.5, color: "var(--ct-muted)" }}>
+                            <span className="efh-ann-until">
                               Until {new Date(Number(ann.expires_at)).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                             </span>
                           )}
@@ -1700,7 +1702,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                               filename: "tournament-standings.png",
                               title: "Tournament Standings",
                               subtitle: "Top 8 League Table",
-                              columns: ["#", "Player", "P", "W", "D", "L", "GD", "PTS"],
+                              columns: ["#", "Player", "MP", "W", "D", "L", "GD", "PTS"],
                               rows: standings.slice(0, 8).map((p, idx) => ({
                                 crest: getPlayerCrest(p),
                                 cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gd, p.pts],
@@ -1835,7 +1837,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                         filename: "full-league-standings.png",
                         title: "Full League Standings",
                         subtitle: "Complete Standings Table",
-                        columns: ["#", "Player", "P", "W", "D", "L", "GF", "GA", "GD", "PTS"],
+                        columns: ["#", "Player", "MP", "W", "D", "L", "GF", "GA", "GD", "PTS"],
                         rows: standings.map((p, idx) => ({
                           crest: getPlayerCrest(p),
                           cells: [idx + 1, String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.mp ?? 0, p.w, p.d, p.l, p.gf, p.ga, p.gd, p.pts],

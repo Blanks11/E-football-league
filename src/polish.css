@@ -1,0 +1,39 @@
+/* Red pulsing live dot */
+.live-dot{position:relative;display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff2d3d!important;box-shadow:0 0 8px #ff2d3d;animation:efh-beat 1.2s ease-in-out infinite!important}
+.live-dot::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #ff2d3d;animation:efh-ring 1.2s ease-out infinite}
+@keyframes efh-beat{50%{scale:1.25}}
+@keyframes efh-ring{from{transform:scale(1);opacity:.9}to{transform:scale(3);opacity:0}}
+
+/* Announcement: broadcast banner */
+.ct-spotlight.efh-ann{position:relative;overflow:hidden;padding:0 0 16px!important;background:#10182b!important;border:2px solid #ffc53d!important;border-radius:14px!important;color:#fff!important;animation:efh-drop .6s cubic-bezier(.2,1.3,.4,1) backwards}
+.efh-ann-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:#ffc53d;color:#10182b}
+.efh-ann-head .admin-announcement-badge{display:flex;align-items:center;gap:8px;background:none!important;border:0!important;padding:0!important;color:#10182b!important;font-weight:800;font-size:14px}
+.efh-ann-head svg{animation:efh-shake 3s ease-in-out .6s infinite;transform-origin:20% 60%}
+.efh-ann-until{font-size:11.5px;font-weight:600}
+.efh-ann .ct-spotlight-title{margin:14px 16px!important;color:#fff!important;font-size:20px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.efh-ann .ct-cta-btn{margin:0 16px}
+.efh-ann::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);pointer-events:none;animation:efh-sweep 4s ease-in-out .7s infinite}
+@keyframes efh-drop{from{opacity:0;transform:translateY(-24px) scale(.96)}}
+@keyframes efh-shake{0%,20%,100%{rotate:0deg}4%,12%{rotate:-18deg}8%,16%{rotate:14deg}}
+@keyframes efh-sweep{0%{left:-60%}35%,100%{left:130%}}
+
+/* Page and table motion */
+main>*{animation:efh-rise .45s cubic-bezier(.2,.8,.2,1) backwards}
+tbody tr{animation:efh-slide .4s ease-out backwards}
+tbody tr:nth-child(2){animation-delay:.05s}
+tbody tr:nth-child(3){animation-delay:.1s}
+tbody tr:nth-child(4){animation-delay:.15s}
+tbody tr:nth-child(5){animation-delay:.2s}
+tbody tr:nth-child(6){animation-delay:.25s}
+tbody tr:nth-child(7){animation-delay:.3s}
+tbody tr:nth-child(n+8){animation-delay:.35s}
+@keyframes efh-rise{from{opacity:0;transform:translateY(22px)}}
+@keyframes efh-slide{from{opacity:0;transform:translateX(-28px)}}
+button{transition:scale .15s ease}
+button:active{scale:.94}
+
+@media (prefers-reduced-motion:reduce){
+.live-dot,.live-dot::after,.efh-ann,.efh-ann::after,.efh-ann-head svg,main>*,tbody tr{animation:none!important}
+.efh-ann::after{display:none}
+button:active{scale:1}
+}
