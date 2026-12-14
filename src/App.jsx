@@ -6,10 +6,31 @@ import AiBall from './AiBall.jsx'
 import './bottomNav.css'
 import Crown from './Crown.jsx'
 import PwaInstallWidget from './PwaInstallWidget.jsx'
+import NavIcon from './NavIcons.jsx'
 import H2HComparator from './H2HComparator.jsx'
 import { subscribeConnection } from './netGuard.js'
 import { normalizeFormat, normalizeStatus } from './sessionStore.js'
 import PublicHub from './PublicHub.jsx'
+
+function ThemeTopBtn() {
+  const read = () => document.documentElement.dataset.theme === "dark";
+  const [dark, setDark] = useState(read);
+  useEffect(() => {
+    const obs = new MutationObserver(() => setDark(read()));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => obs.disconnect();
+  }, []);
+  return (
+    <button
+      type="button"
+      className="efh-theme-btn"
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      onClick={() => document.querySelector(".theme-toggle")?.click()}
+    >
+      <NavIcon name={dark ? "sun" : "moon"} size={18} />
+    </button>
+  );
+}
 import KnockoutBracket from './KnockoutBracket.jsx'
 import { downloadStatPng } from './pngExport.js'
 import { localCrestForClub, markCrestBroken, isCrestBroken, crestInitials } from './crests.js'
@@ -1256,12 +1277,12 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
     <main>
       <nav className="efh-bottom-nav" aria-label="Main navigation">
         {[
-          { id: "home", label: "Home", icon: "🏠" },
+          { id: "home", label: "Home", icon: "home" },
           isKnockoutFormat
-            ? { id: "knockout", label: "Bracket", icon: "🏆" }
-            : { id: "standings", label: "Standings", icon: "📊" },
-          { id: "matchdays", label: "Matches", icon: "⚽" },
-          { id: "stats", label: "Stats", icon: "⭐" },
+            ? { id: "knockout", label: "Bracket", icon: "bracket" }
+            : { id: "standings", label: "Standings", icon: "standings" },
+          { id: "matchdays", label: "Matches", icon: "matches" },
+          { id: "stats", label: "Stats", icon: "stats" },
         ].map((item) => {
           const on = tab === item.id || (item.id === "matchdays" && tab === "matches");
           return (
@@ -1272,7 +1293,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
               aria-current={on ? "page" : undefined}
               onClick={() => { setDrawerOpen(false); setTab(item.id); window.scrollTo({ top: 0 }); }}
             >
-              <span className="efh-bn-icon" aria-hidden="true">{item.icon}</span>
+              <span className="efh-bn-icon" aria-hidden="true"><NavIcon name={item.icon} /></span>
               <span className="efh-bn-label">{item.label}</span>
             </button>
           );
@@ -1283,7 +1304,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
           aria-expanded={drawerOpen}
           onClick={() => { menuOpenedAtRef.current = Date.now(); setDrawerOpen((prev) => !prev); }}
         >
-          <span className="efh-bn-icon" aria-hidden="true">☰</span>
+          <span className="efh-bn-icon" aria-hidden="true"><NavIcon name="more" /></span>
           <span className="efh-bn-label">More</span>
         </button>
       </nav>
@@ -1307,6 +1328,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
           </button>
         </div>
         <div className="ct-topbar-right">
+          <ThemeTopBtn />
           {activePublicSession && (
             <button
               type="button"
