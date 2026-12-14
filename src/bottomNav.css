@@ -16,7 +16,7 @@ main{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 /* old floating theme button is hidden, the top bar button clicks it */
 .theme-toggle{display:none!important}
 .ct-topbar-right{display:flex;align-items:center;gap:8px}
-.efh-theme-btn{display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#ffd21f;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.efh-theme-btn{position:absolute;left:10px;top:50%;margin-top:-17px;z-index:2;display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#ffd21f;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html[data-theme="light"] .efh-theme-btn{border-color:rgba(6,6,107,.3);background:rgba(6,6,107,.08);color:#06066b}
 /* install pop up */
 .efh-install-backdrop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55)}
@@ -29,3 +29,4 @@ html[data-theme="light"] .efh-install-popup{background:#fff;color:#12151c}
 .efh-install-actions{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .efh-install-go{padding:12px;border:0;border-radius:10px;background:#ffd21f;color:#12151c;font-weight:800;font-size:15px;cursor:pointer}
 .efh-install-later{padding:10px;border:0;border-radius:10px;background:transparent;color:inherit;opacity:.75;font-size:14px;cursor:pointer}
+:where(.ct-topbar){position:relative}

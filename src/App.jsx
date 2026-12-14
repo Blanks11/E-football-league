@@ -1312,6 +1312,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
 
       <AiBall messages={messages} busy={chatBusy} onAsk={askText} />
       <header className="ct-topbar">
+        <ThemeTopBtn />
         <div className="ct-topbar-left">
           <button
             type="button"
@@ -1328,7 +1329,6 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
           </button>
         </div>
         <div className="ct-topbar-right">
-          <ThemeTopBtn />
           {activePublicSession && (
             <button
               type="button"
