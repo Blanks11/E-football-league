@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { crestInitials } from "./crests.js";
 
 function loadImageSafe(src) {
   return new Promise((resolve) => {
@@ -11,28 +12,40 @@ function loadImageSafe(src) {
   });
 }
 
-function drawCrestCircle(ctx, img, fallbackText, cx, cy, radius, accentColor = "#facc15") {
+const H2H_FONT = '"Space Grotesk", system-ui, -apple-system, sans-serif';
+
+function h2hPalette() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  return dark
+    ? { bg: "#111318", head: "#2b303c", headInk: "#ffffff", card: "#1d2129", ink: "#f3f4f6", soft: "#9ca3af", line: "rgba(255,255,255,0.1)", altRow: "rgba(255,255,255,0.04)", ringA: "#ffd21f", textA: "#ffd21f", ringB: "#e5e7eb", textB: "#e5e7eb", pill: "#e5e7eb", pillInk: "#111318", win: "#4ade80", crestBg: "#111318" }
+    : { bg: "#c7cbd7", head: "#06066b", headInk: "#ffffff", card: "#dde0e9", ink: "#06066b", soft: "rgba(6,6,107,0.7)", line: "rgba(6,6,107,0.16)", altRow: "rgba(6,6,107,0.06)", ringA: "#ffd21f", textA: "#06066b", ringB: "#06066b", textB: "#06066b", pill: "#ffd21f", pillInk: "#06066b", win: "#15803d", crestBg: "#dde0e9" };
+}
+
+function drawCrestCircle(ctx, img, fallbackText, cx, cy, radius, ring, P) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fillStyle = "#0b1936";
+  ctx.fillStyle = P.crestBg;
   ctx.fill();
   ctx.lineWidth = 4;
-  ctx.strokeStyle = accentColor;
+  ctx.strokeStyle = ring;
   ctx.stroke();
 
   if (img) {
     ctx.beginPath();
     ctx.arc(cx, cy, radius - 5, 0, Math.PI * 2);
     ctx.clip();
-    const pad = 8;
-    ctx.drawImage(img, cx - radius + pad, cy - radius + pad, (radius - pad) * 2, (radius - pad) * 2);
+    const iw = img.naturalWidth || img.width || 1;
+    const ih = img.naturalHeight || img.height || 1;
+    const size = (radius - 8) * 2;
+    const k = Math.min(size / iw, size / ih);
+    ctx.drawImage(img, cx - (iw * k) / 2, cy - (ih * k) / 2, iw * k, ih * k);
   } else {
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "800 28px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = P.ink;
+    ctx.font = `800 28px ${H2H_FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(String(fallbackText || "FC").slice(0, 3).toUpperCase(), cx, cy + 1);
+    ctx.fillText(crestInitials(fallbackText), cx, cy + 1);
   }
   ctx.restore();
 }
@@ -55,9 +68,11 @@ async function exportEfootballH2hPng({
   crestB,
   h2hSummary,
 }) {
+  const P = h2hPalette();
+  const F = (weight, size) => `${weight} ${size}px ${H2H_FONT}`;
   const width = 1280;
   const fixturesCount = Math.min(h2hSummary.meetings.length, 6);
-  const height = 740 + (fixturesCount > 0 ? 52 + fixturesCount * 42 : 44);
+  const height = 750 + (fixturesCount > 0 ? 100 + fixturesCount * 42 : 46);
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -69,111 +84,89 @@ async function exportEfootballH2hPng({
     loadImageSafe(crestB),
     loadImageSafe("/hero-logo.png"),
   ]);
+  await document.fonts?.ready;
 
-  // Base eFootball navy + electric yellow broadcast backdrop
-  const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-  bgGrad.addColorStop(0, "#051129");
-  bgGrad.addColorStop(0.55, "#0a1f4d");
-  bgGrad.addColorStop(1, "#061433");
-  ctx.fillStyle = bgGrad;
+  // Page and header band (same look as the other downloads)
+  ctx.fillStyle = P.bg;
   ctx.fillRect(0, 0, width, height);
-
-  // Angled broadcast stripes inspired by eFootball match comparison sheets
-  ctx.save();
-  ctx.fillStyle = "rgba(250, 204, 21, 0.14)";
+  ctx.fillStyle = P.head;
   ctx.beginPath();
-  ctx.moveTo(0, 155);
-  ctx.lineTo(290, 155);
-  ctx.lineTo(175, 315);
-  ctx.lineTo(0, 315);
-  ctx.closePath();
+  ctx.roundRect(0, 0, width, 150, [0, 0, 44, 44]);
+  ctx.fill();
+  roundRectPath(ctx, 56, 24, 120, 10, 5);
+  ctx.fillStyle = "#ffd21f";
   ctx.fill();
 
-  ctx.fillStyle = "rgba(250, 204, 21, 0.12)";
-  ctx.beginPath();
-  ctx.moveTo(width - 285, 155);
-  ctx.lineTo(width, 155);
-  ctx.lineTo(width, 315);
-  ctx.lineTo(width - 175, 315);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#ffd21f";
+  ctx.font = F(800, 18);
+  ctx.fillText("EFOOTBALL LEAGUE HUB · HEAD-TO-HEAD", 56, 64);
 
-  // Top broadcast header bar
-  ctx.fillStyle = "#facc15";
-  ctx.fillRect(0, 0, width, 10);
+  ctx.fillStyle = P.headInk;
+  ctx.font = F(900, 38);
+  ctx.fillText(`${playerA.name}  VS  ${playerB.name}`, 56, 106, width - 112);
 
-  ctx.fillStyle = "#facc15";
-  ctx.font = "800 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText("EFOOTBALL LEAGUE HUB · HEAD-TO-HEAD DOSSIER", 56, 52);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 38px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`${playerA.name}  VS  ${playerB.name}`, 56, 98);
-
-  ctx.fillStyle = "#cbd5e1";
-  ctx.font = "600 20px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.font = F(600, 20);
   ctx.fillText(
     `${h2hSummary.totalPlayed} Played · ${h2hSummary.draws} Draws · ${h2hSummary.meetings.length} Total Direct Meetings`,
     56,
-    130
+    136
   );
 
-  // Main comparison banner with both crests & H2H record
-  roundRectPath(ctx, 56, 158, width - 112, 232, 22);
-  ctx.fillStyle = "rgba(8, 22, 54, 0.92)";
+  // Main comparison banner with both crests and the H2H record
+  roundRectPath(ctx, 56, 164, width - 112, 232, 28);
+  ctx.fillStyle = P.card;
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+  ctx.strokeStyle = P.line;
   ctx.stroke();
 
   const clubA = playerA.club_name || playerA.club || "Club A";
   const clubB = playerB.club_name || playerB.club || "Club B";
 
-  // Left side (Manager A)
-  drawCrestCircle(ctx, imgA, clubA, 175, 274, 54, "#facc15");
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 28px system-ui, -apple-system, sans-serif";
+  // Left side
+  drawCrestCircle(ctx, imgA, clubA, 175, 280, 54, P.ringA, P);
   ctx.textAlign = "left";
-  ctx.fillText(playerA.name, 248, 252);
-  ctx.fillStyle = "#facc15";
-  ctx.font = "700 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText(clubA, 248, 280);
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`${h2hSummary.winsA} Wins`, 248, 316);
+  ctx.fillStyle = P.ink;
+  ctx.font = F(800, 28);
+  ctx.fillText(playerA.name, 248, 258, 300);
+  ctx.fillStyle = P.textA;
+  ctx.font = F(700, 18);
+  ctx.fillText(clubA, 248, 286, 300);
+  ctx.fillStyle = P.ink;
+  ctx.font = F(800, 22);
+  ctx.fillText(`${h2hSummary.winsA} Wins`, 248, 322);
 
-  // Center tally
+  // Centre tally
   ctx.textAlign = "center";
-  ctx.fillStyle = "#facc15";
-  ctx.font = "900 42px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`${h2hSummary.winsA} - ${h2hSummary.draws} - ${h2hSummary.winsB}`, width / 2, 256);
-
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "700 15px system-ui, -apple-system, sans-serif";
-  ctx.fillText("WINS · DRAWS · WINS", width / 2, 286);
-
-  roundRectPath(ctx, width / 2 - 84, 304, 168, 34, 17);
-  ctx.fillStyle = "rgba(250, 204, 21, 0.16)";
+  ctx.fillStyle = P.ink;
+  ctx.font = F(900, 42);
+  ctx.fillText(`${h2hSummary.winsA} - ${h2hSummary.draws} - ${h2hSummary.winsB}`, width / 2, 262);
+  ctx.fillStyle = P.soft;
+  ctx.font = F(700, 15);
+  ctx.fillText("WINS · DRAWS · WINS", width / 2, 292);
+  roundRectPath(ctx, width / 2 - 84, 310, 168, 34, 17);
+  ctx.fillStyle = P.pill;
   ctx.fill();
-  ctx.fillStyle = "#fde047";
-  ctx.font = "800 16px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`${h2hSummary.totalPlayed} PLAYED`, width / 2, 326);
+  ctx.fillStyle = P.pillInk;
+  ctx.font = F(800, 16);
+  ctx.fillText(`${h2hSummary.totalPlayed} PLAYED`, width / 2, 332);
 
-  // Right side (Manager B)
-  drawCrestCircle(ctx, imgB, clubB, width - 175, 274, 54, "#38bdf8");
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 28px system-ui, -apple-system, sans-serif";
+  // Right side
+  drawCrestCircle(ctx, imgB, clubB, width - 175, 280, 54, P.ringB, P);
   ctx.textAlign = "right";
-  ctx.fillText(playerB.name, width - 248, 252);
-  ctx.fillStyle = "#38bdf8";
-  ctx.font = "700 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText(clubB, width - 248, 280);
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`${h2hSummary.winsB} Wins`, width - 248, 316);
+  ctx.fillStyle = P.ink;
+  ctx.font = F(800, 28);
+  ctx.fillText(playerB.name, width - 248, 258, 300);
+  ctx.fillStyle = P.textB;
+  ctx.font = F(700, 18);
+  ctx.fillText(clubB, width - 248, 286, 300);
+  ctx.fillStyle = P.ink;
+  ctx.font = F(800, 22);
+  ctx.fillText(`${h2hSummary.winsB} Wins`, width - 248, 322);
 
-  // Full Head-to-Head Stat Rows (eFootball broadcast table style)
+  // Head-to-head stat rows
   const statRows = [
     ["H2H Goals Scored", String(h2hSummary.goalsA), String(h2hSummary.goalsB)],
     ["Biggest Win", h2hSummary.biggestA, h2hSummary.biggestB],
@@ -182,47 +175,48 @@ async function exportEfootballH2hPng({
     ["Goals Against (Season)", String(playerA.ga ?? 0), String(playerB.ga ?? 0)],
   ];
 
-  const tableTop = 414;
+  const tableTop = 420;
   const rowH = 54;
-  roundRectPath(ctx, 56, tableTop, width - 112, statRows.length * rowH + 16, 18);
-  ctx.fillStyle = "rgba(6, 17, 42, 0.9)";
+  roundRectPath(ctx, 56, tableTop, width - 112, statRows.length * rowH + 16, 22);
+  ctx.fillStyle = P.card;
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+  ctx.strokeStyle = P.line;
   ctx.stroke();
 
   statRows.forEach(([label, valA, valB], idx) => {
     const y = tableTop + 10 + idx * rowH;
     if (idx % 2 === 0) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
-      ctx.fillRect(68, y, width - 136, rowH - 4);
+      roundRectPath(ctx, 68, y, width - 136, rowH - 4, 14);
+      ctx.fillStyle = P.altRow;
+      ctx.fill();
     }
     ctx.textAlign = "left";
-    ctx.fillStyle = "#facc15";
-    ctx.font = "800 24px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = P.textA;
+    ctx.font = F(800, 24);
     ctx.fillText(valA, 100, y + 33);
 
     ctx.textAlign = "center";
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "700 20px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = P.ink;
+    ctx.font = F(700, 20);
     ctx.fillText(label, width / 2, y + 32);
 
     ctx.textAlign = "right";
-    ctx.fillStyle = "#38bdf8";
-    ctx.font = "800 24px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = P.textB;
+    ctx.font = F(800, 24);
     ctx.fillText(valB, width - 100, y + 33);
   });
 
-  // Direct Fixtures section inside PNG
+  // Direct fixtures
   const fixTop = tableTop + statRows.length * rowH + 34;
   ctx.textAlign = "left";
-  ctx.fillStyle = "#facc15";
-  ctx.font = "800 20px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = P.ink;
+  ctx.font = F(800, 20);
   ctx.fillText(`DIRECT FIXTURES (${h2hSummary.meetings.length})`, 56, fixTop);
 
   if (h2hSummary.meetings.length === 0) {
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = P.soft;
+    ctx.font = F(600, 18);
     ctx.fillText("No scheduled or played meetings between these managers yet.", 56, fixTop + 34);
   } else {
     h2hSummary.meetings.slice(0, 6).forEach((m, i) => {
@@ -237,35 +231,39 @@ async function exportEfootballH2hPng({
           : String(m.stage).toUpperCase());
       const scoreText = played ? `${m.home_score} - ${m.away_score}` : "Upcoming";
 
-      roundRectPath(ctx, 56, fy, width - 112, 36, 10);
-      ctx.fillStyle = "rgba(15, 36, 82, 0.75)";
+      roundRectPath(ctx, 56, fy, width - 112, 36, 18);
+      ctx.fillStyle = P.card;
       ctx.fill();
 
       ctx.textAlign = "left";
-      ctx.fillStyle = "#facc15";
-      ctx.font = "800 15px system-ui, -apple-system, sans-serif";
-      ctx.fillText(mdLabel, 76, fy + 23);
+      ctx.fillStyle = P.textA;
+      ctx.font = F(800, 15);
+      ctx.fillText(mdLabel, 80, fy + 23);
 
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "700 17px system-ui, -apple-system, sans-serif";
-      ctx.fillText(`${homeName}  vs  ${awayName}`, 165, fy + 23);
+      ctx.fillStyle = P.ink;
+      ctx.font = F(700, 17);
+      ctx.fillText(`${homeName}  vs  ${awayName}`, 165, fy + 23, 700);
 
       ctx.textAlign = "right";
-      ctx.fillStyle = played ? "#4ade80" : "#94a3b8";
-      ctx.font = "800 16px system-ui, -apple-system, sans-serif";
-      ctx.fillText(scoreText, width - 76, fy + 23);
+      ctx.fillStyle = played ? P.win : P.soft;
+      ctx.font = F(800, 16);
+      ctx.fillText(scoreText, width - 80, fy + 23);
     });
   }
 
-  // Footer branding
-  const footerY = height - 28;
+  // Footer
+  const footerY = height - 30;
   ctx.textAlign = "left";
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "600 16px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Generated from eFootball League Hub", 56, footerY);
+  ctx.fillStyle = P.soft;
+  ctx.font = F(700, 18);
+  ctx.fillText("eFootball League Hub", 56, footerY);
 
   if (logoImg) {
-    ctx.drawImage(logoImg, width - 110, footerY - 26, 54, 34);
+    roundRectPath(ctx, width - 200, height - 88, 144, 66, 22);
+    ctx.fillStyle = "#06066b";
+    ctx.fill();
+    const lk = Math.min(110 / logoImg.width, 44 / logoImg.height);
+    ctx.drawImage(logoImg, width - 128 - (logoImg.width * lk) / 2, height - 55 - (logoImg.height * lk) / 2, logoImg.width * lk, logoImg.height * lk);
   }
 
   const link = document.createElement("a");

@@ -9,6 +9,10 @@ import {
   normalizeFormat,
   normalizeStatus,
 } from './sessionStore.js'
+import { fetchSessions, createSessionRow, updateSessionStatus, deleteSessionRow } from './sessionsApi.js'
+import { planKnockoutChange, applyKnockoutChange, resetWarning, knockoutRounds, tieWinner, goalsFor, ROUND_NAMES, CLEARED } from './koBracket.js'
+import AdminPopup from './AdminPopup.jsx'
+import CrestFixer, { CrestCheck } from './CrestFixer.jsx'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
   'free_kicks','passes','successful_passes','crosses','interceptions','tackles','saves']
@@ -165,26 +169,17 @@ export default function Admin() {
   const [wipeIncludePlayers, setWipeIncludePlayers] = useState(true)
   const [wipeBusy, setWipeBusy] = useState(false)
   const [wipeMsg, setWipeMsg] = useState("")
-  const [sessions, setSessions] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("efh_admin_sessions_v1") || "null");
-      if (Array.isArray(saved) && saved.length > 0) return saved;
-    } catch {}
-    return [{
-      id: "default-session",
-      name: "Current Active Tournament",
-      modules: { entrants: true, league: true, knockout: true },
-      replays: 1,
-      koSize: 16,
-      createdAt: new Date().toISOString(),
-    }];
-  });
+  const [sessions, setSessions] = useState([]);
+  const [sessionsLoaded, setSessionsLoaded] = useState(false);
+  const [qualList, setQualList] = useState([]);
+  const [panel, setPanel] = useState(null);
+  const [showPlayed, setShowPlayed] = useState(false);
+  const [fixSearch, setFixSearch] = useState("");
+  const [fixMsg, setFixMsg] = useState("");
+  const [legsByRound, setLegsByRound] = useState({});
+  const [shotKey, setShotKey] = useState(0);
   const [activeSessionId, setActiveSessionId] = useState(() => {
-    try {
-      return localStorage.getItem("efh_active_admin_session_v1") || "default-session";
-    } catch {
-      return "default-session";
-    }
+    try { return localStorage.getItem("efh_active_admin_session_v1") || ""; } catch { return ""; }
   });
   const [newTourneyName, setNewTourneyName] = useState("");
   const [modEntrants, setModEntrants] = useState(true);
@@ -197,9 +192,11 @@ export default function Admin() {
   const [adminArea, setAdminArea] = useState("sessions"); // "create" | "sessions" | "announcements"
   const [openedSessionId, setOpenedSessionId] = useState(null); // null = session boxes list, string = opened session page
   const [annScope, setAnnScope] = useState("global"); // "global" | "session"
-  const [annTargetSessionId, setAnnTargetSessionId] = useState(() => activeSessionId || "default-session");
+  const [annTargetSessionId, setAnnTargetSessionId] = useState(() => activeSessionId || "");
   const activeSessionObj = (sessions || []).find((s) => s.id === activeSessionId) || (sessions || [])[0] || null;
   const activeSessionFormat = activeSessionObj ? normalizeFormat(activeSessionObj.format) : "league"; // "dashboard" | "create" | "manage"
+  const activeSessionHasKo = !!(activeSessionObj && (activeSessionObj.hasKnockout || activeSessionFormat === "knockout"));
+  const qualCount = Number(activeSessionObj?.koSize) || 0;
   const [newTourneyFormat, setNewTourneyFormat] = useState("league"); // "league" | "knockout"
   const [newTourneyStatus, setNewTourneyStatus] = useState("active"); // "active" | "upcoming" | "completed"
   const [koSize, setKoSize] = useState(16)
@@ -242,6 +239,27 @@ export default function Admin() {
       return null
     }
   })
+
+  async function reloadSessions(preferId) {
+    try {
+      const list = await fetchSessions()
+      setSessions(list)
+      setSessionsLoaded(true)
+      setActiveSessionId((cur) => {
+        const want = preferId || cur
+        const next = list.some((s) => s.id === want) ? want : (list[0]?.id || "")
+        try { if (next) localStorage.setItem("efh_active_admin_session_v1", next) } catch {}
+        return next
+      })
+      return list
+    } catch (e) {
+      setSessionMsg("Could not load sessions: " + (e.message || e))
+      setSessionsLoaded(true)
+      return []
+    }
+  }
+
+  useEffect(() => { reloadSessions() }, [])
 
   async function syncAnnouncementFromDb() {
     try {
@@ -341,22 +359,30 @@ export default function Admin() {
   }
 
   async function load(targetSessionId = activeSessionId) {
-    let p = await supabase.from('players').select('*').order('seat')
-    let m = await supabase.from('matches').select('*').order('matchday').order('id')
+    if (!targetSessionId) { setPlayers([]); setMatches([]); return }
+    const p = await supabase.from('players').select('*').eq('session_id', targetSessionId).order('seat')
+    const m = await supabase.from('matches').select('*').eq('session_id', targetSessionId).order('matchday').order('id')
     if (p.error || m.error) return setMsg((p.error || m.error).message)
-    let pRows = p.data || []
-    let mRows = m.data || []
-    if (targetSessionId) {
-      const pHasSid = pRows.some(r => r && r.session_id != null && String(r.session_id).trim() !== "")
-      const mHasSid = mRows.some(r => r && r.session_id != null && String(r.session_id).trim() !== "")
-      if (pHasSid) pRows = pRows.filter(r => String(r.session_id) === String(targetSessionId))
-      if (mHasSid) mRows = mRows.filter(r => String(r.session_id) === String(targetSessionId))
-    }
+    const pRows = p.data || []
+    const mRows = m.data || []
     setPlayers(pRows)
     setMatches(mRows)
+    setQualList([])
     setLegs(Math.max(1, ...mRows.map(x => x.leg || 1)))
   }
   useEffect(() => { if (session) load(activeSessionId) }, [session, activeSessionId])
+
+  // never carry one session's picks into another
+  useEffect(() => {
+    setPanel(null); setShowPlayed(false); setFixSearch(''); setFixMsg('')
+    setMatchId(''); setForm(EMPTY); setRead(null); setFile(null); setMsg('')
+    setQualList([]); setKoMatchId(''); setKoMsg('')
+    setKoHomeScore(''); setKoAwayScore(''); setKoHomePens(''); setKoAwayPens('')
+    setRatingMatchId(''); setRatingMsg(''); setHomeRows([]); setAwayRows([])
+    setHomeFiles([]); setAwayFiles([]); setHomeTeamName(''); setAwayTeamName('')
+    setParsedEntrants([]); setEntrantRawText(''); setEntrantMsg('')
+    setWipeMsg(''); setWipeConfirmText('')
+  }, [activeSessionId])
 
   useEffect(() => {
     if (!fixtureOpen) return
@@ -385,6 +411,14 @@ export default function Admin() {
   }, [matches])
 
   const name = id => players.find(p => p.id === id)?.name || ''
+  const playedMatches = (matches || [])
+    .filter(m => m.status === 'played')
+    .sort((x, y) => (y.matchday || 0) - (x.matchday || 0) || x.id - y.id)
+  const openMatches = unplayedMatches.filter(m => m.home_id && m.away_id)
+  const search = fixSearch.trim().toLowerCase()
+  const listMatches = (showPlayed ? playedMatches : openMatches).filter(
+    m => !search || `${name(m.home_id)} ${name(m.away_id)}`.toLowerCase().includes(search)
+  )
   const match = matches.find(m => m.id === Number(matchId))
 
   async function login() {
@@ -392,39 +426,61 @@ export default function Admin() {
     setMsg(error ? error.message : '')
   }
 
+  const formFrom = m => ({ hs: m.home_score ?? '', as: m.away_score ?? '',
+    hp: m.home_pens ?? '', ap: m.away_pens ?? '', h: m.home_stats || {}, a: m.away_stats || {} })
+  const playerCalled = text => players.find(p => clean(p.name) === clean(text))
+  // screenshot values, turned round if the fixture has the teams the other way
+  const fromShot = (data, m) => {
+    const l = playerCalled(data.left.name), r = playerCalled(data.right.name)
+    const flip = m && ((r && m.home_id === r.id) || (l && m.away_id === l.id))
+    return flip ? fromSides(data.right, data.left) : fromSides(data.left, data.right)
+  }
+  const tagOf = m => m.stage === 'league' ? `MD${m.matchday}`
+    : String(m.round || m.stage || 'CUP').toUpperCase() + (m.tie_legs === 2 ? ` L${m.leg}` : '')
+
   function pick(id) {
     setMatchId(id)
     const m = matches.find(x => x.id === Number(id))
-    if (!read && m) setForm({ hs: m.home_score ?? '', as: m.away_score ?? '',
-      hp: m.home_pens ?? '', ap: m.away_pens ?? '', h: m.home_stats || {}, a: m.away_stats || {} })
+    if (m) setForm(read ? fromShot(read, m) : formFrom(m))
   }
+
+  function openResult(m) {
+    setPanel('results'); setShowPlayed(m.status === 'played'); setFixSearch('')
+    setRead(null); setFile(null); setShotKey(k => k + 1); setMsg('')
+    setMatchId(String(m.id)); setForm(formFrom(m))
+  }
+
   const fromSides = (h, a) => ({ hs: h.score ?? '', as: a.score ?? '', hp: h.pens ?? '',
     ap: a.pens ?? '', h: h.stats || {}, a: a.stats || {} })
 
-  async function readShot() {
-    if (!file) return
-    setBusy(true); setMsg('Reading screenshot...'); setRead(null); setMatchId(''); setForm(EMPTY)
+  async function readShot(shot) {
+    setFile(shot || null); setRead(null)
+    if (!shot) return
+    const chosen = matches.find(x => x.id === Number(matchId))
+    setBusy(true); setMsg('Reading screenshot...')
     try {
       const { data, error } = await supabase.functions.invoke('read-match', {
-        body: { image: await toBase64(file), mimeType: 'image/jpeg' }
+        body: { image: await toBase64(shot), mimeType: 'image/jpeg' }
       })
       if (error) {
         const body = await error.context?.json?.().catch(() => null)
         throw new Error(body?.error || body?.message || error.message)
       }
       if (!data.valid) throw new Error('That is not a match stats screen.')
-      const l = players.find(p => clean(p.name) === clean(data.left.name))
-      const r = players.find(p => clean(p.name) === clean(data.right.name))
-      const found = matches.filter(m => l && r &&
-        [m.home_id, m.away_id].includes(l.id) && [m.home_id, m.away_id].includes(r.id))
-      const m = found.find(x => x.status === 'scheduled') || found[0]
-      const flip = m && m.home_id === r.id
+      const l = playerCalled(data.left.name), r = playerCalled(data.right.name)
+      const involves = m => l && r && [m.home_id, m.away_id].includes(l.id) && [m.home_id, m.away_id].includes(r.id)
+      const found = matches.filter(involves)
+      const open = x => x.status !== 'played'
+      const m = chosen || found.find(x => open(x) && x.home_id === l.id) || found.find(open)
+        || found.find(x => x.home_id === l.id) || found[0]
       setRead(data)
       setMatchId(m ? String(m.id) : '')
-      setForm(flip ? fromSides(data.right, data.left) : fromSides(data.left, data.right))
-      setMsg(m ? 'Check everything before saving.'
-        : `No fixture found for ${data.left.name} v ${data.right.name}. Choose it yourself.`)
-    } catch (e) { setMsg(e.message) }
+      setForm(fromShot(data, m))
+      setMsg(!m ? `No fixture found for ${data.left.name} v ${data.right.name}. Choose it yourself.`
+        : chosen && l && r && !involves(chosen)
+          ? `Careful: the screenshot shows ${data.left.name} v ${data.right.name}, not this fixture.`
+          : 'Check the fixture and score, then save.')
+    } catch (e) { setMsg(e.message + ' You can still choose the fixture and type the score.') }
     setBusy(false)
   }
 
@@ -432,26 +488,32 @@ export default function Admin() {
 
   async function update(values, done) {
     setBusy(true)
-    const { error } = await supabase.from('matches').update(values).eq('id', match.id)
-    setMsg(error ? error.message : done)
-    if (!error) { setRead(null); setMatchId(''); setForm(EMPTY); setFile(null); await load() }
+    try {
+      if (match.stage === 'league') {
+        const { error } = await supabase.from('matches').update(values).eq('id', match.id)
+        if (error) throw error
+      } else {
+        await applyKnockoutChange(supabase, matches, match, values)
+      }
+      setMsg(done); setRead(null); setMatchId(''); setForm(EMPTY); setFile(null); setShotKey(k => k + 1)
+    } catch (e) {
+      setMsg(e.message || 'Could not save the result.')
+    }
+    await load()
     setBusy(false)
   }
 
-  function handleDeleteSession(sessId) {
-    const remaining = (sessions || []).filter((s) => s.id !== sessId);
-    const saved = saveSessions(remaining);
-    try { localStorage.setItem("efh_admin_sessions_v1", JSON.stringify(saved)); } catch {}
-    setSessions(saved);
-    if (activeSessionId === sessId) {
-      const nextId = saved[0]?.id || "";
-      setActiveSessionId(nextId);
-      setActiveAdminSessionId(nextId);
+  async function handleDeleteSession(sessId) {
+    const target = (sessions || []).find((s) => s.id === sessId)
+    if (!confirm('Delete "' + (target?.name || 'this session') + '" and ALL of its players, matches and ratings? This cannot be undone.')) return
+    try {
+      await deleteSessionRow(sessId)
+      await reloadSessions(activeSessionId === sessId ? "" : activeSessionId)
+      if (openedSessionId === sessId) setOpenedSessionId(null)
+      setSessionMsg("Deleted tournament session.")
+    } catch (e) {
+      setSessionMsg(e.message || "Could not delete the session.")
     }
-    if (openedSessionId === sessId) {
-      setOpenedSessionId(null);
-    }
-    setSessionMsg("Deleted tournament session.");
   }
 
   function persistSessions(nextList, nextActiveId) {
@@ -468,13 +530,15 @@ export default function Admin() {
     setAdminView("manage");
   }
 
-  function handleUpdateSessionStatus(sessId, nextStatus) {
+  async function handleUpdateSessionStatus(sessId, nextStatus) {
     const st = normalizeStatus(nextStatus);
-    const updated = saveSessions(
-      (sessions || []).map((s) => (s.id === sessId ? { ...s, status: st } : s))
-    );
-    setSessions(updated);
-    setSessionMsg(`Updated session status to ${st}.`);
+    try {
+      await updateSessionStatus(sessId, st)
+      await reloadSessions()
+      setSessionMsg(`Updated session status to ${st}.`)
+    } catch (e) {
+      setSessionMsg(e.message || "Could not update the status.")
+    }
   }
 
   function handleSelectSession(sessId) {
@@ -486,169 +550,190 @@ export default function Admin() {
     setSessionMsg(`Switched active session to "${found?.name || sessId}".`);
   }
 
-    function handleCreateTournamentSession() {
+  async function handleCreateTournamentSession() {
     if ((sessions || []).length >= MAX_SESSIONS) {
-      return setSessionMsg(`Maximum of ${MAX_SESSIONS} tournament sessions reached. Wipe or remove an existing session first.`);
+      return setSessionMsg(`Maximum of ${MAX_SESSIONS} tournament sessions reached. Delete an existing session first.`);
     }
     const cleanName = newTourneyName.trim();
     if (!cleanName) return setSessionMsg("Enter a name for the new tournament session.");
-    const fmt = normalizeFormat(newTourneyFormat);
+    if (!modLeague && !modKnockout) return setSessionMsg("Tick League, Knockout, or both for this session.");
+    const fmt = modLeague ? "league" : "knockout";
     const st = normalizeStatus(newTourneyStatus);
     const isKo = fmt === "knockout";
-    const id = `sess-${Date.now()}`;
-    const created = {
-      id,
-      name: cleanName,
-      format: fmt,
-      status: st,
-      modules: { entrants: true, league: !isKo, knockout: isKo },
-      replays: isKo ? 1 : (Number(modReplays) || 1),
-      koSize: isKo ? (Number(modKoSize) || 16) : 16,
-      createdAt: new Date().toISOString(),
-    };
-    const nextList = saveSessions([created, ...(sessions || [])]);
-    setSessions(nextList);
-    setActiveAdminSessionId(id);
-    setActiveSessionId(id);
-    setLegs(created.replays);
-    setKoSize(created.koSize);
-    setNewTourneyName("");
-    setSessionMsg(`Created "${cleanName}" (${fmt.toUpperCase()} · ${st}).`);
-    setAdminView("manage");
+    try {
+      const created = await createSessionRow({
+        name: cleanName,
+        format: fmt,
+        status: st,
+        replays: isKo ? 1 : (Number(modReplays) || 1),
+        koSize: modKnockout ? (Number(modKoSize) || 16) : null,
+      });
+      await reloadSessions(created.id);
+      setActiveAdminSessionId(created.id);
+      setLegs(created.replays);
+      setKoSize(created.koSize);
+      setNewTourneyName("");
+      setSessionMsg(`Created "${cleanName}" (${fmt.toUpperCase()} · ${st}).`);
+      setAdminView("manage");
+    } catch (e) {
+      setSessionMsg(e.message || "Could not create the session.");
+    }
   }
 
   async function save() {
+    if (!match) return
     if (num(form.hs) === null || num(form.as) === null) return setMsg('Enter both scores.')
-    if (match.status === 'played' && !confirm('Replace the saved result?')) return
+    const values = { home_score: num(form.hs), away_score: num(form.as), home_pens: num(form.hp),
+      away_pens: num(form.ap), home_stats: form.h, away_stats: form.a, status: 'played' }
+    let done = 'Result saved.'
+    let warning = ''
+    if (match.stage !== 'league') {
+      const two = match.tie_legs === 2
+      const after = knockoutRounds(matches.map(m => m.id === match.id ? { ...m, ...values } : m))
+        .flatMap(r => r.ties).find(t => t.some(m => m.id === match.id))
+      const complete = after.length === (match.tie_legs || 1) && after.every(m => m.status === 'played')
+      const [x, y] = [after[0].home_id, after[0].away_id]
+      const level = complete && goalsFor(after, x) === goalsFor(after, y)
+      if (!level || (two && match.leg === 1)) { values.home_pens = null; values.away_pens = null }
+      const winner = tieWinner(after.map(m => m.id === match.id ? { ...m, ...values } : m))
+      if (level && !winner) {
+        if (!two || match.leg === 2) return setMsg(two ? 'Level on total goals: enter the penalties.' : 'Level: enter the penalties.')
+        done = 'Saved. Level on total goals: open Leg 2 and add the penalties.'
+      }
+      if (winner) done = `Result saved. ${name(winner)} goes through.`
+      warning = resetWarning(planKnockoutChange(matches, match, values).reset, name)
+    }
+    if ((match.status === 'played' || warning) && !confirm('Replace the saved result?' + warning)) return
     let path = match.screenshot_path
-    if (file && read) {
+    if (file) {
+      setBusy(true)
       path = `${match.id}-${Date.now()}`
       const { error } = await supabase.storage.from('screenshots').upload(path, file)
-      if (error) return setMsg(error.message)
+      if (error) { setBusy(false); return setMsg(error.message) }
     }
-    update({ home_score: num(form.hs), away_score: num(form.as), home_pens: num(form.hp),
-      away_pens: num(form.ap), home_stats: form.h, away_stats: form.a,
-      screenshot_path: path, status: 'played' }, 'Result saved.')
+    update({ ...values, screenshot_path: path }, done)
   }
 
   function clearResult() {
-    if (!confirm('Clear this result?')) return
-    update({ home_score: null, away_score: null, home_pens: null, away_pens: null,
-      home_stats: null, away_stats: null, screenshot_path: null, status: 'scheduled' }, 'Result cleared.')
+    const warning = match.stage === 'league' ? '' : resetWarning(planKnockoutChange(matches, match, CLEARED).reset, name)
+    if (!confirm('Clear this result?' + warning)) return
+    update(CLEARED, 'Result cleared.')
   }
 
   function getKoRoundSequence(size) {
     const n = Number(size)
     if (n === 32) return ["RO32", "RO16", "QF", "SF", "FINAL"]
     if (n === 16) return ["RO16", "QF", "SF", "FINAL"]
-    if (n === 8) return ["KO8", "QF", "SF", "FINAL"]
-    if (n === 4) return ["QF", "SF", "FINAL"]
-    if (n === 2) return ["SF", "FINAL"]
+    if (n === 8) return ["QF", "SF", "FINAL"]
+    if (n === 4) return ["SF", "FINAL"]
+    if (n === 2) return ["FINAL"]
     return ["RO16", "QF", "SF", "FINAL"]
   }
 
-  async function generateKnockoutBracket() {
-    if (players.length < 2) return setKoMsg("Add players before creating a knockout bracket.")
-    const validSizes = [32, 16, 8, 4, 2]; const bracketSize = validSizes.includes(Number(koSize)) ? Number(koSize) : 16
+  function loadQualifiers() {
+    if (!activeSessionId) return setKoMsg("Select a tournament session first.")
+    if (![2, 4, 8, 16, 32].includes(qualCount)) return setKoMsg("This session has no valid knockout size (2, 4, 8, 16 or 32).")
+    if (players.length < qualCount) return setKoMsg(`Only ${players.length} players in this session; ${qualCount} are needed to qualify.`)
+    const table = {}
+    players.forEach(p => { table[p.id] = { id: p.id, name: p.name, pts: 0, gf: 0, ga: 0 } })
+    const league = matches.filter(m => m.stage === "league")
+    league.filter(m => m.status === "played").forEach(m => {
+      const h = table[m.home_id], aw = table[m.away_id]
+      if (!h || !aw) return
+      const hs = Number(m.home_score) || 0
+      const as = Number(m.away_score) || 0
+      h.gf += hs; h.ga += as; aw.gf += as; aw.ga += hs
+      if (hs > as) h.pts += 3
+      else if (hs < as) aw.pts += 3
+      else { h.pts += 1; aw.pts += 1 }
+    })
+    const rows = Object.values(table).map(r => ({ ...r, gd: r.gf - r.ga }))
+    rows.sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf || String(x.name).localeCompare(String(y.name)))
+    const same = (x, y) => x && y && x.pts === y.pts && x.gd === y.gd && x.gf === y.gf
+    rows.forEach((r, i) => { r.tied = same(r, rows[i - 1]) || same(r, rows[i + 1]) })
+    setQualList(rows)
+    const unplayed = league.filter(m => m.status !== "played").length
+    setKoMsg(
+      (unplayed > 0 ? `Heads up: ${unplayed} league matches are still unplayed, so this table is not final. ` : "") +
+      `Top ${qualCount} qualify.` +
+      (rows.some(r => r.tied) ? " Teams marked 'level' are equal on points, GD and GF: order them with the arrows." : "")
+    )
+  }
+
+  function moveQual(i, dir) {
+    setQualList(list => {
+      const j = i + dir
+      if (j < 0 || j >= list.length) return list
+      const next = [...list]
+      ;[next[i], next[j]] = [next[j], next[i]]
+      return next
+    })
+  }
+
+  function koSeedSlots(ids) {
+    // standard bracket order: 1v8, 4v5, 2v7, 3v6 (so seeds 1 and 2 can only meet in the final)
+    let order = [1]
+    while (order.length < ids.length) {
+      const n = order.length * 2
+      order = order.flatMap(s => [s, n + 1 - s])
+    }
+    return order.map(s => ids[s - 1])
+  }
+
+  async function generateKnockoutBracket(seedIds) {
+    const seeded = Array.isArray(seedIds)
+    if (!activeSessionId) return setKoMsg("Select a tournament session first.")
+    const validSizes = [32, 16, 8, 4, 2]
+    const bracketSize = seeded ? seedIds.length : (validSizes.includes(Number(koSize)) ? Number(koSize) : 16)
+    if (seeded && !validSizes.includes(bracketSize)) return setKoMsg("Qualifier count must be 2, 4, 8, 16 or 32.")
+    if (!seeded && players.length !== bracketSize) {
+      return setKoMsg(`This bracket needs exactly ${bracketSize} entrants; this session has ${players.length}.`)
+    }
     if (matches.some(m => m.stage === "knockout") && !confirm("Replace existing knockout bracket fixtures?")) return
     setKoMsg("Generating bracket...")
     try {
-      await supabase.from("matches").delete().eq("stage", "knockout")
+      const del = await supabase.from("matches").delete().eq("session_id", activeSessionId).eq("stage", "knockout")
+      if (del.error) throw del.error
       const rounds = getKoRoundSequence(bracketSize)
-      const seeded = [...players]
-      const slots = Array.from({ length: bracketSize }, (_, idx) => seeded[idx]?.id ?? null)
+      const slots = seeded ? koSeedSlots(seedIds) : players.map(p => p.id)
+      const remaining = matches.filter(m => m.stage !== "knockout")
+      let mdCursor = remaining.length ? Math.max(...remaining.map(m => Number(m.matchday) || 0)) + 1 : 1
       const inserts = []
-      let mdCursor = Math.max(1, ...matches.map(m => Number(m.matchday) || 0)) + 1
 
       rounds.forEach((roundName, rIdx) => {
         const tieCount = bracketSize / Math.pow(2, rIdx + 1)
+        const legs = legsByRound[roundName] === 2 ? 2 : 1
         for (let t = 0; t < tieCount; t++) {
-          inserts.push({
-            home_id: rIdx === 0 ? slots[t * 2] : null,
-            away_id: rIdx === 0 ? slots[t * 2 + 1] : null,
-            matchday: mdCursor + rIdx,
-            leg: 1,
-            stage: "knockout",
-            round: roundName,
-            status: "scheduled",
-            home_score: null,
-            away_score: null,
-            home_pens: null,
-            away_pens: null,
-          })
+          const first = rIdx === 0 ? slots[t * 2] : null
+          const second = rIdx === 0 ? slots[t * 2 + 1] : null
+          for (let leg = 1; leg <= legs; leg++) {
+            inserts.push({
+              session_id: activeSessionId,
+              home_id: leg === 1 ? first : second,
+              away_id: leg === 1 ? second : first,
+              matchday: mdCursor + leg - 1,
+              leg,
+              slot: t + 1,
+              tie_legs: legs,
+              stage: "knockout",
+              round: roundName,
+              status: "scheduled",
+              home_score: null,
+              away_score: null,
+              home_pens: null,
+              away_pens: null,
+            })
+          }
         }
+        mdCursor += legs
       })
 
       const { error } = await supabase.from("matches").insert(inserts)
-      if (error) {
-        const fallbackInserts = inserts.map(({ round, ...rest }) => ({
-          ...rest,
-          stage: round === "FINAL" ? "final" : round.toLowerCase(),
-        }))
-        const { error: fbErr } = await supabase.from("matches").insert(fallbackInserts)
-        if (fbErr) throw fbErr
-      }
+      if (error) throw error
       setKoMsg(`Created ${bracketSize}-team (${rounds[0]}) knockout bracket.`)
       await load()
     } catch (e) {
       setKoMsg(e.message || "Could not create knockout bracket.")
-    }
-  }
-
-  async function saveKnockoutResultAndAdvance() {
-    const target = matches.find(m => String(m.id) === String(koMatchId))
-    if (!target) return setKoMsg("Select a knockout tie first.")
-    const hs = num(koHomeScore)
-    const as = num(koAwayScore)
-    if (hs == null || as == null) return setKoMsg("Enter both Home and Away goals.")
-    const hp = num(koHomePens)
-    const ap = num(koAwayPens)
-
-    let winnerId = null
-    if (hs > as) winnerId = target.home_id
-    else if (as > hs) winnerId = target.away_id
-    else if (hp != null && ap != null && hp !== ap) winnerId = hp > ap ? target.home_id : target.away_id
-
-    if (!winnerId) return setKoMsg("Tie is level—enter penalty shootout scores to decide the winner.")
-
-    try {
-      const { error } = await supabase
-        .from("matches")
-        .update({
-          home_score: hs,
-          away_score: as,
-          home_pens: hp,
-          away_pens: ap,
-          status: "played",
-        })
-        .eq("id", target.id)
-      if (error) throw error
-
-      const koList = matches
-        .filter(m => m.stage && m.stage !== "league")
-        .sort((a, b) => (Number(a.matchday) || 0) - (Number(b.matchday) || 0) || (Number(a.id) || 0) - (Number(b.id) || 0))
-      const idxInKo = koList.findIndex(m => String(m.id) === String(target.id))
-      if (idxInKo >= 0) {
-        const currentRound = String(target.round || target.stage || "").toUpperCase()
-        const sameRoundTies = koList.filter(m => String(m.round || m.stage || "").toUpperCase() === currentRound)
-        const tiePos = sameRoundTies.findIndex(m => String(m.id) === String(target.id))
-        const nextRoundMap = { RO32: "RO16", RO16: "QF", KO8: "QF", QF: "SF", SF: "FINAL" }
-        const nextRoundKey = nextRoundMap[currentRound] || (currentRound.startsWith("RO32") ? "RO16" : (currentRound.startsWith("RO16") || currentRound.startsWith("KO8")) ? "QF" : currentRound.startsWith("QF") ? "SF" : currentRound.startsWith("SF") ? "FINAL" : null)
-        if (nextRoundKey && tiePos >= 0) {
-          const nextRoundTies = koList.filter(m => String(m.round || m.stage || "").toUpperCase().startsWith(nextRoundKey))
-          const destTie = nextRoundTies[Math.floor(tiePos / 2)]
-          if (destTie) {
-            const slotField = tiePos % 2 === 0 ? "home_id" : "away_id"
-            await supabase.from("matches").update({ [slotField]: winnerId }).eq("id", destTie.id)
-          }
-        }
-      }
-
-      setKoMsg(`Saved result & advanced ${name(winnerId) || "winner"}.`)
-      setKoHomeScore(""); setKoAwayScore(""); setKoHomePens(""); setKoAwayPens("")
-      await load()
-    } catch (e) {
-      setKoMsg(e.message || "Failed to update knockout tie.")
     }
   }
 
@@ -737,8 +822,14 @@ async function handleParseEntrantsWithAi() {
     if (cleanRows.length === 0) return setEntrantMsg("No valid entrant rows to add.")
     setEntrantBusy(true)
     try {
-      const startSeat = players.reduce((max, p) => Math.max(max, Number(p.seat) || 0), 0) + 1
-      let rowsToInsert = cleanRows.map((r, idx) => ({
+      if (!activeSessionId) throw new Error("Select a tournament session first.")
+      const exist = await supabase.from("players").select("name,seat").eq("session_id", activeSessionId)
+      if (exist.error) throw exist.error
+      const have = new Set((exist.data || []).map(p => String(p.name || "").trim().toLowerCase()))
+      const fresh = cleanRows.filter(r => !have.has(r.name.trim().toLowerCase()))
+      if (fresh.length === 0) { setEntrantMsg("These entrants are already in this session."); return }
+      const startSeat = (exist.data || []).reduce((max, p) => Math.max(max, Number(p.seat) || 0), 0) + 1
+      let rowsToInsert = fresh.map((r, idx) => ({
         name: r.name.trim(),
         club_name: (r.club_name || "").trim() || null,
         crest_url: (r.crest_url || "").trim() || findPresetCrestByClub(r.club_name) || null,
@@ -754,7 +845,11 @@ async function handleParseEntrantsWithAi() {
         const missingColMatch = msg.match(/Could not find the '([^']+)' column of 'players'/i)
         if (missingColMatch && missingColMatch[1]) {
           const badCol = missingColMatch[1]
-          rowsToInsert = rowsToInsert.map(({ [badCol]: _removed, ...rest }) => rest)
+          if (badCol === "club_name") {
+            rowsToInsert = rowsToInsert.map(({ club_name, ...rest }) => ({ ...rest, ...(club_name ? { club: club_name } : {}) }))
+          } else {
+            rowsToInsert = rowsToInsert.map(({ [badCol]: _removed, ...rest }) => rest)
+          }
           continue
         }
         if (attempt === 0 && rowsToInsert[0] && "club_name" in rowsToInsert[0]) {
@@ -795,7 +890,7 @@ async function handleParseEntrantsWithAi() {
     return x < y ? `${x}-${y}` : `${y}-${x}`
   }
 
-  function buildRandomizedReplayFixtures(playerList, replays, existingProtectedMatches = []) {
+  function buildRandomizedReplayFixtures(playerList, replays, existingProtectedMatches = [], protectedDays = PROTECTED_MATCHDAYS) {
     const validPlayers = shuffleArray(playerList || [])
     if (validPlayers.length < 2) return []
 
@@ -845,7 +940,7 @@ async function handleParseEntrantsWithAi() {
     }
 
     const rows = []
-    let matchdayCounter = PROTECTED_MATCHDAYS + 1
+    let matchdayCounter = protectedDays + 1
 
     for (let rep = 1; rep <= cycles; rep++) {
       const orderedRounds = createCycleRounds()
@@ -940,14 +1035,18 @@ async function handleParseEntrantsWithAi() {
 
   async function applyLegs() {
     const n = players.length
-    if (n < 2) return setMsg("Need at least 2 players to generate matchdays.")
+    if (!activeSessionId) return setFixMsg("Select a tournament session first.")
+    if (n < 2) return setFixMsg("Need at least 2 players to generate matchdays.")
     const count = Math.max(1, Math.min(3, Number(replayCount) || Number(legs) || 1))
 
     const protectedLeagueMatches = matches.filter(
       (m) => m.stage === "league" && Number(m.matchday) <= PROTECTED_MATCHDAYS
     )
+    const protectedDays = protectedLeagueMatches.length
+      ? Math.min(PROTECTED_MATCHDAYS, Math.max(...protectedLeagueMatches.map((m) => Number(m.matchday) || 0)))
+      : 0
     const replaceableCount = matches.filter(
-      (m) => m.stage === "league" && Number(m.matchday) > PROTECTED_MATCHDAYS
+      (m) => m.stage === "league" && Number(m.matchday) > protectedDays
     ).length
 
     const baseRounds = n % 2 === 0 ? n - 1 : n
@@ -955,7 +1054,9 @@ async function handleParseEntrantsWithAi() {
 
     if (
       !confirm(
-        `Preserve Matchdays 1–${PROTECTED_MATCHDAYS} (${protectedLeagueMatches.length} fixtures) and regenerate Matchday ${PROTECTED_MATCHDAYS + 1}–${totalMatchdays} (${count}x replay; replacing ${replaceableCount} later league matches)? Continue?`
+        (protectedDays > 0
+          ? `Preserve Matchdays 1–${protectedDays} (${protectedLeagueMatches.length} fixtures) and regenerate Matchday ${protectedDays + 1}–${totalMatchdays} (${count}x replay; replacing ${replaceableCount} later league matches)? Continue?`
+          : `Generate Matchdays 1–${totalMatchdays} (${count}x replay; replacing ${replaceableCount} existing league matches)? Continue?`)
       )
     ) {
       return
@@ -967,7 +1068,7 @@ async function handleParseEntrantsWithAi() {
         .from("matches")
         .delete()
         .eq("stage", "league")
-        .gt("matchday", PROTECTED_MATCHDAYS)
+        .gt("matchday", protectedDays)
 
       if (activeSessionId) {
         delQuery = delQuery.eq("session_id", activeSessionId)
@@ -976,7 +1077,7 @@ async function handleParseEntrantsWithAi() {
       const { error: delErr } = await delQuery
       if (delErr) throw delErr
 
-      let generated = buildRandomizedReplayFixtures(players, count, protectedLeagueMatches).map(
+      let generated = buildRandomizedReplayFixtures(players, count, protectedLeagueMatches, protectedDays).map(
         (row) => ({
           ...row,
           ...(activeSessionId ? { session_id: activeSessionId } : {}),
@@ -1000,12 +1101,12 @@ async function handleParseEntrantsWithAi() {
       if (insErr) throw insErr
 
       setLegs(count)
-      setMsg(
-        `Preserved Matchdays 1–${PROTECTED_MATCHDAYS} and generated ${generated.length} fixtures for Matchdays ${PROTECTED_MATCHDAYS + 1}–${totalMatchdays} (${count}x replay).`
+      setFixMsg(
+        `${protectedDays > 0 ? `Preserved Matchdays 1–${protectedDays} and generated` : "Generated"} ${generated.length} fixtures for Matchdays ${protectedDays + 1}–${totalMatchdays} (${count}x replay).`
       )
       await load()
     } catch (e) {
-      setMsg(e.message || "Failed to generate randomized matchdays.")
+      setFixMsg(e.message || "Failed to generate randomized matchdays.")
     } finally {
       setBusy(false)
     }
@@ -1061,28 +1162,26 @@ async function handleParseEntrantsWithAi() {
   }
 
   async function handleWipeTournamentSession() {
+    if (!activeSessionId) return setWipeMsg("Select a tournament session first.")
     if (wipeConfirmText.trim().toUpperCase() !== "WIPE") {
       return setWipeMsg("Type WIPE in the confirmation box to clear this tournament session.")
     }
-    if (!confirm("This will permanently delete current tournament matches/ratings (and players if checked) to free database space. Continue?")) return
+    const label = activeSessionObj?.name || "this session"
+    if (!confirm('This permanently deletes the matches and ratings' + (wipeIncludePlayers ? ' and players' : '') + ' of "' + label + '" only. Other sessions are not touched. Continue?')) return
     setWipeBusy(true)
-    setWipeMsg("Wiping tournament session...")
+    setWipeMsg('Wiping "' + label + '"...')
     try {
-      await supabase.from("player_ratings").delete().neq("id", 0)
-      const { error: mErr } = await supabase.from("matches").delete().gt("id", 0)
-      if (mErr) {
-        const { error: mAlt } = await supabase.from("matches").delete().neq("id", "00000000-0000-0000-0000-000000000000")
-        if (mAlt) throw mAlt
-      }
+      const sid = activeSessionId
+      const r1 = await supabase.from("player_ratings").delete().eq("session_id", sid)
+      if (r1.error) throw r1.error
+      const r2 = await supabase.from("matches").delete().eq("session_id", sid)
+      if (r2.error) throw r2.error
       if (wipeIncludePlayers) {
-        const { error: pErr } = await supabase.from("players").delete().gt("id", 0)
-        if (pErr) {
-          const { error: pAlt } = await supabase.from("players").delete().neq("id", "00000000-0000-0000-0000-000000000000")
-          if (pAlt) throw pAlt
-        }
+        const r3 = await supabase.from("players").delete().eq("session_id", sid)
+        if (r3.error) throw r3.error
       }
       setWipeConfirmText("")
-      setWipeMsg("Tournament session wiped. Database space is ready for a new tournament.")
+      setWipeMsg('"' + label + '" wiped. Other sessions were not touched.')
       await load()
     } catch (e) {
       setWipeMsg(e.message || "Failed to wipe tournament session.")
@@ -1208,6 +1307,7 @@ async function handleParseEntrantsWithAi() {
         player_name: String(r.player_name || '').trim(),
         rating: Number(r.rating),
         starter: Boolean(r.starter),
+        session_id: activeSessionId,
       }))
       .filter(r => r.player_name && Number.isFinite(r.rating) && r.rating >= 1 && r.rating <= 10)
 
@@ -1240,6 +1340,23 @@ async function handleParseEntrantsWithAi() {
     }
     setRatingBusy(false)
   }
+
+  const legsChooser = size => (
+    <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+      <label className="admin-label">Matches per tie</label>
+      {getKoRoundSequence(size).map(r => (
+        <div className="admin-toggle admin-legs" key={r}>
+          <span>{ROUND_NAMES[r]}</span>
+          {[1, 2].map(n => (
+            <button key={n} type="button" className={`alt ${(legsByRound[r] || 1) === n ? 'is-on' : ''}`}
+              onClick={() => setLegsByRound(v => ({ ...v, [r]: n }))}>
+              {n === 1 ? '1 match' : 'Home & away'}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
 
   const poss = Number(form.h.possession || 0) + Number(form.a.possession || 0)
   const formatStatLabel = (k) =>
@@ -1460,7 +1577,7 @@ async function handleParseEntrantsWithAi() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
           <button
             type="button"
-            style={{ borderRadius: 8, background: (adminArea === "create") ? "#facc15" : "rgba(255,255,255,0.06)", color: (adminArea === "create") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+            style={{ borderRadius: 8, background: (adminArea === "create") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (adminArea === "create") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
               setAdminArea("create");
@@ -1470,7 +1587,7 @@ async function handleParseEntrantsWithAi() {
           </button>
           <button
             type="button"
-            style={{ borderRadius: 8, background: (adminArea === "sessions") ? "#facc15" : "rgba(255,255,255,0.06)", color: (adminArea === "sessions") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+            style={{ borderRadius: 8, background: (adminArea === "sessions") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (adminArea === "sessions") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
               setAdminArea("sessions");
@@ -1480,7 +1597,7 @@ async function handleParseEntrantsWithAi() {
           </button>
           <button
             type="button"
-            style={{ borderRadius: 8, background: (adminArea === "announcements") ? "#facc15" : "rgba(255,255,255,0.06)", color: (adminArea === "announcements") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+            style={{ borderRadius: 8, background: (adminArea === "announcements") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (adminArea === "announcements") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
               setAdminArea("announcements");
@@ -1489,6 +1606,7 @@ async function handleParseEntrantsWithAi() {
             Announcements
           </button>
         </div>
+        <button type="button" className="admin-btn-danger" style={{ justifySelf: "end" }} onClick={() => supabase.auth.signOut()}>Log out</button>
       </section>
 
       {adminArea === "create" && (
@@ -1518,8 +1636,8 @@ async function handleParseEntrantsWithAi() {
                       alignItems: "center",
                       padding: "10px 12px",
                       borderRadius: 10,
-                      border: isCurr ? "1px solid #FFE600" : "1px solid rgba(255,255,255,0.14)",
-                      background: isCurr ? "rgba(255,230,0,0.12)" : "rgba(255,255,255,0.03)",
+                      border: isCurr ? "1px solid #e3e5e8" : "1px solid rgba(255,255,255,0.14)",
+                      background: isCurr ? "rgba(227, 229, 232,0.12)" : "rgba(255,255,255,0.03)",
                       textAlign: "left",
                       width: "100%",
                     }}
@@ -1578,11 +1696,11 @@ async function handleParseEntrantsWithAi() {
                     placeholder="Select knockout stage"
                     menuZIndex={137}
                     options={[
-                      { value: 32, label: "Round of 32 (RO32)", badge: "32" },
-                      { value: 16, label: "Round of 16 (RO16)", badge: "16" },
-                      { value: 8, label: "Knockout 8 (KO 8)", badge: "8" },
-                      { value: 4, label: "Quarter-Finals (QF)", badge: "4" },
-                      { value: 2, label: "Semi-Finals (SF)", badge: "2" },
+                      { value: 32, label: "Round of 32 (RO32) · 32 teams", badge: "32" },
+                      { value: 16, label: "Round of 16 (RO16) · 16 teams", badge: "16" },
+                      { value: 8, label: "Quarter-Finals (QF) · 8 teams", badge: "8" },
+                      { value: 4, label: "Semi-Finals (SF) · 4 teams", badge: "4" },
+                      { value: 2, label: "Final · 2 teams", badge: "2" },
                     ]}
                   />
                 </div>
@@ -1603,9 +1721,293 @@ async function handleParseEntrantsWithAi() {
               {sessionMsg && <p className="warn" style={{ marginTop: 10 }}>{sessionMsg}</p>}
             </div>
           </section>
+        </>
+      )}
+
+      {adminArea === "sessions" && !openedSessionId && (
+        <section className="admin-card" style={{ borderRadius: 10 }}>
+          <div className="admin-card-head">
+            <h2>Active Tournament Sessions</h2>
+            <span className="admin-side-tag" style={{ borderRadius: 6 }}>
+              {(sessions || []).slice(0, MAX_SESSIONS).length}/{MAX_SESSIONS}
+            </span>
+          </div>
+          <p className="muted">Select a session box below to open its dedicated management page.</p>
+          <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+            {(sessions || []).slice(0, MAX_SESSIONS).map((s) => {
+              const sFmt = normalizeFormat(s.format);
+              const desc =
+                s.description ||
+                (sFmt === "knockout"
+                  ? `Knockout bracket session (${s.koSize || 16} entrants) · Status: ${s.status || "Active"}`
+                  : (s.hasKnockout
+                    ? `League + Knockout session (${s.replays || 1}x replays, top ${s.koSize} qualify) · Status: ${s.status || "Active"}`
+                    : `League session (${s.replays || 1}x replays) · Status: ${s.status || "Active"}`));
+                return (
+                  <div
+                    key={s.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      borderRadius: 8,
+                      padding: "14px 16px",
+                      background: "rgba(255,255,255,0.04)",
+                      border: "1px solid rgba(255,255,255,0.16)",
+                      color: "#f9fafb",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSelectSession(s.id);
+                        setAnnTargetSessionId(s.id);
+                        setOpenedSessionId(s.id);
+                      }}
+                      style={{
+                        flex: 1,
+                        textAlign: "left",
+                        background: "transparent",
+                        border: "none",
+                        padding: 0,
+                        color: "#f9fafb",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontSize: 16 }}>{s.name}</div>
+                      <div className="muted" style={{ marginTop: 4, fontSize: 13 }}>{desc}</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteSession(s.id);
+                      }}
+                      style={{
+                        borderRadius: 6,
+                        padding: "8px 12px",
+                        background: "#dc2626",
+                        color: "#ffffff",
+                        border: "none",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        flexShrink: 0,
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                );
+            })}
+          </div>
+          {sessionMsg && <p className="warn" style={{ marginTop: 10 }}>{sessionMsg}</p>}
+        </section>
+      )}
+
+      {adminArea === "sessions" && openedSessionId && (
+        <>
+          <section className="admin-card" style={{ borderRadius: 10 }}>
+            <div className="admin-card-head">
+              <h2>{activeSessionObj?.name || "Session Workspace"}</h2>
+              <span className="admin-side-tag" style={{ borderRadius: 6 }}>
+                {activeSessionFormat.toUpperCase()}
+              </span>
+            </div>
+            <p className="muted">
+              {activeSessionObj?.description ||
+                (activeSessionFormat === "knockout"
+                  ? "Dedicated knockout tournament operations: match stats, ratings, bracket & rounds."
+                  : "Dedicated league tournament operations: match stats, ratings, matchdays & table.")}
+            </p>
+            <div style={{ marginTop: 10 }}>
+              <button
+                type="button"
+                style={{
+                  borderRadius: 8,
+                  padding: "8px 14px",
+                  background: "rgba(255,255,255,0.08)",
+                  border: "1px solid rgba(255,255,255,0.18)",
+                  color: "#f9fafb",
+                  fontWeight: 600,
+                }}
+                onClick={() => setOpenedSessionId(null)}
+              >
+                ← Back to Sessions
+              </button>
+            </div>
+          </section>
+
       <section className="admin-card">
+        <div className="admin-tiles">
+          {[
+            ["results", "Results", "Enter or fix a score"],
+            ["entrants", "Players", `${players.length} in this session`],
+            activeSessionFormat !== "knockout" && ["fixtures", "Fixtures", "Generate matchdays"],
+            activeSessionHasKo && ["knockout", "Knockout", "Bracket and winners"],
+            ["ratings", "Ratings", "Upload player ratings"],
+            ["wipe", "Wipe", "Clear this session"],
+          ].filter(Boolean).map(([key, title, hint]) => (
+            <button key={key} type="button" className={`alt admin-tile ${key === "wipe" ? "is-danger" : ""}`} onClick={() => setPanel(key)}>
+              <strong>{title}</strong>
+              <span>{hint}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <AdminPopup open={panel === "results"} onClose={() => setPanel(null)}>
+        <section className="admin-card">
+        <h2>Enter or Fix Results</h2>
+        <label className="admin-label">Upload the match screenshot</label>
+        <input key={shotKey} type="file" accept="image/*" disabled={busy} onChange={e => readShot(e.target.files[0])} />
+        {msg && <p className="warn">{msg}</p>}
+        {read && <p>Screenshot shows {read.left.name} {read.left.score} : {read.right.score} {read.right.name}</p>}
+        {read && !read.full_time && <p className="warn">This may not be a full time screen.</p>}
+
+        <div className="admin-toggle">
+          <button type="button" className={`alt ${showPlayed ? '' : 'is-on'}`}
+            onClick={() => { setShowPlayed(false); setMatchId(''); setForm(EMPTY); setMsg('') }}>
+            To play ({openMatches.length})
+          </button>
+          <button type="button" className={`alt ${showPlayed ? 'is-on' : ''}`}
+            onClick={() => { setShowPlayed(true); setMatchId(''); setForm(EMPTY); setRead(null); setFile(null); setShotKey(k => k + 1); setMsg('') }}>
+            Played: fix ({playedMatches.length})
+          </button>
+        </div>
+        <input type="text" className="admin-text-input" placeholder="Search by player name"
+          value={fixSearch} onChange={e => { setFixSearch(e.target.value); setFixtureOpen(true) }} />
+        <label className="admin-label">Fixture</label>
+        <div className="fx-picker" ref={fixturePickerRef}>
+          <button
+            type="button"
+            className={`fx-trigger ${fixtureOpen ? 'is-open' : ''}`}
+            onClick={() => setFixtureOpen(o => !o)}
+            aria-expanded={fixtureOpen}
+          >
+            <span className="fx-trigger-main">
+              {match ? (
+                <>
+                  <span className="fx-badge">
+                    {tagOf(match)}
+                  </span>
+                  <span className="fx-pair">{name(match.home_id)} vs {name(match.away_id)}</span>
+                </>
+              ) : (
+                <span className="fx-placeholder">
+                  {showPlayed ? 'Choose a played fixture to fix' : 'Choose an unplayed fixture'} ({listMatches.length})
+                </span>
+              )}
+            </span>
+            <span className={`fx-chevron ${fixtureOpen ? 'is-open' : ''}`} aria-hidden="true">▾</span>
+          </button>
+
+          <div className={`fx-menu ${fixtureOpen ? 'is-open' : ''}`} role="listbox">
+            <div className="fx-menu-inner">
+              {listMatches.length === 0 ? (
+                <div className="fx-empty">No fixtures to show.</div>
+              ) : (
+                listMatches.map((m, idx) => {
+                  const active = String(m.id) === String(matchId)
+                  const tag = tagOf(m)
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      className={`fx-option ${active ? 'is-selected' : ''}`}
+                      style={{ '--i': Math.min(idx, 12) }}
+                      onClick={() => {
+                        pick(String(m.id))
+                        setFixtureOpen(false)
+                      }}
+                    >
+                      <span className="fx-badge">{tag}</span>
+                      <span className="fx-option-teams">
+                        <b>{name(m.home_id)}</b>
+                        <span className="fx-vs">{m.status === 'played' ? `${m.home_score}-${m.away_score}` : 'v'}</span>
+                        <b>{name(m.away_id)}</b>
+                      </span>
+                      <span className="fx-check">{active ? '✓' : '→'}</span>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        </div>
+
+        {match && (
+          <div className="admin-match-editor">
+            <div className="admin-match-teams-bar">
+              <div className="admin-team-col admin-team-home">
+                <span className="admin-side-pill">HOME</span>
+                <strong className="admin-team-heading">{name(match.home_id)}</strong>
+              </div>
+              <span className="admin-vs-badge">VS</span>
+              <div className="admin-team-col admin-team-away">
+                <span className="admin-side-pill">AWAY</span>
+                <strong className="admin-team-heading">{name(match.away_id)}</strong>
+              </div>
+            </div>
+
+            <div className="admin-stats-grid">
+              <div className="admin-stat-row is-highlight">
+                {field('hs', name(match.home_id))}
+                <span className="admin-stat-label">Score</span>
+                {field('as', name(match.away_id))}
+              </div>
+
+              {match.stage !== 'league' && !(match.tie_legs === 2 && match.leg === 1) && (
+                <div className="admin-stat-row is-highlight">
+                  {field('hp', `${name(match.home_id)} Penalties`)}
+                  <span className="admin-stat-label">Pens (if level)</span>
+                  {field('ap', `${name(match.away_id)} Penalties`)}
+                </div>
+              )}
+
+              <details>
+              <summary className="admin-label">Match stats ({KEYS.length}), tap to check</summary>
+              {KEYS.map((k) => (
+                <div className="admin-stat-row" key={k}>
+                  {stat('h', k, name(match.home_id))}
+                  <span className="admin-stat-label">{formatStatLabel(k)}</span>
+                  {stat('a', k, name(match.away_id))}
+                </div>
+              ))}
+              </details>
+            </div>
+
+            {poss > 0 && Math.abs(poss - 100) > 1 && (
+              <p className="warn admin-inline-warn">Possession totals {poss}% (expected 100%).</p>
+            )}
+            {match.status === 'played' && (
+              <p className="warn admin-inline-warn">This fixture already has a saved result.</p>
+            )}
+
+            <div className="admin-btn-row admin-match-actions">
+              <button type="button" className="alt admin-btn-secondary" onClick={swap}>
+                Swap sides
+              </button>
+              <button type="button" className="admin-btn-primary" disabled={busy} onClick={save}>
+                {busy ? 'Saving...' : 'Save result'}
+              </button>
+              {match.status === 'played' && (
+                <button type="button" className="alt admin-btn-danger" onClick={clearResult}>
+                  Clear result
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+      </AdminPopup>
+
+      <AdminPopup open={panel === "entrants"} onClose={() => setPanel(null)}>
+        <section className="admin-card">
         <div className="admin-card-head">
-          <h2>AI Entrant &amp; Crest Parser</h2>
+          <h2>AI Entrant &amp; Crest Parser ({activeSessionObj?.name || "Session"})</h2>
           <span className="admin-side-tag">AI INTAKE</span>
         </div>
         <p className="muted">Drop player names and clubs (one per line), then pick each player's club crest from the selector below before adding.</p>
@@ -1690,6 +2092,7 @@ async function handleParseEntrantsWithAi() {
                         style={{ width: 28, height: 28, objectFit: "contain", borderRadius: 4, background: "rgba(255,255,255,0.06)", padding: 2, flexShrink: 0 }}
                       />
                     ) : null}
+                    {row.crest_url ? <CrestCheck url={row.crest_url} /> : null}
                     <input
                       className="admin-input"
                       style={{ borderRadius: 6 }}
@@ -1708,373 +2111,12 @@ async function handleParseEntrantsWithAi() {
           </div>
         )}
         {entrantMsg && <p className="warn" style={{ marginTop: 10 }}>{entrantMsg}</p>}
+        <CrestFixer players={players} sessionId={activeSessionId} presets={CLUB_CREST_PRESETS} onSaved={() => load(activeSessionId)} />
       </section>
-        </>
-      )}
+      </AdminPopup>
 
-      {adminArea === "sessions" && !openedSessionId && (
-        <section className="admin-card" style={{ borderRadius: 10 }}>
-          <div className="admin-card-head">
-            <h2>Active Tournament Sessions</h2>
-            <span className="admin-side-tag" style={{ borderRadius: 6 }}>
-              {(sessions || []).slice(0, MAX_SESSIONS).length}/{MAX_SESSIONS}
-            </span>
-          </div>
-          <p className="muted">Select a session box below to open its dedicated management page.</p>
-          <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
-            {(sessions || []).slice(0, MAX_SESSIONS).map((s) => {
-              const sFmt = normalizeFormat(s.format);
-              const desc =
-                s.description ||
-                (sFmt === "knockout"
-                  ? `Knockout bracket session (${s.koSize || 16} entrants) · Status: ${s.status || "Active"}`
-                  : `League session (${s.replays || 1}x replays) · Status: ${s.status || "Active"}`);
-                return (
-                  <div
-                    key={s.id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 12,
-                      borderRadius: 8,
-                      padding: "14px 16px",
-                      background: "rgba(255,255,255,0.04)",
-                      border: "1px solid rgba(255,255,255,0.16)",
-                      color: "#f8fafc",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleSelectSession(s.id);
-                        setAnnTargetSessionId(s.id);
-                        setOpenedSessionId(s.id);
-                      }}
-                      style={{
-                        flex: 1,
-                        textAlign: "left",
-                        background: "transparent",
-                        border: "none",
-                        padding: 0,
-                        color: "#f8fafc",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, fontSize: 16 }}>{s.name}</div>
-                      <div className="muted" style={{ marginTop: 4, fontSize: 13 }}>{desc}</div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteSession(s.id);
-                      }}
-                      style={{
-                        borderRadius: 6,
-                        padding: "8px 12px",
-                        background: "#dc2626",
-                        color: "#ffffff",
-                        border: "none",
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        flexShrink: 0,
-                      }}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                );
-            })}
-          </div>
-          {sessionMsg && <p className="warn" style={{ marginTop: 10 }}>{sessionMsg}</p>}
-        </section>
-      )}
-
-      {adminArea === "sessions" && openedSessionId && (
-        <>
-          <section className="admin-card" style={{ borderRadius: 10 }}>
-            <div className="admin-card-head">
-              <h2>{activeSessionObj?.name || "Session Workspace"}</h2>
-              <span className="admin-side-tag" style={{ borderRadius: 6 }}>
-                {activeSessionFormat.toUpperCase()}
-              </span>
-            </div>
-            <p className="muted">
-              {activeSessionObj?.description ||
-                (activeSessionFormat === "knockout"
-                  ? "Dedicated knockout tournament operations: match stats, ratings, bracket & rounds."
-                  : "Dedicated league tournament operations: match stats, ratings, matchdays & table.")}
-            </p>
-            <div style={{ marginTop: 10 }}>
-              <button
-                type="button"
-                style={{
-                  borderRadius: 8,
-                  padding: "8px 14px",
-                  background: "rgba(255,255,255,0.08)",
-                  border: "1px solid rgba(255,255,255,0.18)",
-                  color: "#f8fafc",
-                  fontWeight: 600,
-                }}
-                onClick={() => setOpenedSessionId(null)}
-              >
-                ← Back to Sessions
-              </button>
-            </div>
-          </section>
-
-      <section className="admin-card">
-        <h1>Match Stats Upload</h1>
-        <input type="file" accept="image/*" onChange={e => setFile(e.target.files[0])} />
-        <button disabled={!file || busy} onClick={readShot}>Read screenshot</button>
-        {msg && <p className="warn">{msg}</p>}
-        {read && <p>Screenshot shows {read.left.name} {read.left.score} : {read.right.score} {read.right.name}</p>}
-        {read && !read.full_time && <p className="warn">This may not be a full time screen.</p>}
-
-        <label className="admin-label">Fixture</label>
-        <div className="fx-picker" ref={fixturePickerRef}>
-          <button
-            type="button"
-            className={`fx-trigger ${fixtureOpen ? 'is-open' : ''}`}
-            onClick={() => setFixtureOpen(o => !o)}
-            aria-expanded={fixtureOpen}
-          >
-            <span className="fx-trigger-main">
-              {match ? (
-                <>
-                  <span className="fx-badge">
-                    {match.stage === 'league' ? `MD${match.matchday}` : (match.stage || 'CUP').toUpperCase()}
-                  </span>
-                  <span className="fx-pair">{name(match.home_id)} vs {name(match.away_id)}</span>
-                </>
-              ) : (
-                <span className="fx-placeholder">
-                  Choose an unplayed fixture ({unplayedMatches.length} available)
-                </span>
-              )}
-            </span>
-            <span className={`fx-chevron ${fixtureOpen ? 'is-open' : ''}`} aria-hidden="true">▾</span>
-          </button>
-
-          <div className={`fx-menu ${fixtureOpen ? 'is-open' : ''}`} role="listbox">
-            <div className="fx-menu-inner">
-              {unplayedMatches.length === 0 ? (
-                <div className="fx-empty">All scheduled fixtures have been played.</div>
-              ) : (
-                unplayedMatches.map((m, idx) => {
-                  const active = String(m.id) === String(matchId)
-                  const tag = m.stage === 'league' ? `MD${m.matchday}` : (m.stage || 'CUP').toUpperCase()
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      className={`fx-option ${active ? 'is-selected' : ''}`}
-                      style={{ '--i': Math.min(idx, 12) }}
-                      onClick={() => {
-                        pick(String(m.id))
-                        setFixtureOpen(false)
-                      }}
-                    >
-                      <span className="fx-badge">{tag}</span>
-                      <span className="fx-option-teams">
-                        <b>{name(m.home_id)}</b>
-                        <span className="fx-vs">v</span>
-                        <b>{name(m.away_id)}</b>
-                      </span>
-                      <span className="fx-check">{active ? '✓' : '→'}</span>
-                    </button>
-                  )
-                })
-              )}
-            </div>
-          </div>
-        </div>
-
-        {match && (
-          <div className="admin-match-editor">
-            <div className="admin-match-teams-bar">
-              <div className="admin-team-col admin-team-home">
-                <span className="admin-side-pill">HOME</span>
-                <strong className="admin-team-heading">{name(match.home_id)}</strong>
-              </div>
-              <span className="admin-vs-badge">VS</span>
-              <div className="admin-team-col admin-team-away">
-                <span className="admin-side-pill">AWAY</span>
-                <strong className="admin-team-heading">{name(match.away_id)}</strong>
-              </div>
-            </div>
-
-            <div className="admin-stats-grid">
-              <div className="admin-stat-row is-highlight">
-                {field('hs', name(match.home_id))}
-                <span className="admin-stat-label">Score</span>
-                {field('as', name(match.away_id))}
-              </div>
-
-              {match.stage !== 'league' && (
-                <div className="admin-stat-row is-highlight">
-                  {field('hp', `${name(match.home_id)} Penalties`)}
-                  <span className="admin-stat-label">Penalties</span>
-                  {field('ap', `${name(match.away_id)} Penalties`)}
-                </div>
-              )}
-
-              {KEYS.map((k) => (
-                <div className="admin-stat-row" key={k}>
-                  {stat('h', k, name(match.home_id))}
-                  <span className="admin-stat-label">{formatStatLabel(k)}</span>
-                  {stat('a', k, name(match.away_id))}
-                </div>
-              ))}
-            </div>
-
-            {poss > 0 && Math.abs(poss - 100) > 1 && (
-              <p className="warn admin-inline-warn">Possession totals {poss}% (expected 100%).</p>
-            )}
-            {match.status === 'played' && (
-              <p className="warn admin-inline-warn">This fixture already has a saved result.</p>
-            )}
-
-            <div className="admin-btn-row admin-match-actions">
-              <button type="button" className="alt admin-btn-secondary" onClick={swap}>
-                Swap sides
-              </button>
-              <button type="button" className="admin-btn-primary" disabled={busy} onClick={save}>
-                {busy ? 'Saving...' : 'Save result'}
-              </button>
-              {match.status === 'played' && (
-                <button type="button" className="alt admin-btn-danger" onClick={clearResult}>
-                  Clear result
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
-
-
-
-      <section className="admin-card">
-        <h2>Player Ratings Upload (Home &amp; Away)</h2>
-        <p className="muted">
-          Pick a fixture or choose Home and Away teams from the tournament player list, then upload up to {MAX_RATING_PHOTOS} ratings screenshots per side.
-        </p>
-
-        <label className="admin-label">Link to Match Fixture (Optional)</label>
-        <AdminPillSelect
-          value={ratingMatchId}
-          onChange={val => pickRatingMatch(val)}
-          placeholder="Optional: Link to a match fixture"
-          menuZIndex={125}
-          options={[
-            { value: "", label: "Optional: Link to a match fixture", badge: "NONE" },
-            ...matches.map(m => ({
-              value: String(m.id),
-              label: `${name(m.home_id)} v ${name(m.away_id)}`,
-              badge: m.stage === 'league' ? `MD${m.matchday}` : m.stage.toUpperCase(),
-            })),
-          ]}
-        />
-
-        {renderRatingsSide('home', 'Home', homeTeamName, setHomeTeamName, homeCustomTeam, homeFiles, setHomeFiles, homeRows)}
-        {renderRatingsSide('away', 'Away', awayTeamName, setAwayTeamName, awayCustomTeam, awayFiles, setAwayFiles, awayRows)}
-
-        {ratingMsg && <p className="warn" style={{ marginTop: 10 }}>{ratingMsg}</p>}
-      </section>{activeSessionFormat === "knockout" && (
-        <section className="admin-card">
-        <div className="admin-card-head">
-          <h2>Knockout Bracket (RO32 / RO16 / KO8 / QF / SF)</h2>
-          <span className="admin-side-tag">KO</span>
-        </div>
-        <p className="muted">Choose starting round (RO32, RO16, KO 8, Quarter-Finals, or Semi-Finals), create ties, enter scores/pens, and advance winners.</p>
-        <label className="admin-label">Bracket Starting Round</label>
-        <AdminPillSelect
-          value={koSize}
-          onChange={val => setKoSize(Number(val))}
-          placeholder="Choose starting round"
-          menuZIndex={134}
-          options={[
-            { value: 32, label: "Round of 32 (RO32)", badge: "32" },
-            { value: 16, label: "Round of 16 (RO16)", badge: "16" },
-            { value: 8, label: "Knockout 8 (KO 8)", badge: "8" },
-            { value: 4, label: "Quarter-Finals (QF)", badge: "4" },
-            { value: 2, label: "Semi-Finals (SF)", badge: "2" },
-          ]}
-        />
-        <div className="admin-btn-row" style={{ marginTop: 10 }}>
-          <button type="button" className="admin-btn-primary" onClick={generateKnockoutBracket}>
-            Create Bracket
-          </button>
-        </div>
-
-        {matches.some(m => m.stage && m.stage !== "league") && (
-          <div style={{ marginTop: 16 }}>
-            <label className="admin-label">Select Knockout Tie to Progress</label>
-            <AdminPillSelect
-              value={koMatchId}
-              onChange={val => {
-                setKoMatchId(val)
-                const m = matches.find(x => String(x.id) === String(val))
-                setKoHomeScore(m?.home_score ?? "")
-                setKoAwayScore(m?.away_score ?? "")
-                setKoHomePens(m?.home_pens ?? "")
-                setKoAwayPens(m?.away_pens ?? "")
-              }}
-              placeholder="Pick knockout fixture"
-              menuZIndex={133}
-              options={matches
-                .filter(m => m.stage && m.stage !== "league")
-                .map(m => ({
-                  value: String(m.id),
-                  label: `${name(m.home_id) || "TBD"} vs ${name(m.away_id) || "TBD"}`,
-                  badge: String(m.round || m.stage || "KO").toUpperCase(),
-                }))}
-            />
-            <div className="admin-btn-row" style={{ marginTop: 10, gap: 8 }}>
-              <input
-                type="number"
-                className="admin-input"
-                placeholder="Home goals"
-                value={koHomeScore}
-                onChange={e => setKoHomeScore(e.target.value)}
-              />
-              <input
-                type="number"
-                className="admin-input"
-                placeholder="Away goals"
-                value={koAwayScore}
-                onChange={e => setKoAwayScore(e.target.value)}
-              />
-            </div>
-            <div className="admin-btn-row" style={{ marginTop: 8, gap: 8 }}>
-              <input
-                type="number"
-                className="admin-input"
-                placeholder="Home pens (optional)"
-                value={koHomePens}
-                onChange={e => setKoHomePens(e.target.value)}
-              />
-              <input
-                type="number"
-                className="admin-input"
-                placeholder="Away pens (optional)"
-                value={koAwayPens}
-                onChange={e => setKoAwayPens(e.target.value)}
-              />
-            </div>
-            <div className="admin-btn-row" style={{ marginTop: 10 }}>
-              <button type="button" className="admin-btn-primary" onClick={saveKnockoutResultAndAdvance}>
-                Save Result &amp; Advance Winner
-              </button>
-            </div>
-          </div>
-        )}
-        {koMsg && <p className="warn" style={{ marginTop: 10 }}>{koMsg}</p>}
-      </section>)}
-
+      {activeSessionFormat !== "knockout" && (
+      <AdminPopup open={panel === "fixtures"} onClose={() => setPanel(null)}>
         <section className="admin-card">
         <div className="admin-card-head">
           <h2>Randomized Matchdays &amp; Replays</h2>
@@ -2098,53 +2140,151 @@ async function handleParseEntrantsWithAi() {
             Generate Randomized Matchdays
           </button>
         </div>
+        {fixMsg && <p className="warn">{fixMsg}</p>}
       </section>
+      </AdminPopup>
 
+      )}
 
-
-          <section className="admin-card" style={{ borderRadius: 10 }}>
-            <div className="admin-card-head">
-              <h2>Session Announcement ({activeSessionObj?.name || "Session"})</h2>
-              <span className="admin-side-tag" style={{ borderRadius: 6 }}>SESSION ONLY</span>
+      {activeSessionHasKo && (
+      <AdminPopup open={panel === "knockout"} onClose={() => setPanel(null)}>
+        <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>Knockout Bracket (RO32 / RO16 / KO8 / QF / SF)</h2>
+          <span className="admin-side-tag">KO</span>
+        </div>
+        <p className="muted">Choose starting round (RO32, RO16, KO 8, Quarter-Finals, or Semi-Finals), create ties, enter scores/pens, and advance winners.</p>
+        {activeSessionFormat === "knockout" ? (<>
+        <label className="admin-label">Bracket Starting Round</label>
+        <AdminPillSelect
+          value={koSize}
+          onChange={val => setKoSize(Number(val))}
+          placeholder="Choose starting round"
+          menuZIndex={134}
+          options={[
+            { value: 32, label: "Round of 32 (RO32) · 32 teams", badge: "32" },
+            { value: 16, label: "Round of 16 (RO16) · 16 teams", badge: "16" },
+            { value: 8, label: "Quarter-Finals (QF) · 8 teams", badge: "8" },
+            { value: 4, label: "Semi-Finals (SF) · 4 teams", badge: "4" },
+            { value: 2, label: "Final · 2 teams", badge: "2" },
+          ]}
+        />
+        {legsChooser(koSize)}
+        <div className="admin-btn-row" style={{ marginTop: 10 }}>
+          <button type="button" className="admin-btn-primary" onClick={generateKnockoutBracket}>
+            Create Bracket
+          </button>
+        </div>
+        </>) : (
+          <div style={{ marginTop: 12 }}>
+            <p className="muted">
+              The top {qualCount} of the league table qualify (points, then goal difference, then goals scored).
+              Use the arrows to settle any teams that are level before creating the bracket.
+            </p>
+            <div className="admin-btn-row" style={{ marginTop: 10 }}>
+              <button type="button" className="admin-btn-secondary" onClick={loadQualifiers}>
+                Load qualifiers from league table
+              </button>
             </div>
-            <p className="muted">Publish a notice visible only inside {activeSessionObj?.name || "this session"}.</p>
-            <form onSubmit={publishAnnouncement} className="admin-ann-form">
-              <label className="admin-label">Announcement Message</label>
-              <textarea
-                rows={3}
-                className="admin-textarea"
-                style={{ borderRadius: 8 }}
-                placeholder="Write a notice for participants in this session..."
-                value={annMessage}
-                onChange={(e) => setAnnMessage(e.target.value)}
-              />
-              <div className="admin-ann-controls">
-                <label className="admin-inline-label">
-                  Duration (hours)
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0.5"
-                    className="admin-num-input"
-                    style={{ borderRadius: 6 }}
-                    value={annHours}
-                    onChange={(e) => setAnnHours(e.target.value)}
-                  />
-                </label>
-                <div className="admin-btn-row">
-                  <button type="submit" className="admin-btn-primary" style={{ borderRadius: 8 }}>Publish Announcement</button>
-                  {activeAnn && (
-                    <button type="button" className="admin-btn-danger" style={{ borderRadius: 8 }} onClick={takeDownAnnouncement}>
-                      Take Down Now
-                    </button>
-                  )}
+            {qualList.length > 0 && (
+              <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
+                {qualList.map((q, i) => (
+                  <div
+                    key={q.id}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", borderRadius: 8,
+                      background: i < qualCount ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.03)",
+                      opacity: i < qualCount ? 1 : 0.55,
+                    }}
+                  >
+                    <strong style={{ minWidth: 24 }}>{i + 1}</strong>
+                    <span style={{ flex: 1 }}>
+                      {q.name} <span className="muted">· {q.pts} pts · GD {q.gd} · GF {q.gf}{q.tied ? " · level" : ""}</span>
+                    </span>
+                    <button type="button" className="admin-btn-secondary" disabled={i === 0} onClick={() => moveQual(i, -1)}>↑</button>
+                    <button type="button" className="admin-btn-secondary" disabled={i === qualList.length - 1} onClick={() => moveQual(i, 1)}>↓</button>
+                  </div>
+                ))}
+                {legsChooser(qualCount)}
+                <div className="admin-btn-row" style={{ marginTop: 6 }}>
+                  <button
+                    type="button"
+                    className="admin-btn-primary"
+                    onClick={() => generateKnockoutBracket(qualList.slice(0, qualCount).map(q => q.id))}
+                  >
+                    Create {qualCount}-team bracket from these
+                  </button>
                 </div>
               </div>
-              {annStatus && <p className="admin-status-msg">{annStatus}</p>}
-            </form>
-          </section>
+            )}
+          </div>
+        )}
+        {koMsg && <p className="warn" style={{ marginTop: 10 }}>{koMsg}</p>}
 
-      <section className="admin-card">
+        {knockoutRounds(matches).map(({ key, ties }) => (
+          <div key={key} style={{ display: "grid", gap: 8, marginTop: 14 }}>
+            <label className="admin-label">{ROUND_NAMES[key] || key}</label>
+            {ties.map(legs => {
+              const [x, y] = [legs[0].home_id, legs[0].away_id]
+              const winner = tieWinner(legs)
+              const played = legs.some(m => m.status === 'played')
+              return (
+                <div className="admin-tie" key={legs[0].id}>
+                  <div className="admin-tie-head">
+                    <strong>{name(x) || "TBD"} v {name(y) || "TBD"}</strong>
+                    <span>
+                      {legs[0].tie_legs === 2 && played ? `Total ${goalsFor(legs, x)}-${goalsFor(legs, y)}` : ""}
+                      {winner ? ` · ${name(winner)} through` : ""}
+                    </span>
+                  </div>
+                  {legs.map(m => (
+                    <button key={m.id} type="button" className="alt admin-leg" disabled={!m.home_id || !m.away_id} onClick={() => openResult(m)}>
+                      <span>{m.tie_legs === 2 ? `Leg ${m.leg}: ` : ""}{name(m.home_id) || "TBD"} v {name(m.away_id) || "TBD"}</span>
+                      <b>{m.status === 'played' ? `${m.home_score}-${m.away_score} · Edit` : !m.home_id || !m.away_id ? "Waiting" : "Add result"}</b>
+                    </button>
+                  ))}
+                </div>
+              )
+            })}
+          </div>
+        ))}
+      </section>
+      </AdminPopup>
+
+      )}
+
+      <AdminPopup open={panel === "ratings"} onClose={() => setPanel(null)}>
+        <section className="admin-card">
+        <h2>Player Ratings Upload (Home &amp; Away)</h2>
+        <p className="muted">
+          Pick a fixture or choose Home and Away teams from the tournament player list, then upload up to {MAX_RATING_PHOTOS} ratings screenshots per side.
+        </p>
+
+        <label className="admin-label">Link to Match Fixture (Optional)</label>
+        <AdminPillSelect
+          value={ratingMatchId}
+          onChange={val => pickRatingMatch(val)}
+          placeholder="Optional: Link to a match fixture"
+          menuZIndex={125}
+          options={[
+            { value: "", label: "Optional: Link to a match fixture", badge: "NONE" },
+            ...matches.map(m => ({
+              value: String(m.id),
+              label: `${name(m.home_id)} v ${name(m.away_id)}`,
+              badge: tagOf(m),
+            })),
+          ]}
+        />
+
+        {renderRatingsSide('home', 'Home', homeTeamName, setHomeTeamName, homeCustomTeam, homeFiles, setHomeFiles, homeRows)}
+        {renderRatingsSide('away', 'Away', awayTeamName, setAwayTeamName, awayCustomTeam, awayFiles, setAwayFiles, awayRows)}
+
+        {ratingMsg && <p className="warn" style={{ marginTop: 10 }}>{ratingMsg}</p>}
+      </section>
+      </AdminPopup>
+
+      <AdminPopup open={panel === "wipe"} onClose={() => setPanel(null)}>
+        <section className="admin-card">
         <div className="admin-card-head">
           <h2>Wipe Tournament Session</h2>
           <span className="admin-side-tag">STORAGE</span>
@@ -2173,6 +2313,8 @@ async function handleParseEntrantsWithAi() {
         </div>
         {wipeMsg && <p className="warn" style={{ marginTop: 10 }}>{wipeMsg}</p>}
       </section>
+      </AdminPopup>
+
         </>
       )}
 
@@ -2191,14 +2333,14 @@ async function handleParseEntrantsWithAi() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
               <button
                 type="button"
-                style={{ borderRadius: 8, background: (annScope === "global") ? "#facc15" : "rgba(255,255,255,0.06)", color: (annScope === "global") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+                style={{ borderRadius: 8, background: (annScope === "global") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (annScope === "global") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
                 onClick={() => setAnnScope("global")}
               >
                 Global Announcements
               </button>
               <button
                 type="button"
-                style={{ borderRadius: 8, background: (annScope === "session") ? "#facc15" : "rgba(255,255,255,0.06)", color: (annScope === "session") ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+                style={{ borderRadius: 8, background: (annScope === "session") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (annScope === "session") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
                 onClick={() => setAnnScope("session")}
               >
                 Session Announcements
@@ -2212,7 +2354,7 @@ async function handleParseEntrantsWithAi() {
                     <button
                       key={s.id}
                       type="button"
-                      style={{ borderRadius: 8, background: (annTargetSessionId === s.id) ? "#facc15" : "rgba(255,255,255,0.06)", color: (annTargetSessionId === s.id) ? "#0b132b" : "#f8fafc", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
+                      style={{ borderRadius: 8, background: (annTargetSessionId === s.id) ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (annTargetSessionId === s.id) ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
                       onClick={() => setAnnTargetSessionId(s.id)}
                     >
                       {s.name}
@@ -2274,16 +2416,6 @@ async function handleParseEntrantsWithAi() {
         </>
       )}
 
-      <section className="admin-card">
-        <div className="admin-card-head">
-          <h2>Admin Session</h2>
-          <span className="admin-side-tag">AUTH</span>
-        </div>
-        <p className="muted">Sign out of your admin session on this device.</p>
-        <div className="admin-btn-row" style={{ marginTop: 10 }}>
-          <button type="button" className="admin-btn-danger" onClick={() => supabase.auth.signOut()}>Log out</button>
-        </div>
-      </section>
     </main>
   );
 }

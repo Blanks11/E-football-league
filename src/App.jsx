@@ -2,19 +2,17 @@ import React, { useEffect, useMemo, useState, useRef } from "react"
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { supabase } from './supabase.js'
 import Admin from './Admin.jsx'
-import BgMusicPlayer from './BgMusicPlayer.jsx'
+import AiBall from './AiBall.jsx'
+import Crown from './Crown.jsx'
 import PwaInstallWidget from './PwaInstallWidget.jsx'
 import H2HComparator from './H2HComparator.jsx'
 import { subscribeConnection } from './netGuard.js'
-import {
-  MAX_SESSIONS,
-  loadSessions,
-  getPublicSelectedSessionId,
-  setPublicSelectedSessionId,
-  normalizeFormat,
-  normalizeStatus,
-  filterRowsBySession,
-} from './sessionStore.js'
+import { normalizeFormat, normalizeStatus } from './sessionStore.js'
+import PublicHub from './PublicHub.jsx'
+import KnockoutBracket from './KnockoutBracket.jsx'
+import { downloadStatPng } from './pngExport.js'
+import { localCrestForClub, markCrestBroken, isCrestBroken, crestInitials } from './crests.js'
+import useLiveResults from './useLiveResults.js'
 
 
 function loadCanvasImage(src) {
@@ -61,326 +59,6 @@ function resolveCrestForEntity({ playerObj, name, teamName, playersList }) {
   }
 
   return ""
-}
-
-async function downloadStatPng({ filename, title, subtitle, columns, rows, cards, fixtureRows }) {
-  const watermark = await loadCanvasImage("/hero-logo.png")
-  const safeRows = rows && rows.length > 0 ? rows : null
-
-  const crestMap = new Map()
-  const cardCrests = Array.isArray(cards) ? cards.map((c) => c.crest).filter(Boolean) : []
-  const rowCrests = safeRows ? safeRows.map((r) => r.crest).filter(Boolean) : []
-  const allCrests = [...new Set([...rowCrests, ...cardCrests])]
-  if (allCrests.length > 0) {
-    const uniqueCrests = allCrests
-    await Promise.all(
-      uniqueCrests.map(async (url) => {
-        const img = await loadCanvasImage(url)
-        if (img) crestMap.set(url, img)
-      })
-    )
-  }
-
-  const width = 960
-  const padX = 36
-  const topH = 112
-  const footerH = 74
-
-  let bodyH = 120
-  if (Array.isArray(fixtureRows)) {
-    bodyH = Math.max(fixtureRows.length, 1) * 98 + 16
-  } else if (Array.isArray(cards) && cards.length > 0) {
-    const cols = 2
-    const rCount = Math.ceil(cards.length / cols)
-    bodyH = rCount * 104 + 24
-  } else {
-    const count = safeRows ? safeRows.length : 1
-    bodyH = 44 + Math.max(count, 1) * 44 + 20
-  }
-
-  const height = topH + bodyH + footerH
-  const canvas = document.createElement("canvas")
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext("2d")
-  if (!ctx) return
-
-  // Background navy gradient
-  const bg = ctx.createLinearGradient(0, 0, width, height)
-  bg.addColorStop(0, "#071B54")
-  bg.addColorStop(1, "#030D2E")
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, width, height)
-
-  // Gold top accent bar
-  ctx.fillStyle = "#FFE600"
-  ctx.fillRect(0, 0, width, 6)
-
-  // Title & subtitle
-  ctx.fillStyle = "#FFFFFF"
-  ctx.font = "800 28px system-ui, -apple-system, sans-serif"
-  ctx.fillText(title, padX, 52)
-
-  ctx.fillStyle = "rgba(226, 232, 240, 0.8)"
-  ctx.font = "500 15px system-ui, -apple-system, sans-serif"
-  ctx.fillText(subtitle || "eFootball League Hub", padX, 80)
-
-  const contentTop = topH
-
-  if (Array.isArray(cards) && cards.length > 0) {
-    const gap = 16
-    const cardW = (width - padX * 2 - gap) / 2
-    const cardH = 88
-    cards.forEach((c, idx) => {
-      const col = idx % 2
-      const row = Math.floor(idx / 2)
-      const x = padX + col * (cardW + gap)
-      const y = contentTop + row * (cardH + gap)
-
-      ctx.fillStyle = "rgba(255, 255, 255, 0.07)"
-      ctx.fillRect(x, y, cardW, cardH)
-      ctx.strokeStyle = "rgba(255, 230, 0, 0.35)"
-      ctx.lineWidth = 1.5
-      ctx.strokeRect(x, y, cardW, cardH)
-
-      ctx.fillStyle = "#FFE600"
-      ctx.font = "700 12px system-ui, -apple-system, sans-serif"
-      ctx.fillText(String(c.k || "").toUpperCase(), x + 16, y + 26)
-
-      const cardCrest = c.crest ? crestMap.get(c.crest) : null
-      let cardTextX = x + 16
-      if (cardCrest) {
-        const cSize = 24
-        ctx.drawImage(cardCrest, x + 16, y + 34, cSize, cSize)
-        cardTextX = x + 16 + cSize + 8
-      }
-      ctx.fillStyle = "#FFFFFF"
-      ctx.font = "700 19px system-ui, -apple-system, sans-serif"
-      ctx.fillText(String(c.v || "—"), cardTextX, y + 53)
-
-      if (c.m) {
-        ctx.fillStyle = "rgba(226, 232, 240, 0.78)"
-        ctx.font = "600 13px system-ui, -apple-system, sans-serif"
-        ctx.fillText(String(c.m), x + 16, y + 75)
-      }
-    })
-  } else if (Array.isArray(fixtureRows)) {
-    const safeFixtures = fixtureRows.length > 0 ? fixtureRows : []
-    const cardH = 88
-    const cardGap = 10
-    const tableW = width - padX * 2
-    const matchCrests = [
-      ...new Set(safeFixtures.flatMap((f) => [f.homeCrest, f.awayCrest]).filter(Boolean)),
-    ]
-    await Promise.all(
-      matchCrests.map(async (url) => {
-        if (!crestMap.has(url)) {
-          const img = await loadCanvasImage(url)
-          if (img) crestMap.set(url, img)
-        }
-      })
-    )
-
-    if (safeFixtures.length === 0) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.05)"
-      ctx.fillRect(padX, contentTop, tableW, 56)
-      ctx.fillStyle = "rgba(226, 232, 240, 0.85)"
-      ctx.font = "600 17px system-ui, -apple-system, sans-serif"
-      ctx.textAlign = "center"
-      ctx.fillText("No fixtures available for this matchday.", width / 2, contentTop + 34)
-      ctx.textAlign = "left"
-    } else {
-      safeFixtures.forEach((f, idx) => {
-        const y = contentTop + idx * (cardH + cardGap)
-        const midY = y + cardH / 2
-        const textBaselineY = midY + 7
-
-        // Row container
-        ctx.fillStyle = idx % 2 === 0 ? "rgba(255, 255, 255, 0.065)" : "rgba(255, 255, 255, 0.035)"
-        ctx.fillRect(padX, y, tableW, cardH)
-        ctx.strokeStyle = f.isPlayed ? "rgba(255, 230, 0, 0.42)" : "rgba(255, 230, 0, 0.24)"
-        ctx.lineWidth = 1.25
-        ctx.strokeRect(padX, y, tableW, cardH)
-
-        // Match number pill on far left
-        const indexLabel = `#${idx + 1}`
-        ctx.fillStyle = "#FFE600"
-        ctx.font = "800 15px system-ui, -apple-system, sans-serif"
-        ctx.textAlign = "left"
-        ctx.fillText(indexLabel, padX + 16, textBaselineY)
-
-        // Center VS / Score badge
-        const centerX = width / 2
-        const centerLabel = String(f.statusLabel || "VS").toUpperCase()
-        const badgeW = Math.max(92, Math.min(148, ctx.measureText(centerLabel).width + 32))
-        const badgeH = 38
-        const badgeX = centerX - badgeW / 2
-        const badgeY = midY - badgeH / 2
-
-        ctx.fillStyle = f.isPlayed ? "rgba(255, 230, 0, 0.16)" : "rgba(5, 20, 71, 0.92)"
-        ctx.fillRect(badgeX, badgeY, badgeW, badgeH)
-        ctx.strokeStyle = "rgba(255, 230, 0, 0.55)"
-        ctx.lineWidth = 1.25
-        ctx.strokeRect(badgeX, badgeY, badgeW, badgeH)
-
-        ctx.fillStyle = "#FFE600"
-        ctx.font = "800 18px system-ui, -apple-system, sans-serif"
-        ctx.textAlign = "center"
-        ctx.fillText(centerLabel, centerX, midY + 6)
-
-        // Left side: Home Crest + Home Name (side-by-side toward center)
-        const cSize = 36
-        const leftZoneStart = padX + 58
-        const leftZoneEnd = badgeX - 18
-        const homeName = String(f.homeName || "TBD")
-        const homeImg = f.homeCrest ? crestMap.get(f.homeCrest) : null
-
-        ctx.font = "700 21px system-ui, -apple-system, sans-serif"
-        const homeMaxW = Math.max(80, leftZoneEnd - leftZoneStart - (homeImg ? cSize + 12 : 0))
-        let drawHome = homeName
-        while (drawHome.length > 1 && ctx.measureText(drawHome).width > homeMaxW) {
-          drawHome = drawHome.slice(0, -1)
-        }
-        if (drawHome !== homeName) drawHome = drawHome + "…"
-
-        const homeW = (homeImg ? cSize + 12 : 0) + ctx.measureText(drawHome).width
-        let hx = Math.max(leftZoneStart, leftZoneEnd - homeW)
-        if (homeImg) {
-          ctx.drawImage(homeImg, hx, midY - cSize / 2, cSize, cSize)
-          hx += cSize + 12
-        }
-        ctx.fillStyle = "#FFFFFF"
-        ctx.textAlign = "left"
-        ctx.fillText(drawHome, hx, textBaselineY)
-
-        // Right side: Away Name + Away Crest (side-by-side from center)
-        const rightZoneStart = badgeX + badgeW + 18
-        const rightZoneEnd = padX + tableW - 16
-        const awayName = String(f.awayName || "TBD")
-        const awayImg = f.awayCrest ? crestMap.get(f.awayCrest) : null
-
-        ctx.font = "700 21px system-ui, -apple-system, sans-serif"
-        const awayMaxW = Math.max(80, rightZoneEnd - rightZoneStart - (awayImg ? cSize + 12 : 0))
-        let drawAway = awayName
-        while (drawAway.length > 1 && ctx.measureText(drawAway).width > awayMaxW) {
-          drawAway = drawAway.slice(0, -1)
-        }
-        if (drawAway !== awayName) drawAway = drawAway + "…"
-
-        let ax = rightZoneStart
-        ctx.fillStyle = "#FFFFFF"
-        ctx.textAlign = "left"
-        ctx.fillText(drawAway, ax, textBaselineY)
-        ax += ctx.measureText(drawAway).width + 12
-        if (awayImg) {
-          ctx.drawImage(awayImg, Math.min(ax, rightZoneEnd - cSize), midY - cSize / 2, cSize, cSize)
-        }
-      })
-      ctx.textAlign = "left"
-    }
-  } else {
-    const normalizedRows = safeRows
-      ? safeRows.map((r) => (Array.isArray(r) ? { cells: r, crest: "" } : { cells: r.cells || [], crest: r.crest || "" }))
-      : [{ cells: columns.map((_, i) => (i === 0 ? "No data yet" : "—")), crest: "" }]
-
-    const tableW = width - padX * 2
-    const pIdx = columns.findIndex((col) => String(col).toLowerCase() === "player")
-    const hasRankCol = pIdx === 1
-    const rankColW = hasRankCol ? 52 : 0
-    const playerColW = hasRankCol ? 310 : 340
-    const otherColsCount = Math.max(columns.length - (hasRankCol ? 2 : 1), 1)
-    const otherColW = (tableW - rankColW - playerColW) / otherColsCount
-
-    const colX = (i) => {
-      let x = padX
-      for (let k = 0; k < i; k++) x += colWidth(k)
-      return x
-    }
-    const colWidth = (i) => {
-      if (hasRankCol && i === 0) return rankColW
-      if (i === pIdx || (!hasRankCol && i === 0)) return playerColW
-      return otherColW
-    }
-
-    // Header bar
-    ctx.fillStyle = "rgba(255, 230, 0, 0.16)"
-    ctx.fillRect(padX, contentTop, tableW, 38)
-
-    ctx.fillStyle = "#FFE600"
-    ctx.font = "700 13px system-ui, -apple-system, sans-serif"
-    columns.forEach((col, i) => {
-      const rightAlign = i > (pIdx >= 0 ? pIdx : 0)
-      const textX = rightAlign ? colX(i) + colWidth(i) - 12 : colX(i) + 12
-      ctx.textAlign = rightAlign ? "right" : "left"
-      ctx.fillText(String(col).toUpperCase(), textX, contentTop + 24)
-    })
-
-    // Rows
-    normalizedRows.forEach((r, rIdx) => {
-      const y = contentTop + 38 + rIdx * 42
-      ctx.fillStyle = rIdx % 2 === 0 ? "rgba(255, 255, 255, 0.04)" : "rgba(255, 255, 255, 0.015)"
-      ctx.fillRect(padX, y, tableW, 42)
-
-      const crestImg = r.crest ? crestMap.get(r.crest) : null
-
-      r.cells.forEach((cell, cIdx) => {
-        const rightAlign = cIdx > (pIdx >= 0 ? pIdx : 0)
-        const x0 = colX(cIdx)
-        const w0 = colWidth(cIdx)
-        let textX = rightAlign ? x0 + w0 - 12 : x0 + 10
-
-        ctx.save()
-        ctx.beginPath()
-        ctx.rect(x0, y, w0, 42)
-        ctx.clip()
-
-        const playerColIdx = Math.max(0, columns.findIndex((col) => String(col).toLowerCase() === "player"))
-        if (cIdx === playerColIdx && crestImg) {
-          const iconSize = 22
-          const iconX = x0 + 10
-          const iconY = y + Math.round((42 - iconSize) / 2)
-          ctx.drawImage(crestImg, iconX, iconY, iconSize, iconSize)
-          textX = iconX + iconSize + 8
-        }
-
-        ctx.textAlign = rightAlign ? "right" : "left"
-        ctx.font = rIdx === 0 ? "700 15px system-ui, -apple-system, sans-serif" : "500 15px system-ui, -apple-system, sans-serif"
-        if (cIdx === r.cells.length - 1 && rIdx === 0) ctx.fillStyle = "#FFE600"
-        else ctx.fillStyle = "#FFFFFF"
-        ctx.fillText(String(cell ?? "—"), textX, y + 26)
-        ctx.restore()
-      })
-    })
-    ctx.textAlign = "left"
-  }
-
-  // Bottom-right hero logo watermark
-  const footerY = height - footerH
-  ctx.fillStyle = "rgba(226, 232, 240, 0.65)"
-  ctx.font = "600 13px system-ui, -apple-system, sans-serif"
-  ctx.fillText("Generated from eFootball League Hub", padX, footerY + 42)
-
-  if (watermark) {
-    const wmMaxW = 140
-    const wmMaxH = 50
-    const ratio = Math.min(wmMaxW / (watermark.width || wmMaxW), wmMaxH / (watermark.height || wmMaxH), 1)
-    const wmW = Math.round((watermark.width || wmMaxW) * ratio)
-    const wmH = Math.round((watermark.height || wmMaxH) * ratio)
-    const wmX = width - padX - wmW
-    const wmY = height - 16 - wmH
-
-    ctx.save()
-    ctx.globalAlpha = 0.92
-    ctx.drawImage(watermark, wmX, wmY, wmW, wmH)
-    ctx.restore()
-  }
-
-  const link = document.createElement("a")
-  link.download = filename || "efootball-stats.png"
-  link.href = canvas.toDataURL("image/png")
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
 }
 
 function computeStandingsFromMatches(playersList, matchList) {
@@ -471,7 +149,7 @@ function getClubForPlayer(player) {
   return PLAYER_CLUB_INFO[key]?.club || ""
 }
 
-function getPlayerCrest(player) {
+function getPlayerCrestRaw(player) {
   if (!player) return ""
   if (player.crest_url) return player.crest_url
   if (player.crest) return player.crest
@@ -479,14 +157,21 @@ function getPlayerCrest(player) {
   return PLAYER_CLUB_INFO[key]?.crest || ""
 }
 
-function CrestIcon({ player }) {
-  const [imgFailed, setImgFailed] = useState(false)
-  const src = getPlayerCrest(player)
-  const club = getClubForPlayer(player)
-  const label = club && club !== "TBD" ? club : player?.name || "FC"
-  const initials = label.trim().slice(0, 2).toUpperCase()
+// Best usable crest: the saved link, or the local file for the same club once the link is known to fail
+function getPlayerCrest(player) {
+  const primary = getPlayerCrestRaw(player)
+  if (primary && isCrestBroken(primary)) return localCrestForClub(getClubForPlayer(player)) || primary
+  return primary
+}
 
-  if (src && !imgFailed) {
+function CrestIcon({ player }) {
+  const [step, setStep] = useState(0)
+  const club = getClubForPlayer(player)
+  const sources = [getPlayerCrestRaw(player), localCrestForClub(club)].filter((s, i, a) => s && a.indexOf(s) === i)
+  const label = club && club !== "TBD" ? club : player?.name || "FC"
+  const src = sources[step]
+
+  if (src) {
     return (
       <img
         src={src}
@@ -494,11 +179,11 @@ function CrestIcon({ player }) {
         loading="eager"
         decoding="async"
         className="crest-img"
-        onError={() => setImgFailed(true)}
+        onError={() => { markCrestBroken(src); setStep(step + 1) }}
       />
     )
   }
-  return <span className="crest-fallback">{initials}</span>
+  return <span className="crest-fallback">{crestInitials(label)}</span>
 }
 const QUALIFY_SPOTS = 8 // players who reach the knockout stage
 
@@ -540,7 +225,7 @@ function ShowcaseCrest({ src, fallbackCode }) {
   return <span className="crest-fallback">{fallbackCode || "FC"}</span>
 }
 
-function VisitorHome() {
+function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
   const [tickerDrag, setTickerDrag] = React.useState({ active: false, x: 0, startX: 0 });
   const [logoDrag, setLogoDrag] = React.useState({ active: false, x: 0, startX: 0 });
   const [fixturesDrag, setFixturesDrag] = React.useState({ active: false, x: 0, startX: 0 });
@@ -635,7 +320,11 @@ function VisitorHome() {
   const [tab, setTab] = useState(() => {
     try {
       const saved = localStorage.getItem("efh_active_tab_v1");
-      return saved && saved !== "matches" ? saved : "home";
+      if (!saved || saved === "matches") return "home";
+      if (saved === "standings" && session.format === "knockout") return "home";
+      if (saved === "knockout" && !session.hasKnockout) return "home";
+      if (saved === "ai") return "home";
+      return saved;
     } catch {
       return "home";
     }
@@ -646,6 +335,28 @@ function VisitorHome() {
       localStorage.setItem("efh_active_tab_v1", tab);
     } catch {}
   }, [tab])
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [menuPos, setMenuPos] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("efh_menu_btn_pos_v1") || "null");
+      if (saved && typeof saved.x === "number" && typeof saved.y === "number") return saved;
+    } catch {}
+    return { x: 14, y: 14 };
+  })
+  const menuDragRef = useRef({ active: false, startX: 0, startY: 0, origX: 14, origY: 14, moved: false })
+  const menuOpenedAtRef = useRef(0)
+
+  useEffect(() => {
+    const clampPos = () => {
+      setMenuPos((prev) => ({
+        x: Math.min(Math.max(8, prev.x), Math.max(8, window.innerWidth - 52)),
+        y: Math.min(Math.max(8, prev.y), Math.max(8, window.innerHeight - 52)),
+      }));
+    };
+    clampPos();
+    window.addEventListener("resize", clampPos);
+    return () => window.removeEventListener("resize", clampPos);
+  }, [])
   const [activeLeaderStat, setActiveLeaderStat] = useState(null)
   const [carouselIndices, setCarouselIndices] = useState({})
   const [categoryModal, setCategoryModal] = useState(null)
@@ -735,9 +446,9 @@ function VisitorHome() {
       setErr("")
       try {
         const [pRes, mRes, rRes] = await Promise.all([
-          supabase.from("players").select("*").order("seat"),
-          supabase.from("matches").select("*").order("matchday").order("id"),
-          supabase.from("player_ratings").select("*"),
+          supabase.from("players").select("*").eq("session_id", session.id).order("seat"),
+          supabase.from("matches").select("*").eq("session_id", session.id).order("matchday").order("id"),
+          supabase.from("player_ratings").select("*").eq("session_id", session.id),
         ])
         if (!active) return
         if (pRes.error) throw pRes.error
@@ -753,49 +464,21 @@ function VisitorHome() {
     }
     loadHub()
     return () => { active = false }
-  }, [])
+  }, [session.id])
 
-  const [publicSessions, setPublicSessions] = useState(() => loadSessions())
-  const [selectedPublicSessionId, setSelectedPublicSessionId] = useState(() =>
-    getPublicSelectedSessionId(loadSessions())
-  )
+  useLiveResults(session.id, setPlayers, setMatches, setRatings)
 
-  useEffect(() => {
-    const syncSessions = () => {
-      const list = loadSessions()
-      setPublicSessions(list)
-      setSelectedPublicSessionId(getPublicSelectedSessionId(list))
-    }
-    window.addEventListener("storage", syncSessions)
-    window.addEventListener("efh-sessions-updated", syncSessions)
-    return () => {
-      window.removeEventListener("storage", syncSessions)
-      window.removeEventListener("efh-sessions-updated", syncSessions)
-    }
-  }, [])
-
-  const activePublicSession = useMemo(() => {
-    if (!publicSessions.length) return null
-    if (selectedPublicSessionId) {
-      const found = publicSessions.find((s) => s.id === selectedPublicSessionId)
-      if (found) return found
-    }
-    return publicSessions.length === 1 ? publicSessions[0] : null
-  }, [publicSessions, selectedPublicSessionId])
+  const publicSessions = sessions
+  const activePublicSession = session
 
   const activePublicFormat = activePublicSession
     ? normalizeFormat(activePublicSession.format)
     : "league"
   const isKnockoutFormat = activePublicFormat === "knockout"
 
-  const scopedPlayers = useMemo(
-    () => filterRowsBySession(players, activePublicSession?.id),
-    [players, activePublicSession]
-  )
-  const scopedMatches = useMemo(
-    () => filterRowsBySession(matches, activePublicSession?.id),
-    [matches, activePublicSession]
-  )
+  // already limited to this session by the database queries above
+  const scopedPlayers = players
+  const scopedMatches = matches
 
   const nameOf = (id) => scopedPlayers.find((p) => p.id === id)?.name || "TBD"
 
@@ -1417,7 +1100,8 @@ function VisitorHome() {
   const knockoutMatches = scopedMatches.filter((m) => m.stage && m.stage !== 'league')
 
   const totalTeams = standings.length
-  const qualCutoff = Math.min(QUALIFY_SPOTS, Math.max(1, totalTeams))
+  const showQual = session.hasKnockout && session.format !== 'knockout'
+  const qualCutoff = Math.min(session.hasKnockout ? session.koSize : QUALIFY_SPOTS, Math.max(1, totalTeams))
   const relStart = Infinity // no relegation in this tournament
 
   const topRated = teamScopedRatings[0]
@@ -1486,7 +1170,7 @@ function VisitorHome() {
           'apikey': anonKey,
           'Authorization': `Bearer ${anonKey}`,
         },
-        body: JSON.stringify({ question: trimmed }),
+        body: JSON.stringify({ question: trimmed, sessionId: session.id }),
         signal: controller.signal,
       })
 
@@ -1523,7 +1207,7 @@ function VisitorHome() {
     return (
       <>
         <div className="zone-bar">
-          <span><i className="zone-dot-g" />Qualification Zone (Top {qualCutoff})</span>
+          {showQual && <span><i className="zone-dot-g" />Qualification Zone (Top {qualCutoff})</span>}
           {relStart <= totalTeams && (
             <span><i className="zone-dot-r" />Relegation Zone</span>
           )}
@@ -1548,17 +1232,21 @@ function VisitorHome() {
               {rows.map((row, idx) => {
                 const pos = idx + 1
                 const indicator = movement[row.id] || 'none'
+                const isLeader = pos === 1
                 const isQual = pos <= qualCutoff
                 const isRel = pos >= relStart
                 return (
-                  <tr key={row.id} className={isQual ? 'qual-row' : isRel ? 'rel-row' : ''}>
+                  <tr key={row.id} className={[isQual && showQual ? 'qual-row' : isRel ? 'rel-row' : '', isLeader ? 'ct-leader-row' : ''].join(' ').trim()}>
                     <td><span className="pos-num">{pos}</span></td>
                     <td className="sticky-col">
                       <span className="team-cell-inline">
                         <TrendMark kind={indicator} />
                         <CrestIcon player={row} />
                         <span className="team-name-bold">{row.name}</span>
-                                                {isQual && <span className="zone-tag-g">Qual</span>}
+                        {isLeader && (
+                          <span className="zone-tag-g ct-crown-badge" title="1st Place Leader" aria-label="1st Place Leader"><Crown /></span>
+                        )}
+                        {isQual && showQual && <span className="zone-tag-g qual-tag">Qual</span>}
                         {isRel && <span className="zone-tag-r">Rel</span>}
                       </span>
                     </td>
@@ -1583,60 +1271,204 @@ function VisitorHome() {
   return (
     <>
     <main>
-      <header className="topbar">
-          {publicSessions.length > 0 && (
-            <div data-public-session-bar="true" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 14px" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                {publicSessions.slice(0, MAX_SESSIONS).map((sess) => {
-                  const isSel = activePublicSession?.id === sess.id;
-                  const fmt = normalizeFormat(sess.format);
-                  const st = normalizeStatus(sess.status);
-                  return (
-                    <button
-                      key={sess.id}
-                      type="button"
-                      className={isSel ? "nav-pill active" : "nav-pill"}
-                      onClick={() => {
-                        setPublicSelectedSessionId(sess.id);
-                          setSelectedPublicSessionId(sess.id);
-                        if (fmt === "knockout") setTab("knockout");
-                      }}
-                    >
-                      {sess.name} · {fmt.toUpperCase()} ({st})
-                    </button>
-                  );
-                })}
-              </div>
-              {activePublicSession && (
-                <span className="pill-tag">
-                  {activePublicSession.name} — {activePublicFormat.toUpperCase()}
-                </span>
-              )}
-            </div>
-          )}
-        <div className="brand brand-top-logo">
-          <img
-            src="/hero-logo.png"
-            alt="eFootball League Hub"
-            className="top-brand-logo"
-            draggable={false}
-          />
+      <button
+        type="button"
+        className="ct-floating-menu-btn"
+        style={{ left: `${menuPos.x}px`, top: `${menuPos.y}px` }}
+        aria-label="Open navigation menu"
+        aria-expanded={drawerOpen}
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          e.stopPropagation();
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+          menuDragRef.current = {
+            active: true,
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: menuPos.x,
+            origY: menuPos.y,
+            lastX: menuPos.x,
+            lastY: menuPos.y,
+            moved: false,
+            justDragged: false,
+          };
+        }}
+        onPointerMove={(e) => {
+          const d = menuDragRef.current;
+          if (!d.active || d.pointerId !== e.pointerId) return;
+          const dx = e.clientX - d.startX;
+          const dy = e.clientY - d.startY;
+          if (Math.hypot(dx, dy) > 10) {
+            d.moved = true;
+          }
+          if (!d.moved) return;
+          const nextX = Math.min(Math.max(8, d.origX + dx), Math.max(8, window.innerWidth - 52));
+          const nextY = Math.min(Math.max(8, d.origY + dy), Math.max(8, window.innerHeight - 52));
+          d.lastX = nextX;
+          d.lastY = nextY;
+          setMenuPos({ x: nextX, y: nextY });
+        }}
+        onPointerUp={(e) => {
+          const d = menuDragRef.current;
+          if (!d.active || d.pointerId !== e.pointerId) return;
+          const wasMoved = d.moved;
+          const finalPos = wasMoved ? { x: d.lastX, y: d.lastY } : null;
+          d.active = false;
+          d.pointerId = null;
+          d.moved = false;
+          d.justDragged = wasMoved;
+          try {
+            if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+          } catch {}
+          e.preventDefault();
+          e.stopPropagation();
+          if (wasMoved && finalPos) {
+            try {
+              localStorage.setItem("efh_menu_btn_pos_v1", JSON.stringify(finalPos));
+            } catch {}
+            setTimeout(() => {
+              menuDragRef.current.justDragged = false;
+            }, 180);
+          } else {
+            menuOpenedAtRef.current = Date.now();
+            setDrawerOpen((prev) => !prev);
+          }
+        }}
+        onPointerCancel={() => {
+          menuDragRef.current.active = false;
+          menuDragRef.current.pointerId = null;
+          menuDragRef.current.moved = false;
+        }}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.detail === 0) setDrawerOpen((prev) => !prev);
+        }}
+      >
+        ☰
+      </button>
+
+      <AiBall messages={messages} busy={chatBusy} onAsk={askText} />
+      <header className="ct-topbar">
+        <div className="ct-topbar-left">
+          <button
+            type="button"
+            className="ct-brand-btn"
+            onClick={() => setTab("home")}
+            aria-label="Go to Home"
+          >
+            <img
+              src="/hero-logo.png"
+              alt="eFootball League Hub"
+              className="ct-brand-logo"
+              draggable={false}
+            />
+          </button>
         </div>
-        <nav className="nav-pills" aria-label="Sections">
-          <button className={`nav-pill ${tab === 'home' ? 'active' : ''}`} onClick={() => setTab('home')}>Home</button>
-          {!isKnockoutFormat && (
-              <button className={`nav-pill ${tab === 'standings' ? 'active' : ''}`} onClick={() => setTab('standings')}>Standings</button>
-            )}
-          <button className={`nav-pill ${tab === 'stats' ? 'active' : ''}`} onClick={() => setTab('stats')}>Stats</button>
-          <button className={`nav-pill ${tab === 'h2h' ? 'active' : ''}`} onClick={() => setTab('h2h')}>H2H</button>
-          <button className={`nav-pill ${tab === 'ratings' ? 'active' : ''}`} onClick={() => setTab('ratings')}>Ratings</button>
-                    <button className={`nav-pill ${tab === 'matchdays' ? 'active' : ''}`} onClick={() => setTab('matchdays')}>Matchdays</button>
-          {knockoutMatches.length > 0 && (
-            <button className={`nav-pill ${tab === 'knockout' ? 'active' : ''}`} onClick={() => setTab('knockout')}>Knockouts</button>
+        <div className="ct-topbar-right">
+          {activePublicSession && (
+            <button
+              type="button"
+              className="ct-session-pill"
+              onClick={() => setDrawerOpen(true)}
+              title="Switch tournament session"
+            >
+              {activePublicSession.name}
+            </button>
           )}
-          <button className={`nav-pill ${tab === 'ai' ? 'active' : ''}`} onClick={() => setTab('ai')}>AI Assistant</button>
-        </nav>
+        </div>
       </header>
+
+      {drawerOpen && (
+        <div
+          className="ct-nav-modal-backdrop"
+          onClick={() => setDrawerOpen(false)}
+          role="presentation"
+        >
+          <div
+            className="ct-nav-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="League Navigation"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="ct-nav-modal-head">
+              <span className="ct-nav-modal-title">Navigation Menu</span>
+              <button
+                type="button"
+                className="ct-icon-btn"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close navigation menu"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div>
+              <div className="ct-drawer-group-label">League Hub</div>
+              <div className="ct-drawer-list">
+                {[
+                  { id: "home", label: "Overview" },
+                  ...(!isKnockoutFormat ? [{ id: "standings", label: "Standings" }] : []),
+                  { id: "matchdays", label: "Matchdays & Fixtures" },
+                  { id: "stats", label: "Stats & Leaders" },
+                  { id: "h2h", label: "Head-to-Head (H2H)" },
+                  { id: "ratings", label: "Player Ratings" },
+                  ...(knockoutMatches.length > 0 ? [{ id: "knockout", label: "Knockout Bracket" }] : []),
+                  
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`ct-drawer-item ${tab === item.id ? "is-active" : ""}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (Date.now() - menuOpenedAtRef.current < 180) return;
+                      setTab(item.id);
+                      setDrawerOpen(false);
+                    }}
+                  >
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {publicSessions.length > 0 && (
+              <div>
+                <div className="ct-drawer-group-label">Tournaments</div>
+                <div className="ct-drawer-list">
+                  <button type="button" className="ct-drawer-item" onClick={onShowAll}>
+                    <span>← All tournaments</span>
+                  </button>
+                  {publicSessions.map((sess) => {
+                    const isSel = activePublicSession?.id === sess.id;
+                    const fmt = normalizeFormat(sess.format);
+                    const st = normalizeStatus(sess.status);
+                    return (
+                      <button
+                        key={sess.id}
+                        type="button"
+                        className={`ct-drawer-item ${isSel ? "is-active" : ""}`}
+                        onClick={() => {
+                          onSelectSession(sess.id);
+                          setDrawerOpen(false);
+                        }}
+                      >
+                        <span>{sess.name}</span>
+                        <span style={{ fontSize: 11, opacity: 0.75 }}>{fmt.toUpperCase()} · {st}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <section className="efh-search-wrap" aria-label="Quick League Search">
         <div className="efh-search-box">
@@ -1806,43 +1638,61 @@ function VisitorHome() {
           <div key={tab} className="tab-panel-slide">
             {tab === 'home' && (
               <>
-                <section className="hero-extended hero-broadcast-panel">
-                  <span className="hero-badge">Official Matchday Broadcast</span>
-                  <p className="hero-sub">
-                    Live standings, qualification &amp; relegation zones, and team-scoped player ratings.
+                <div className="ct-hero-block">
+                  <h1 className="ct-hero-title">
+                    {activePublicSession?.name || "eFootball League Hub"}
+                  </h1>
+                  <p className="ct-hero-sub">
+                    {isKnockoutFormat
+                      ? "Knockout bracket, live results, and player performance stats."
+                      : "Live table, matchday fixtures, and team-scoped player ratings."}
                   </p>
-                  <div className="hero-actions">
-                    <button
-                      type="button"
-                      className="explore-standings-btn"
-                      onClick={() => setTab('standings')}
-                    >
-                      Explore Standings →
-                    </button>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => setTab('ai')}
-                    >
-                      Open AI Assistant →
-                    </button>
-                  </div>
-                </section>
+                </div>
 
-                {announcement && announcement.active && String(announcement.message || "").trim() && (!announcement.expiresAt || Date.now() < Number(announcement.expiresAt)) && (!announcement.scope || announcement.scope === "global" || (activePublicSession && announcement.sessionId === activePublicSession.id)) && (
-                  <section className="section-card admin-announcement-banner" role="status" aria-live="polite">
-                    <div className="admin-announcement-top">
-                      <span className="admin-announcement-badge" data-announcement-scope={announcement.scope || "global"}>{announcement.scope === "session" && activePublicSession ? `${activePublicSession.name} Notice` : "Global Notice"}</span>
+                {announcement && announcement.active && String(announcement.message || "").trim() && (!announcement.expiresAt || Date.now() < Number(announcement.expiresAt)) && (!announcement.scope || announcement.scope === "global" || (activePublicSession && announcement.sessionId === activePublicSession.id)) ? (
+                  <section className="ct-spotlight" role="status" aria-live="polite">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <span className="admin-announcement-badge" data-announcement-scope={announcement.scope || "global"}>
+                        {announcement.scope === "session" && activePublicSession ? `${activePublicSession.name} Notice` : "League Notice"}
+                      </span>
                       {announcement.expiresAt && (
-                        <span className="admin-announcement-meta">
-                          Active until {new Date(Number(announcement.expiresAt)).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                        <span style={{ fontSize: 11.5, color: "var(--ct-muted)" }}>
+                          Until {new Date(Number(announcement.expiresAt)).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                         </span>
                       )}
                     </div>
-                    <p className="admin-announcement-text">{announcement.message}</p>
+                    <p className="ct-spotlight-title">{announcement.message}</p>
+                    <button
+                      type="button"
+                      className="ct-cta-btn"
+                      onClick={() => setTab(isKnockoutFormat && knockoutMatches.length > 0 ? "knockout" : "standings")}
+                    >
+                      {isKnockoutFormat && knockoutMatches.length > 0 ? "View Bracket →" : "View Standings →"}
+                    </button>
+                  </section>
+                ) : (
+                  <section className="ct-spotlight">
+                    <p className="ct-spotlight-title">
+                      {isKnockoutFormat
+                        ? `Follow live knockout ties, scorers, and head-to-head stats for ${activePublicSession?.name || "this cup"}.`
+                        : `Matchday ${unlockedMatchday} is live — check updated standings, results, and top performers.`}
+                    </p>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      <button
+                        type="button"
+                        className="ct-cta-btn"
+                        onClick={() => setTab(isKnockoutFormat && knockoutMatches.length > 0 ? "knockout" : "standings")}
+                      >
+                        {isKnockoutFormat && knockoutMatches.length > 0 ? "View Knockout Bracket" : "Explore Standings"}
+                      </button>
+                      
+                    </div>
                   </section>
                 )}
 
+                {isKnockoutFormat ? (
+                  <KnockoutBracket matches={knockoutMatches} players={scopedPlayers} Crest={CrestIcon} crestOf={getPlayerCrest} title={session.name} />
+                ) : (<>
                 <section className="section-card upcoming-carousel-card" aria-label="Matchday Fixtures Carousel">
                   <div className="card-header">
                     <h2>Matchday {unlockedMatchday} Carousel</h2>
@@ -2025,6 +1875,7 @@ function VisitorHome() {
                     </div>
                   </div>
                 </section>
+                </>)}
               </>
             )}
 
@@ -2033,7 +1884,7 @@ function VisitorHome() {
                 <H2HComparator
                   players={scopedPlayers}
                   standings={standings}
-                  matches={matches}
+                  matches={scopedMatches}
                   getCrest={getPlayerCrest}
                 />
               </>
@@ -2202,57 +2053,6 @@ function VisitorHome() {
 
                 <section className="section-card">
                   <div className="card-header">
-                        <h2>Player Totals Breakdown</h2>
-                        <button type="button" className="link-btn" onClick={() => downloadStatPng({
-                          filename: "player-totals-breakdown.png",
-                          title: "Player Totals Breakdown",
-                          subtitle: "Goals, Assists, Passes, Tackles & Saves",
-                          columns: ["Player", "W", "GF", "Assists", "Tackles", "Saves"],
-                          rows: standings.map((p) => ({
-                            crest: getPlayerCrest(p),
-                            cells: [String(p.name || "").replace(/[–—-]+$/g, "").trim(), p.w, p.gf, p.statTotals.assists ?? 0, p.statTotals.tackles ?? 0, p.statTotals.saves ?? 0],
-                          }))
-                        })}>Download PNG</button>
-                      </div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th className="sticky-col">Player</th>
-                          <th className="num">W</th>
-                          <th className="num">GF</th>
-                          <th className="num">Poss %</th>
-                          <th className="num">SOT</th>
-                          <th className="num">Pass</th>
-                          <th className="num">Tackles</th>
-                          <th className="num">Saves</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {standings.map((p) => {
-                          const avgPoss = p.statCounts.possession
-                            ? (p.statTotals.possession / p.statCounts.possession).toFixed(1)
-                            : '—'
-                          return (
-                            <tr key={p.id}>
-                              <td className="sticky-col"><span className="team-name-bold">{p.name}</span></td>
-                              <td className="num">{p.w}</td>
-                              <td className="num">{p.gf}</td>
-                              <td className="num">{avgPoss}</td>
-                              <td className="num">{p.statTotals.shots_on_target ?? 0}</td>
-                              <td className="num">{p.statTotals.successful_passes ?? 0}</td>
-                              <td className="num">{p.statTotals.tackles ?? 0}</td>
-                              <td className="num">{p.statTotals.saves ?? 0}</td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
-                <section className="section-card">
-                  <div className="card-header">
                     <h2>Full Match Stats Breakdown</h2>
                     <button
                       type="button"
@@ -2312,8 +2112,17 @@ function VisitorHome() {
                           <tr key={r.id || r.name}>
                             <td className="num">{idx + 1}</td>
                             <td>
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                                {r.crest && <img src={r.crest} alt="" className="crest-img" />}
+                              <span className="ct-stat-player-cell">
+                                {(r.crest || getPlayerCrest?.(r)) && (
+                                  <img
+                                    src={r.crest || getPlayerCrest(r)}
+                                    alt={r.name ? `${r.name} crest` : ""}
+                                    className="ct-stat-crest"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = "none";
+                                    }}
+                                  />
+                                )}
                                 <b>{r.name}</b>
                               </span>
                             </td>
@@ -2582,175 +2391,10 @@ function VisitorHome() {
             )}
 
             {tab === 'knockout' && (
-              <section className="section-card knockout-bracket-card">
-                <div className="card-header">
-                  <h2>Knockout Bracket</h2>
-                  <span className="pill-tag">{knockoutMatches.length} Ties</span>
-                </div>
-                {knockoutMatches.length === 0 ? (
-                  <p className="muted">No knockout bracket generated yet.</p>
-                ) : (
-                  (() => {
-                    const roundOrder = ["RO32", "RO16", "KO8", "QF", "SF", "FINAL"];
-                    const getRoundKey = (m) => {
-                      const raw = String(m.round || m.stage || "KNOCKOUT").toUpperCase();
-                      if (raw === "KNOCKOUT" && m.matchday) return `MD${m.matchday}`;
-                      return raw;
-                    };
-                    const grouped = new Map();
-                    for (const m of knockoutMatches) {
-                      const rk = getRoundKey(m);
-                      if (!grouped.has(rk)) grouped.set(rk, []);
-                      grouped.get(rk).push(m);
-                    }
-                    const cols = Array.from(grouped.entries()).sort((a, b) => {
-                      const ia = roundOrder.indexOf(a[0]);
-                      const ib = roundOrder.indexOf(b[0]);
-                      if (ia !== -1 && ib !== -1) return ia - ib;
-                      if (ia !== -1) return -1;
-                      if (ib !== -1) return 1;
-                      return a[0].localeCompare(b[0]);
-                    });
-                    const getWinnerSide = (m) => {
-                      if (m.status !== "played" || m.home_score == null || m.away_score == null) return null;
-                      if (Number(m.home_score) > Number(m.away_score)) return "home";
-                      if (Number(m.away_score) > Number(m.home_score)) return "away";
-                      if (m.home_pens != null && m.away_pens != null && Number(m.home_pens) !== Number(m.away_pens)) {
-                        return Number(m.home_pens) > Number(m.away_pens) ? "home" : "away";
-                      }
-                      return null;
-                    };
-                    return (
-                      <div className="ko-bracket-grid">
-                        {cols.map(([roundLabel, ties], colIdx) => {
-                          const hasNextCol = colIdx < cols.length - 1;
-                          return (
-                            <div className="ko-round-col" key={roundLabel}>
-                              <div className="ko-round-title">{roundLabel}</div>
-                              <div className="ko-round-ties">
-                                {ties.map((m, idx) => {
-                                  const win = getWinnerSide(m);
-                                  const homeWon = win === "home";
-                                  const awayWon = win === "away";
-                                  const homeLost = win === "away";
-                                  const awayLost = win === "home";
-                                  const hasDecidedWinner = Boolean(win);
-                                  const hp = (players || []).find((p) => String(p.id) === String(m.home_id)) || { name: nameOf(m.home_id) || "TBD" };
-                                  const ap = (players || []).find((p) => String(p.id) === String(m.away_id)) || { name: nameOf(m.away_id) || "TBD" };
-                                  return (
-                                    <div
-                                      className={`ko-tie-card ${hasDecidedWinner ? "is-decided" : ""} ${hasNextCol ? "has-next-round" : ""}`}
-                                      key={m.id || `${roundLabel}-${idx}`}
-                                    >
-                                      <div className={`ko-team-row ${homeWon ? "is-winner is-advancing" : ""} ${homeLost ? "is-eliminated" : ""}`}>
-                                        <span className="ko-team-left">
-                                          <CrestIcon player={hp} />
-                                          <span className="ko-team-name">{m.home_id ? nameOf(m.home_id) : "TBD"}</span>
-                                        </span>
-                                        <span className="ko-team-score">
-                                          {m.status === "played" && m.home_score != null ? m.home_score : "-"}
-                                          {m.home_pens != null ? ` (${m.home_pens}p)` : ""}
-                                        </span>
-                                      </div>
-                                      <div className={`ko-team-row ${awayWon ? "is-winner is-advancing" : ""} ${awayLost ? "is-eliminated" : ""}`}>
-                                        <span className="ko-team-left">
-                                          <CrestIcon player={ap} />
-                                          <span className="ko-team-name">{m.away_id ? nameOf(m.away_id) : "TBD"}</span>
-                                        </span>
-                                        <span className="ko-team-score">
-                                          {m.status === "played" && m.away_score != null ? m.away_score : "-"}
-                                          {m.away_pens != null ? ` (${m.away_pens}p)` : ""}
-                                        </span>
-                                      </div>
-                                      {hasNextCol && (
-                                        <div className={`ko-line-track ${hasDecidedWinner ? "is-progressing" : ""}`} aria-hidden="true">
-                                          <span className="ko-line-pulse" />
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        })}
+              <KnockoutBracket matches={knockoutMatches} players={scopedPlayers} Crest={CrestIcon} crestOf={getPlayerCrest} title={session.name} />
+            )}
+
                       </div>
-                    );
-                  })()
-                )}
-              </section>
-            )}
-
-            {tab === 'ai' && (
-              <section className="ai-page-shell" aria-label="Dedicated AI Assistant Page">
-                <div className="ai-page-top">
-                  <div>
-                    <h2 className="ai-page-title">eFootball Tournament AI</h2>
-                    <p className="ai-page-sub">Instant tournament answers grounded in live standings, stats, and ratings</p>
-                  </div>
-                  <button type="button" className="link-btn" onClick={() => setTab('home')}>
-                    ← Back to Hub
-                  </button>
-                </div>
-
-                <div className="ai-page-messages">
-                  {messages.map((m, i) => (
-                    <div className={`gpt-msg ${m.role} ${m.fresh ? 'ai-answer-landed' : ''}`} key={i}>{m.text}</div>
-                  ))}
-                  {chatBusy && (
-                    <div className="gpt-msg bot ai-thinking-bubble" aria-live="polite">
-                      <span className="ai-thinking-label">Checking tournament records</span>
-                      <span className="ai-thinking-dots" aria-hidden="true">
-                        <i /><i /><i />
-                      </span>
-                    </div>
-                  )}
-                  <div ref={messagesEndRef} />
-                </div>
-
-                <div className="gpt-bottom">
-                  <div className="gpt-chips">
-                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('Who is currently 1st in the standings?')}>
-                      Who is 1st?
-                    </button>
-                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('Who is the top scorer?')}>
-                      Top scorer
-                    </button>
-                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('Who has the highest average player rating by team?')}>
-                      Highest player ratings
-                    </button>
-                    <button type="button" className="gpt-chip" disabled={chatBusy} onClick={() => askText('What are the played match results so far?')}>
-                      Played results
-                    </button>
-                  </div>
-
-                  <form
-                    className="gpt-composer"
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      askText(question)
-                    }}
-                  >
-                    <textarea
-                      placeholder="Ask anything about this tournament..."
-                      value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault()
-                          askText(question)
-                        }
-                      }}
-                      disabled={chatBusy}
-                    />
-                    <button type="submit" className="gpt-send" disabled={chatBusy || !question.trim()}>
-                      Send
-                    </button>
-                  </form>
-                </div>
-              </section>
-            )}
-          </div>
         </div>
       )}
     </main>
@@ -3001,9 +2645,9 @@ export default function App() {
             path="*"
             element={
               <>
-                <BgMusicPlayer />
+                
                 <PwaInstallWidget />
-                <VisitorHome />
+                <PublicHub Hub={VisitorHome} />
               </>
             }
           />

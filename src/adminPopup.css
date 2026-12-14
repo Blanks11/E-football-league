@@ -1,0 +1,40 @@
+.efh-pop { display: none; }
+.efh-pop.is-open {
+  display: block; position: fixed; inset: 0; z-index: 10000;
+  overflow-y: auto; overscroll-behavior: contain; background: rgba(10, 11, 13, 0.94);
+}
+.efh-pop-bar {
+  position: sticky; top: 0; z-index: 200; display: flex; justify-content: flex-end;
+  padding: 10px 14px; background: #121417; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.efh-pop-bar button {
+  padding: 9px 16px; border-radius: 6px; font-weight: 700; cursor: pointer;
+  background: #e3e5e8; color: #21242b; border: 0;
+}
+.efh-pop .admin-shell { padding-top: 12px !important; }
+
+.admin-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.admin-shell .admin-card button.alt.admin-tile {
+  display: grid; gap: 4px; justify-items: start; text-align: left; padding: 14px;
+  background: rgba(255, 255, 255, 0.06) !important; color: #f9fafb !important; border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+.admin-tile strong { font-size: 14px; }
+.admin-tile span { font-size: 11.5px; font-weight: 500; opacity: 0.7; }
+.admin-shell .admin-card button.alt.admin-tile.is-danger { border-color: rgba(248, 113, 113, 0.5) !important; color: #fca5a5 !important; }
+
+.admin-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.admin-shell .admin-card .admin-toggle button.alt {
+  padding: 10px; background: rgba(255, 255, 255, 0.06) !important; color: #f9fafb !important; border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+.admin-shell .admin-card .admin-toggle button.alt.is-on { background: #e3e5e8 !important; color: #21242b !important; }
+
+.admin-toggle.admin-legs { grid-template-columns: 1fr auto auto; align-items: center; }
+.admin-legs span { font-size: 12px; font-weight: 700; }
+.admin-tie { display: grid; gap: 6px; padding: 10px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 8px; }
+.admin-tie-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.admin-shell .admin-card button.alt.admin-leg {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; text-align: left;
+  background: rgba(255, 255, 255, 0.06) !important; color: #f9fafb !important; border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+.admin-leg b { white-space: nowrap; }
+.admin-shell .admin-card button.alt.admin-leg:disabled { opacity: 0.45; }
