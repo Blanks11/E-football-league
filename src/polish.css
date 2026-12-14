@@ -37,3 +37,11 @@ button:active{scale:.94}
 .efh-ann::after{display:none}
 button:active{scale:1}
 }
+
+/* Form guide: last 5 results, newest on the right */
+.efh-form{display:inline-flex;gap:4px;white-space:nowrap}
+.efh-form i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:800 10px/1 system-ui,sans-serif;color:#fff}
+.efh-form i:last-child{outline:2px solid currentColor;outline-offset:1px}
+.efh-form-W{background:#15803d;outline-color:#15803d!important}
+.efh-form-D{background:#6b7280;outline-color:#6b7280!important}
+.efh-form-L{background:#dc2626;outline-color:#dc2626!important}

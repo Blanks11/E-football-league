@@ -466,6 +466,24 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
     [scopedPlayers, scopedMatches]
   )
 
+  // Last 5 league results per player, oldest first
+  const form = useMemo(() => {
+    const map = {}
+    scopedMatches
+      .filter((m) => (!m.stage || m.stage === 'league') && m.status === 'played' && m.home_score != null && m.away_score != null)
+      .sort((a, b) =>
+        Number(a.matchday ?? 0) - Number(b.matchday ?? 0) ||
+        (Date.parse(a.played_at) || 0) - (Date.parse(b.played_at) || 0) ||
+        String(a.id).localeCompare(String(b.id), undefined, { numeric: true }))
+      .forEach((m) => {
+        const diff = Number(m.home_score) - Number(m.away_score)
+        ;[[m.home_id, diff], [m.away_id, -diff]].forEach(([id, d]) => {
+          map[id] = [...(map[id] || []), d > 0 ? 'W' : d < 0 ? 'L' : 'D'].slice(-5)
+        })
+      })
+    return map
+  }, [scopedMatches])
+
   // Indicator reflects latest played match only: 'up' (win), 'down' (loss), 'none' (draw or unplayed -> grey line)
   const movement = useMemo(() => {
     const map = {}
@@ -1205,6 +1223,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                 <th className="num">GA</th>
                 <th className="num">GD</th>
                 <th className="num">Pts</th>
+                <th>Last 5</th>
               </tr>
             </thead>
             <tbody>
@@ -1237,6 +1256,11 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                     <td className="num">{row.ga}</td>
                     <td className="num">{row.gd > 0 ? `+${row.gd}` : row.gd}</td>
                     <td className="num"><b>{row.pts}</b></td>
+                    <td>
+                      <span className="efh-form" role="img" aria-label={`Last results, oldest first: ${(form[row.id] || []).join(' ') || 'none'}`}>
+                        {(form[row.id] || []).map((r, i) => <i key={i} className={`efh-form-${r}`}>{r}</i>)}
+                      </span>
+                    </td>
                   </tr>
                 )
               })}
