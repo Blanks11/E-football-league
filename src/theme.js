@@ -7,7 +7,7 @@ set(get() || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'lig
 const b = document.createElement('button')
 b.type = 'button'
 b.className = 'theme-toggle'
-const label = () => { b.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️ Light' : '🌙 Dark' }
+const label = () => { const d = document.documentElement.dataset.theme === 'dark'; b.textContent = d ? '☀️' : '🌙'; b.setAttribute('aria-label', d ? 'Switch to light theme' : 'Switch to dark theme') }
 b.onclick = () => {
   const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
   set(t); label()

@@ -7,7 +7,7 @@ const load = src => new Promise(done => {
   i.src = src
 })
 const THEMES = {
-  light: { bg: '#cfd3de', card: '#e3e6ed', ink: '#06066b', soft: '#06066b', note: '#06066b', head: '#06066b', headInk: '#ffffff', hi: '#ffd21f', hiInk: '#06066b', top: '#f2dd8c', topInk: '#06066b' },
+  light: { bg: '#c7cbd7', card: '#dde0e9', ink: '#06066b', soft: '#06066b', note: '#06066b', head: '#06066b', headInk: '#ffffff', hi: '#ffd21f', hiInk: '#06066b', top: '#f3e49a', topInk: '#06066b' },
   dark: { bg: '#111318', card: '#1d2129', ink: '#f3f4f6', soft: '#9ca3af', head: '#2b303c', headInk: '#ffffff', hi: '#e5e7eb', hiInk: '#111318' },
 }
 
@@ -83,16 +83,17 @@ export async function downloadStatPng({ filename, title, subtitle, columns = [],
         if (i === nameAt && first) {
           g.font = '800 23px "Space Grotesk", system-ui, sans-serif'
           const cx = x + Math.min(g.measureText(String(v)).width, unit * 3.4 - 90) + 14
+          const ck = 0.72
           g.beginPath()
-          ;[[0, 40], [-2, 18], [9, 27], [17, 12], [25, 27], [36, 18], [34, 40]].forEach(([px, py], k) => g[k ? 'lineTo' : 'moveTo'](cx + px, y + py))
+          ;[[0, 40], [-2, 18], [9, 27], [17, 12], [25, 27], [36, 18], [34, 40]].forEach(([px, py], j) => g[j ? 'lineTo' : 'moveTo'](cx + px * ck, y + 40 - (40 - py) * ck))
           g.closePath()
           g.fillStyle = '#f5b800'
           g.fill()
-          g.lineWidth = 2
+          g.lineWidth = 1.5
           g.strokeStyle = '#7a5200'
           g.stroke()
-          box(cx, y + 42, 34, 6, 2, '#7a5200')
-          box(cx + 14, y + 29, 6, 6, 3, '#d7263d')
+          box(cx, y + 40 + 2 * ck, 34 * ck, 6 * ck, 2, '#7a5200')
+          box(cx + 14 * ck, y + 40 - 11 * ck, 6 * ck, 6 * ck, 3, '#d7263d')
         }
         text(v, x, y + 40, 23, ink, 'left', i === nameAt ? unit * 3.4 - (first ? 90 : 52) : unit - 8)
       })
