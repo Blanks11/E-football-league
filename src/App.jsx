@@ -12,6 +12,22 @@ import { subscribeConnection } from './netGuard.js'
 import { normalizeFormat, normalizeStatus } from './sessionStore.js'
 import PublicHub from './PublicHub.jsx'
 
+// Inside a session page only that session's own notice shows.
+// Global notices belong to the homepage.
+function sessionNotices(rows, sessionId) {
+  const now = Date.now();
+  return (rows || []).filter(
+    (r) =>
+      r &&
+      r.active &&
+      r.scope === "session" &&
+      sessionId &&
+      String(r.session_id) === String(sessionId) &&
+      String(r.message || "").trim() &&
+      (!r.expires_at || now < Number(r.expires_at))
+  );
+}
+
 function ThemeTopBtn() {
   const read = () => document.documentElement.dataset.theme === "dark";
   const [dark, setDark] = useState(read);
@@ -338,7 +354,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
   const [ratings, setRatings] = useState([])
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState("")
-  const [announcement, setAnnouncement] = useState(null)
+  const [annRows, setAnnRows] = useState([])
   const [tab, setTab] = useState(() => {
     try {
       const saved = localStorage.getItem("efh_active_tab_v1");
@@ -379,66 +395,23 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
   }, [messages, chatBusy, tab])
 
   useEffect(() => {
-    const applyCachedAnnouncement = () => {
-      try {
-        const raw = localStorage.getItem("league_announcement_v1");
-        if (!raw) {
-          setAnnouncement(null);
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.active || !parsed.message || !String(parsed.message).trim()) {
-          setAnnouncement(null);
-          return;
-        }
-        if (parsed.expiresAt && Date.now() >= Number(parsed.expiresAt)) {
-          localStorage.removeItem("league_announcement_v1");
-          setAnnouncement(null);
-          return;
-        }
-        setAnnouncement(parsed);
-      } catch {
-        setAnnouncement(null);
-      }
-    };
-
-    const fetchRemoteAnnouncement = async () => {
+    let alive = true;
+    const fetchAnnouncements = async () => {
       try {
         const { data, error } = await supabase
           .from("announcements")
           .select("*")
-          .eq("id", 1)
-          .maybeSingle();
-        if (error) return;
-        if (!data || !data.active || !String(data.message || "").trim()) {
-          localStorage.removeItem("league_announcement_v1");
-          setAnnouncement(null);
-          return;
-        }
-        const exp = data.expires_at ? Number(data.expires_at) : null;
-        if (exp && Date.now() >= exp) {
-          localStorage.removeItem("league_announcement_v1");
-          setAnnouncement(null);
-          return;
-        }
-        const normalized = {
-          active: true,
-          message: String(data.message),
-          expiresAt: exp,
-        };
-        localStorage.setItem("league_announcement_v1", JSON.stringify(normalized));
-        setAnnouncement(normalized);
+          .eq("active", true);
+        if (error || !alive) return;
+        setAnnRows(data || []);
       } catch {
-        applyCachedAnnouncement();
+        // keep the last known rows
       }
     };
-
-    applyCachedAnnouncement();
-    fetchRemoteAnnouncement();
-    window.addEventListener("storage", applyCachedAnnouncement);
-    const timer = window.setInterval(fetchRemoteAnnouncement, 15000);
+    fetchAnnouncements();
+    const timer = window.setInterval(fetchAnnouncements, 15000);
     return () => {
-      window.removeEventListener("storage", applyCachedAnnouncement);
+      alive = false;
       window.clearInterval(timer);
     };
   }, []);
@@ -474,6 +447,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
 
   const publicSessions = sessions
   const activePublicSession = session
+  const visibleAnns = sessionNotices(annRows, activePublicSession?.id)
 
   const activePublicFormat = activePublicSession
     ? normalizeFormat(activePublicSession.format)
@@ -1604,27 +1578,31 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                   </p>
                 </div>
 
-                {announcement && announcement.active && String(announcement.message || "").trim() && (!announcement.expiresAt || Date.now() < Number(announcement.expiresAt)) && (!announcement.scope || announcement.scope === "global" || (activePublicSession && announcement.sessionId === activePublicSession.id)) ? (
-                  <section className="ct-spotlight" role="status" aria-live="polite">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                      <span className="admin-announcement-badge" data-announcement-scope={announcement.scope || "global"}>
-                        {announcement.scope === "session" && activePublicSession ? `${activePublicSession.name} Notice` : "League Notice"}
-                      </span>
-                      {announcement.expiresAt && (
-                        <span style={{ fontSize: 11.5, color: "var(--ct-muted)" }}>
-                          Until {new Date(Number(announcement.expiresAt)).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                        </span>
-                      )}
-                    </div>
-                    <p className="ct-spotlight-title">{announcement.message}</p>
-                    <button
-                      type="button"
-                      className="ct-cta-btn"
-                      onClick={() => setTab(isKnockoutFormat && knockoutMatches.length > 0 ? "knockout" : "standings")}
-                    >
-                      {isKnockoutFormat && knockoutMatches.length > 0 ? "View Bracket →" : "View Standings →"}
-                    </button>
-                  </section>
+                {visibleAnns.length > 0 ? (
+                  <>
+                    {visibleAnns.map((ann) => (
+                      <section key={ann.id} className="ct-spotlight" role="status" aria-live="polite">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                          <span className="admin-announcement-badge" data-announcement-scope="session">
+                            {`${activePublicSession.name} Notice`}
+                          </span>
+                          {ann.expires_at && (
+                            <span style={{ fontSize: 11.5, color: "var(--ct-muted)" }}>
+                              Until {new Date(Number(ann.expires_at)).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                          )}
+                        </div>
+                        <p className="ct-spotlight-title">{ann.message}</p>
+                        <button
+                          type="button"
+                          className="ct-cta-btn"
+                          onClick={() => setTab(isKnockoutFormat && knockoutMatches.length > 0 ? "knockout" : "standings")}
+                        >
+                          {isKnockoutFormat && knockoutMatches.length > 0 ? "View Bracket →" : "View Standings →"}
+                        </button>
+                      </section>
+                    ))}
+                  </>
                 ) : (
                   <section className="ct-spotlight">
                     <p className="ct-spotlight-title">

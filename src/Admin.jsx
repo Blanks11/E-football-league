@@ -225,20 +225,7 @@ export default function Admin() {
   const [annMessage, setAnnMessage] = useState("")
   const [annHours, setAnnHours] = useState("24")
   const [annStatus, setAnnStatus] = useState("")
-  const [activeAnn, setActiveAnn] = useState(() => {
-    try {
-      const raw = localStorage.getItem("league_announcement_v1")
-      if (!raw) return null
-      const parsed = JSON.parse(raw)
-      if (parsed?.expiresAt && Date.now() >= Number(parsed.expiresAt)) {
-        localStorage.removeItem("league_announcement_v1")
-        return null
-      }
-      return parsed?.active ? parsed : null
-    } catch {
-      return null
-    }
-  })
+  const [activeAnn, setActiveAnn] = useState(null)
 
   async function reloadSessions(preferId) {
     try {
@@ -261,41 +248,33 @@ export default function Admin() {
 
   useEffect(() => { reloadSessions() }, [])
 
+  function annQuery() {
+    const q = supabase.from("announcements").select("*")
+    return annScope === "session"
+      ? q.eq("scope", "session").eq("session_id", String(annTargetSessionId || ""))
+      : q.eq("id", 1)
+  }
+
   async function syncAnnouncementFromDb() {
     try {
-      const { data, error } = await supabase
-        .from("announcements")
-        .select("*")
-        .eq("id", 1)
-        .maybeSingle()
+      setActiveAnn(null)
+      setAnnMessage("")
+      setAnnStatus("")
+      if (annScope === "session" && !annTargetSessionId) return
+      const { data, error } = await annQuery().maybeSingle()
       if (error) return
-      if (!data || !data.active || !String(data.message || "").trim()) {
-        localStorage.removeItem("league_announcement_v1")
-        setActiveAnn(null)
-        return
-      }
-      const exp = data.expires_at ? Number(data.expires_at) : null
-      if (exp && Date.now() >= exp) {
-        localStorage.removeItem("league_announcement_v1")
-        setActiveAnn(null)
-        return
-      }
-      const normalized = {
-        active: true,
-        message: String(data.message),
-        expiresAt: exp,
-      }
-      localStorage.setItem("league_announcement_v1", JSON.stringify(normalized))
-      setActiveAnn(normalized)
-      setAnnMessage((prev) => prev || String(data.message))
+      const exp = data && data.expires_at ? Number(data.expires_at) : null
+      if (!data || !data.active || !String(data.message || "").trim() || (exp && Date.now() >= exp)) return
+      setActiveAnn({ active: true, message: String(data.message), expiresAt: exp })
+      setAnnMessage(String(data.message))
     } catch {
-      // Keep local fallback if network/table is unavailable
+      // table unavailable, leave the form empty
     }
   }
 
   useEffect(() => {
     syncAnnouncementFromDb()
-  }, [])
+  }, [annScope, annTargetSessionId])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -310,52 +289,57 @@ export default function Admin() {
       setAnnStatus("Enter an announcement message first.")
       return
     }
-    const hrs = Math.max(0.25, Number(annHours) || 24)
-    const now = Date.now()
-    const expiresAt = now + hrs * 3600 * 1000
-    const payload = {
-      active: true,
-      message: text,
-      createdAt: now,
-      expiresAt,
-      durationHours: hrs,
+    if (annScope === "session" && !annTargetSessionId) {
+      setAnnStatus("Select a session first.")
+      return
     }
-
-    const { error } = await supabase
-      .from("announcements")
-      .upsert(
-        { id: 1, message: text, active: true, expires_at: expiresAt, updated_at: new Date().toISOString() },
-        { onConflict: "id" }
-      )
+    const hrs = Math.max(0.25, Number(annHours) || 24)
+    const expiresAt = Date.now() + hrs * 3600 * 1000
+    const row = {
+      message: text,
+      active: true,
+      expires_at: expiresAt,
+      updated_at: new Date().toISOString(),
+    }
+    const { error } =
+      annScope === "session"
+        ? await supabase
+            .from("announcements")
+            .upsert({ ...row, scope: "session", session_id: String(annTargetSessionId) }, { onConflict: "session_id" })
+        : await supabase
+            .from("announcements")
+            .upsert({ ...row, id: 1, scope: "global", session_id: null }, { onConflict: "id" })
 
     if (error) {
-      setAnnStatus(`Saved locally; DB sync error: ${error.message}`)
-    } else {
-      setAnnStatus(`Published live for ${hrs}h across all devices.`)
+      setAnnStatus(`Publish failed: ${error.message}`)
+      return
     }
-
-    localStorage.setItem("league_announcement_v1", JSON.stringify(payload))
-    window.dispatchEvent(new Event("storage"))
-    setActiveAnn(payload)
+    setActiveAnn({ active: true, message: text, expiresAt })
+    setAnnStatus(
+      annScope === "session"
+        ? `Published inside this session for ${hrs}h.`
+        : `Published on the homepage for ${hrs}h.`
+    )
   }
 
   async function takeDownAnnouncement() {
-    const { error } = await supabase
-      .from("announcements")
-      .upsert(
-        { id: 1, message: "", active: false, expires_at: null, updated_at: new Date().toISOString() },
-        { onConflict: "id" }
-      )
+    const off = { message: "", active: false, expires_at: null, updated_at: new Date().toISOString() }
+    const { error } =
+      annScope === "session"
+        ? await supabase
+            .from("announcements")
+            .upsert({ ...off, scope: "session", session_id: String(annTargetSessionId) }, { onConflict: "session_id" })
+        : await supabase
+            .from("announcements")
+            .upsert({ ...off, id: 1, scope: "global", session_id: null }, { onConflict: "id" })
 
-    localStorage.removeItem("league_announcement_v1")
-    window.dispatchEvent(new Event("storage"))
+    if (error) {
+      setAnnStatus(`Take down failed: ${error.message}`)
+      return
+    }
     setActiveAnn(null)
     setAnnMessage("")
-    setAnnStatus(
-      error
-        ? `Hidden locally; DB takedown error: ${error.message}`
-        : "Announcement taken down live. Banner hidden for all visitors."
-    )
+    setAnnStatus("Announcement taken down.")
   }
 
   async function load(targetSessionId = activeSessionId) {
