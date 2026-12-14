@@ -43,3 +43,9 @@ html[data-theme="light"]{--ai-panel:#dde0e9;--ai-ink:#06066b;--ai-bot:#cfd3df;--
 #root .ai-row input{background:var(--ai-input)!important;color:var(--ai-ink)!important;border:1px solid var(--ai-line)!important}
 #root .ai-row input::placeholder{color:var(--ai-ink)!important;opacity:.55}
 #root .ai-ideas button{color:var(--ai-ink)!important;border-color:var(--ai-chip)!important;background:transparent!important}
+
+/* nav-fix: small labelled pill, draggable */
+#root button.ai-ball{width:auto!important;height:36px!important;padding:0 12px 0 4px!important;display:flex;align-items:center;gap:6px;border-width:2px!important;border-radius:999px!important;font-size:13px;font-weight:800;color:var(--ai-ring);z-index:9990;animation:none!important;touch-action:none;user-select:none;-webkit-user-select:none}
+.ai-ball .ai-mini{width:28px;height:28px;display:block;flex:0 0 auto}
+.ai-ball .ai-ball-text{line-height:1;white-space:nowrap}
+.ai-chat header strong small{display:block;font-size:11px;font-weight:500;opacity:.8;margin-top:2px}

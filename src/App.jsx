@@ -3,12 +3,34 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { supabase } from './supabase.js'
 import Admin from './Admin.jsx'
 import AiBall from './AiBall.jsx'
+import './bottomNav.css'
 import Crown from './Crown.jsx'
 import PwaInstallWidget from './PwaInstallWidget.jsx'
+import NavIcon from './NavIcons.jsx'
 import H2HComparator from './H2HComparator.jsx'
 import { subscribeConnection } from './netGuard.js'
 import { normalizeFormat, normalizeStatus } from './sessionStore.js'
 import PublicHub from './PublicHub.jsx'
+
+function ThemeTopBtn() {
+  const read = () => document.documentElement.dataset.theme === "dark";
+  const [dark, setDark] = useState(read);
+  useEffect(() => {
+    const obs = new MutationObserver(() => setDark(read()));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => obs.disconnect();
+  }, []);
+  return (
+    <button
+      type="button"
+      className="efh-theme-btn"
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      onClick={() => document.querySelector(".theme-toggle")?.click()}
+    >
+      <NavIcon name={dark ? "sun" : "moon"} size={18} />
+    </button>
+  );
+}
 import KnockoutBracket from './KnockoutBracket.jsx'
 import { downloadStatPng } from './pngExport.js'
 import { localCrestForClub, markCrestBroken, isCrestBroken, crestInitials } from './crests.js'
@@ -336,27 +358,9 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
     } catch {}
   }, [tab])
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [menuPos, setMenuPos] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("efh_menu_btn_pos_v1") || "null");
-      if (saved && typeof saved.x === "number" && typeof saved.y === "number") return saved;
-    } catch {}
-    return { x: 14, y: 14 };
-  })
-  const menuDragRef = useRef({ active: false, startX: 0, startY: 0, origX: 14, origY: 14, moved: false })
   const menuOpenedAtRef = useRef(0)
 
-  useEffect(() => {
-    const clampPos = () => {
-      setMenuPos((prev) => ({
-        x: Math.min(Math.max(8, prev.x), Math.max(8, window.innerWidth - 52)),
-        y: Math.min(Math.max(8, prev.y), Math.max(8, window.innerHeight - 52)),
-      }));
-    };
-    clampPos();
-    window.addEventListener("resize", clampPos);
-    return () => window.removeEventListener("resize", clampPos);
-  }, [])
+
   const [activeLeaderStat, setActiveLeaderStat] = useState(null)
   const [carouselIndices, setCarouselIndices] = useState({})
   const [categoryModal, setCategoryModal] = useState(null)
@@ -1271,88 +1275,44 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
   return (
     <>
     <main>
-      <button
-        type="button"
-        className="ct-floating-menu-btn"
-        style={{ left: `${menuPos.x}px`, top: `${menuPos.y}px` }}
-        aria-label="Open navigation menu"
-        aria-expanded={drawerOpen}
-        onPointerDown={(e) => {
-          if (e.pointerType === "mouse" && e.button !== 0) return;
-          e.stopPropagation();
-          try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-          menuDragRef.current = {
-            active: true,
-            pointerId: e.pointerId,
-            startX: e.clientX,
-            startY: e.clientY,
-            origX: menuPos.x,
-            origY: menuPos.y,
-            lastX: menuPos.x,
-            lastY: menuPos.y,
-            moved: false,
-            justDragged: false,
-          };
-        }}
-        onPointerMove={(e) => {
-          const d = menuDragRef.current;
-          if (!d.active || d.pointerId !== e.pointerId) return;
-          const dx = e.clientX - d.startX;
-          const dy = e.clientY - d.startY;
-          if (Math.hypot(dx, dy) > 10) {
-            d.moved = true;
-          }
-          if (!d.moved) return;
-          const nextX = Math.min(Math.max(8, d.origX + dx), Math.max(8, window.innerWidth - 52));
-          const nextY = Math.min(Math.max(8, d.origY + dy), Math.max(8, window.innerHeight - 52));
-          d.lastX = nextX;
-          d.lastY = nextY;
-          setMenuPos({ x: nextX, y: nextY });
-        }}
-        onPointerUp={(e) => {
-          const d = menuDragRef.current;
-          if (!d.active || d.pointerId !== e.pointerId) return;
-          const wasMoved = d.moved;
-          const finalPos = wasMoved ? { x: d.lastX, y: d.lastY } : null;
-          d.active = false;
-          d.pointerId = null;
-          d.moved = false;
-          d.justDragged = wasMoved;
-          try {
-            if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-              e.currentTarget.releasePointerCapture(e.pointerId);
-            }
-          } catch {}
-          e.preventDefault();
-          e.stopPropagation();
-          if (wasMoved && finalPos) {
-            try {
-              localStorage.setItem("efh_menu_btn_pos_v1", JSON.stringify(finalPos));
-            } catch {}
-            setTimeout(() => {
-              menuDragRef.current.justDragged = false;
-            }, 180);
-          } else {
-            menuOpenedAtRef.current = Date.now();
-            setDrawerOpen((prev) => !prev);
-          }
-        }}
-        onPointerCancel={() => {
-          menuDragRef.current.active = false;
-          menuDragRef.current.pointerId = null;
-          menuDragRef.current.moved = false;
-        }}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (e.detail === 0) setDrawerOpen((prev) => !prev);
-        }}
-      >
-        ☰
-      </button>
+      <nav className="efh-bottom-nav" aria-label="Main navigation">
+        {[
+          { id: "home", label: "Home", icon: "home" },
+          isKnockoutFormat
+            ? { id: "knockout", label: "Bracket", icon: "bracket" }
+            : { id: "standings", label: "Standings", icon: "standings" },
+          { id: "matchdays", label: "Matches", icon: "matches" },
+          { id: "stats", label: "Stats", icon: "stats" },
+        ].map((item) => {
+          const on = tab === item.id || (item.id === "matchdays" && tab === "matches");
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`efh-bn-item ${on ? "is-active" : ""}`}
+              aria-current={on ? "page" : undefined}
+              onClick={() => { setDrawerOpen(false); setTab(item.id); window.scrollTo({ top: 0 }); }}
+            >
+              <span className="efh-bn-icon" aria-hidden="true"><NavIcon name={item.icon} /></span>
+              <span className="efh-bn-label">{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className={`efh-bn-item ${drawerOpen || ["h2h", "ratings"].includes(tab) || (tab === "knockout" && !isKnockoutFormat) ? "is-active" : ""}`}
+          aria-expanded={drawerOpen}
+          onClick={() => { menuOpenedAtRef.current = Date.now(); setDrawerOpen((prev) => !prev); }}
+        >
+          <span className="efh-bn-icon" aria-hidden="true"><NavIcon name="more" /></span>
+          <span className="efh-bn-label">More</span>
+        </button>
+      </nav>
+
 
       <AiBall messages={messages} busy={chatBusy} onAsk={askText} />
       <header className="ct-topbar">
+        <ThemeTopBtn />
         <div className="ct-topbar-left">
           <button
             type="button"
@@ -1376,7 +1336,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
               onClick={() => setDrawerOpen(true)}
               title="Switch tournament session"
             >
-              {activePublicSession.name}
+              {activePublicSession.name} ▾
             </button>
           )}
         </div>
@@ -1396,7 +1356,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="ct-nav-modal-head">
-              <span className="ct-nav-modal-title">Navigation Menu</span>
+              <span className="ct-nav-modal-title">More</span>
               <button
                 type="button"
                 className="ct-icon-btn"
@@ -1408,17 +1368,12 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
             </div>
 
             <div>
-              <div className="ct-drawer-group-label">League Hub</div>
+              <div className="ct-drawer-group-label">More pages</div>
               <div className="ct-drawer-list">
                 {[
-                  { id: "home", label: "Overview" },
-                  ...(!isKnockoutFormat ? [{ id: "standings", label: "Standings" }] : []),
-                  { id: "matchdays", label: "Matchdays & Fixtures" },
-                  { id: "stats", label: "Stats & Leaders" },
                   { id: "h2h", label: "Head-to-Head (H2H)" },
                   { id: "ratings", label: "Player Ratings" },
-                  ...(knockoutMatches.length > 0 ? [{ id: "knockout", label: "Knockout Bracket" }] : []),
-                  
+                  ...(knockoutMatches.length > 0 && !isKnockoutFormat ? [{ id: "knockout", label: "Knockout Bracket" }] : []),
                 ].map((item) => (
                   <button
                     key={item.id}

@@ -1,0 +1,32 @@
+/* Bottom navigation bar */
+.efh-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:9980;display:flex;justify-content:space-around;align-items:stretch;height:calc(54px + env(safe-area-inset-bottom,0px));padding:0 4px env(safe-area-inset-bottom,0px);background:#12151c;border-top:1px solid rgba(255,255,255,.14);box-shadow:0 -6px 18px rgba(0,0,0,.35)}
+.efh-bottom-nav .efh-bn-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:0;padding:4px 2px;border:0!important;border-radius:0!important;background:transparent!important;color:#aab0bd!important;box-shadow:none!important;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.efh-bn-icon{display:flex;align-items:center;justify-content:center;line-height:1}
+.efh-bn-label{font-size:10px;font-weight:700;line-height:1;letter-spacing:.2px}
+.efh-bottom-nav .efh-bn-item.is-active{color:#ffd21f!important;box-shadow:inset 0 3px 0 #ffd21f!important}
+html[data-theme="light"] .efh-bottom-nav{background:#e7e9f0;border-top-color:rgba(6,6,107,.25)}
+html[data-theme="light"] .efh-bottom-nav .efh-bn-item{color:#4a4f7a!important}
+html[data-theme="light"] .efh-bottom-nav .efh-bn-item.is-active{color:#06066b!important;box-shadow:inset 0 3px 0 #06066b!important}
+/* keep page content clear of the bar */
+main{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+/* More sheet sits above the bar */
+.ct-nav-modal-backdrop{z-index:9995}
+.ct-session-pill{white-space:nowrap}
+
+/* old floating theme button is hidden, the top bar button clicks it */
+.theme-toggle{display:none!important}
+.ct-topbar-right{display:flex;align-items:center;gap:8px}
+.efh-theme-btn{position:absolute;left:10px;top:50%;margin-top:-17px;z-index:2;display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#ffd21f;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html[data-theme="light"] .efh-theme-btn{border-color:rgba(6,6,107,.3);background:rgba(6,6,107,.08);color:#06066b}
+/* install pop up */
+.efh-install-backdrop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55)}
+.efh-install-popup{position:relative;width:100%;max-width:320px;padding:24px 20px 18px;border-radius:16px;text-align:center;background:#1a1e28;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+html[data-theme="light"] .efh-install-popup{background:#fff;color:#12151c}
+.efh-install-popup h3{margin:10px 0 6px;font-size:17px}
+.efh-install-popup p{margin:0 0 10px;font-size:13px;opacity:.85;line-height:1.4}
+.efh-install-popup-icon{width:56px;height:56px;border-radius:12px}
+.efh-install-x{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(128,128,128,.2);color:inherit;font-size:15px;cursor:pointer}
+.efh-install-actions{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.efh-install-go{padding:12px;border:0;border-radius:10px;background:#ffd21f;color:#12151c;font-weight:800;font-size:15px;cursor:pointer}
+.efh-install-later{padding:10px;border:0;border-radius:10px;background:transparent;color:inherit;opacity:.75;font-size:14px;cursor:pointer}
+:where(.ct-topbar){position:relative}

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import './aiBall.css'
 
 const IDEAS = ['Who is 1st?', 'Who is the top scorer?', 'What are the latest results?']
-const fit = (x, y) => ({ x: Math.max(8, Math.min(x, window.innerWidth - 68)), y: Math.max(8, Math.min(y, window.innerHeight - 68)) })
+const BW = 84, BH = 36
+const fit = (x, y) => ({ x: Math.max(8, Math.min(x, window.innerWidth - BW - 8)), y: Math.max(8, Math.min(y, window.innerHeight - BH - 8)) })
+const home = () => fit(window.innerWidth - BW - 10, window.innerHeight - BH - 96)
 
 function Ball() {
   return (
@@ -23,13 +25,7 @@ function Ball() {
 export default function AiBall({ messages, busy, onAsk }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
-  const [pos, setPos] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('efh_ball'))
-      if (saved) return fit(saved.x, saved.y)
-    } catch {}
-    return fit(window.innerWidth, window.innerHeight - 170)
-  })
+  const [pos, setPos] = useState(home)
   const drag = useRef(null)
   const end = useRef(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [messages.length, busy, open])
@@ -46,8 +42,7 @@ export default function AiBall({ messages, busy, onAsk }) {
     if (d.moved) setPos(fit(d.x + dx, d.y + dy))
   }
   const up = () => {
-    if (drag.current?.moved) try { localStorage.setItem('efh_ball', JSON.stringify(pos)) } catch {}
-    else if (drag.current) setOpen(true)
+    if (drag.current && !drag.current.moved) setOpen(true)
     drag.current = null
   }
   const send = q => {
@@ -58,18 +53,19 @@ export default function AiBall({ messages, busy, onAsk }) {
 
   if (!open) {
     return (
-      <button type="button" className="ai-ball" style={{ left: pos.x, top: pos.y }} aria-label="Ask the tournament AI"
+      <button type="button" className="ai-ball" style={{ left: pos.x, top: pos.y }} aria-label="Ask AI, ask questions about the league"
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null }}
         onClick={e => { if (e.detail === 0) setOpen(true) }}>
-        <Ball />
+        <span className="ai-mini"><Ball /></span>
+        <span className="ai-ball-text">Ask AI</span>
       </button>
     )
   }
   return (
-    <section className="ai-chat" role="dialog" aria-label="Tournament AI">
+    <section className="ai-chat" role="dialog" aria-label="Ask the AI about the league">
       <header>
         <span className="ai-chat-ball"><Ball /></span>
-        <strong>Tournament AI</strong>
+        <strong>Ask the AI about the league<small>Type a question. This is not a menu.</small></strong>
         <button type="button" className="ai-x" aria-label="Close chat" onClick={() => setOpen(false)}>✕</button>
       </header>
       <div className="ai-list" aria-live="polite">
@@ -83,7 +79,7 @@ export default function AiBall({ messages, busy, onAsk }) {
       </div>
       <div className="ai-ideas">{IDEAS.map(q => <button type="button" key={q} disabled={busy} onClick={() => send(q)}>{q}</button>)}</div>
       <div className="ai-row">
-        <input value={text} placeholder="Ask about this tournament" onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') send(text) }} />
+        <input value={text} placeholder="Ask a question about this tournament" onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') send(text) }} />
         <button type="button" disabled={busy || !text.trim()} onClick={() => send(text)}>Send</button>
       </div>
     </section>
