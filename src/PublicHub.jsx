@@ -48,7 +48,7 @@ export default function PublicHub({ Hub }) {
   const [params, setParams] = useSearchParams()
   const [sessions, setSessions] = useState(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(null)
   const wanted = params.get('s')
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function PublicHub({ Hub }) {
       .catch(e => { if (live) setError(e.message || 'Could not load tournaments.') })
     supabase.from('announcements').select('*').eq('id', 1).maybeSingle().then(({ data }) => {
       const current = data?.active && (!data.expires_at || Date.now() < Number(data.expires_at))
-      if (live) setNotice(current ? String(data.message || '').trim() : '')
+      if (live) setNotice(current && String(data.message || '').trim() ? data : null)
     })
     return () => { live = false }
   }, [wanted])
@@ -74,7 +74,22 @@ export default function PublicHub({ Hub }) {
   return (
     <main className="hub-pick">
       <img src="/hero-logo.png" alt="eFootball League Hub" className="hub-pick-logo" />
-      {notice && <p className="hub-pick-notice">{notice}</p>}
+      {notice && (
+        <section className="ct-spotlight efh-ann" role="status">
+          <div className="efh-ann-head">
+            <span className="admin-announcement-badge">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 10v4h4l9 5V5l-9 5H3zm15-1v6a3.5 3.5 0 0 0 0-6zM6 15l1.5 6H11l-1.5-6z" /></svg>
+              League Notice
+            </span>
+            {notice.expires_at && (
+              <span className="efh-ann-until">
+                Until {new Date(Number(notice.expires_at)).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </div>
+          <p className="ct-spotlight-title">{notice.message.trim()}</p>
+        </section>
+      )}
       <h1>Choose a tournament</h1>
       {error && <p>{error}</p>}
       {!error && !sessions && <p>Loading tournaments...</p>}
