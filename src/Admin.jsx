@@ -8,6 +8,9 @@ import {
   setActiveAdminSessionId,
   normalizeFormat,
   normalizeStatus,
+  isGroupFormat,
+  formatLabel,
+  koSizeForQualifiers,
 } from './sessionStore.js'
 import { fetchSessions, createSessionRow, updateSessionStatus, deleteSessionRow } from './sessionsApi.js'
 import { planKnockoutChange, applyKnockoutChange, resetWarning, knockoutRounds, tieWinner, goalsFor, ROUND_NAMES, CLEARED } from './koBracket.js'
@@ -182,11 +185,15 @@ export default function Admin() {
     try { return localStorage.getItem("efh_active_admin_session_v1") || ""; } catch { return ""; }
   });
   const [newTourneyName, setNewTourneyName] = useState("");
-  const [modEntrants, setModEntrants] = useState(true);
-  const [modLeague, setModLeague] = useState(true);
-  const [modKnockout, setModKnockout] = useState(false);
+  // Create form: one style picker replaces the old module checkboxes.
+  // styles: league | league_ko | knockout | groups_teams | groups_classic
+  const [newStyle, setNewStyle] = useState("league");
   const [modReplays, setModReplays] = useState(1);
   const [modKoSize, setModKoSize] = useState(16);
+  const [modKoLegs, setModKoLegs] = useState(1);
+  const [modGroupCount, setModGroupCount] = useState(4);
+  const [modGroupQuals, setModGroupQuals] = useState(2);
+  const [modUsePots, setModUsePots] = useState(false);
   const [sessionMsg, setSessionMsg] = useState("");
   const [adminView, setAdminView] = useState("dashboard");
   const [adminArea, setAdminArea] = useState("sessions"); // "create" | "sessions" | "announcements"
@@ -196,6 +203,7 @@ export default function Admin() {
   const activeSessionObj = (sessions || []).find((s) => s.id === activeSessionId) || (sessions || [])[0] || null;
   const activeSessionFormat = activeSessionObj ? normalizeFormat(activeSessionObj.format) : "league"; // "dashboard" | "create" | "manage"
   const activeSessionHasKo = !!(activeSessionObj && (activeSessionObj.hasKnockout || activeSessionFormat === "knockout"));
+  const activeSessionIsGroups = isGroupFormat(activeSessionFormat);
   const qualCount = Number(activeSessionObj?.koSize) || 0;
   const [newTourneyFormat, setNewTourneyFormat] = useState("league"); // "league" | "knockout"
   const [newTourneyStatus, setNewTourneyStatus] = useState("active"); // "active" | "upcoming" | "completed"
@@ -540,24 +548,35 @@ export default function Admin() {
     }
     const cleanName = newTourneyName.trim();
     if (!cleanName) return setSessionMsg("Enter a name for the new tournament session.");
-    if (!modLeague && !modKnockout) return setSessionMsg("Tick League, Knockout, or both for this session.");
-    const fmt = modLeague ? "league" : "knockout";
+    const isGroups = newStyle === "groups_teams" || newStyle === "groups_classic";
+    const fmt = isGroups ? newStyle : (newStyle === "knockout" ? "knockout" : "league");
+    const hasKo = newStyle !== "league";
     const st = normalizeStatus(newTourneyStatus);
     const isKo = fmt === "knockout";
+    let koSizeToSave = hasKo ? (Number(modKoSize) || 16) : null;
+    if (isGroups) {
+      const qualifiers = Number(modGroupCount) * Number(modGroupQuals);
+      koSizeToSave = koSizeForQualifiers(qualifiers);
+      if (!koSizeToSave) return setSessionMsg(`${qualifiers} qualifiers is more than the biggest bracket (32). Use fewer groups or 1 qualifier per group.`);
+    }
     try {
       const created = await createSessionRow({
         name: cleanName,
         format: fmt,
         status: st,
         replays: isKo ? 1 : (Number(modReplays) || 1),
-        koSize: modKnockout ? (Number(modKoSize) || 16) : null,
+        koSize: koSizeToSave,
+        koLegs: hasKo ? modKoLegs : 1,
+        groupCount: isGroups ? modGroupCount : null,
+        groupQualifiers: isGroups ? modGroupQuals : null,
+        usePots: isGroups && fmt === "groups_classic" ? modUsePots : false,
       });
       await reloadSessions(created.id);
       setActiveAdminSessionId(created.id);
       setLegs(created.replays);
       setKoSize(created.koSize);
       setNewTourneyName("");
-      setSessionMsg(`Created "${cleanName}" (${fmt.toUpperCase()} · ${st}).`);
+      setSessionMsg(`Created "${cleanName}" (${formatLabel(fmt)} · ${st}).`);
       setAdminView("manage");
     } catch (e) {
       setSessionMsg(e.message || "Could not create the session.");
@@ -1555,7 +1574,7 @@ async function handleParseEntrantsWithAi() {
         <div className="admin-card-head">
           <h2>Admin Workspace</h2>
           <span className="admin-side-tag" style={{ borderRadius: 6 }}>
-            {activeSessionObj?.name || "SESSION"} · {activeSessionFormat.toUpperCase()}
+            {activeSessionObj?.name || "SESSION"} · {formatLabel(activeSessionFormat)}
           </span>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
@@ -1606,7 +1625,7 @@ async function handleParseEntrantsWithAi() {
                 const isCurr = s.id === activeSessionId;
                 const activeMods = [
                   s.modules?.entrants ? "Entrants" : null,
-                  s.modules?.league ? `League ${s.replays || 1}x` : null,
+                  s.isGroups ? `${s.groupCount} groups ${s.replays || 1}x` : (s.modules?.league ? `League ${s.replays || 1}x` : null),
                   s.modules?.knockout ? `KO ${s.koSize || 16}` : null,
                 ].filter(Boolean).join(" · ");
                 return (
@@ -1645,23 +1664,25 @@ async function handleParseEntrantsWithAi() {
                 value={newTourneyName}
                 onChange={e => setNewTourneyName(e.target.value)}
               />
-              <div style={{ display: "grid", gap: 6, marginTop: 10, fontSize: 13 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <input type="checkbox" checked={modEntrants} onChange={e => setModEntrants(e.target.checked)} />
-                  <span>Include Entrants &amp; Team Crest Setup</span>
-                </label>
-                <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <input type="checkbox" checked={modLeague} onChange={e => setModLeague(e.target.checked)} />
-                  <span>Include League Table &amp; Replays</span>
-                </label>
-                <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <input type="checkbox" checked={modKnockout} onChange={e => setModKnockout(e.target.checked)} />
-                  <span>Include Knockout Bracket</span>
-                </label>
+              <div style={{ marginTop: 10 }}>
+                <label className="admin-label">Tournament Style</label>
+                <AdminPillSelect
+                  value={newStyle}
+                  onChange={val => setNewStyle(val)}
+                  placeholder="Select style"
+                  menuZIndex={139}
+                  options={[
+                    { value: "league", label: "League only", badge: "LG" },
+                    { value: "league_ko", label: "League + Knockout stage", badge: "LK" },
+                    { value: "knockout", label: "Knockout only", badge: "KO" },
+                    { value: "groups_teams", label: "Team groups + Knockout (groups never play each other)", badge: "TG" },
+                    { value: "groups_classic", label: "Classic group draw + Knockout", badge: "GR" },
+                  ]}
+                />
               </div>
-              {modLeague && (
+              {(newStyle === "league" || newStyle === "league_ko") && (
                 <div style={{ marginTop: 10 }}>
-                  <label className="admin-label">New Tournament Replays (1x, 2x, or 3x)</label>
+                  <label className="admin-label">League Replays (1x, 2x, or 3x)</label>
                   <AdminPillSelect
                     value={modReplays}
                     onChange={val => setModReplays(Number(val))}
@@ -1671,9 +1692,60 @@ async function handleParseEntrantsWithAi() {
                   />
                 </div>
               )}
-              {modKnockout && (
+              {(newStyle === "groups_teams" || newStyle === "groups_classic") && (
+                <>
+                  <div style={{ marginTop: 10 }}>
+                    <label className="admin-label">Group Stage Meetings (1x or 2x)</label>
+                    <AdminPillSelect
+                      value={modReplays > 2 ? 1 : modReplays}
+                      onChange={val => setModReplays(Number(val))}
+                      placeholder="Select meetings"
+                      menuZIndex={138}
+                      options={[1, 2].map(n => ({ value: n, label: n === 1 ? "1x (play once)" : "2x (home and away)", badge: `${n}X` }))}
+                    />
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <label className="admin-label">{newStyle === "groups_teams" ? "Number of Teams (groups)" : "Number of Groups"}</label>
+                    <AdminPillSelect
+                      value={modGroupCount}
+                      onChange={val => setModGroupCount(Number(val))}
+                      placeholder="Select count"
+                      menuZIndex={137}
+                      options={Array.from({ length: 15 }, (_, i) => i + 2).map(n => ({ value: n, label: `${n} ${newStyle === "groups_teams" ? "teams" : "groups"}`, badge: String(n) }))}
+                    />
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <label className="admin-label">Qualifiers per {newStyle === "groups_teams" ? "Team" : "Group"}</label>
+                    <AdminPillSelect
+                      value={modGroupQuals}
+                      onChange={val => setModGroupQuals(Number(val))}
+                      placeholder="Select qualifiers"
+                      menuZIndex={136}
+                      options={[1, 2].map(n => ({ value: n, label: `Top ${n}`, badge: `T${n}` }))}
+                    />
+                  </div>
+                  {(() => {
+                    const q = Number(modGroupCount) * Number(modGroupQuals);
+                    const size = koSizeForQualifiers(q);
+                    return (
+                      <p className="muted" style={{ marginTop: 8, fontSize: 12 }}>
+                        {size
+                          ? `${q} qualifiers → knockout of ${size}${size > q ? ` (spare ${size - q} place${size - q === 1 ? "" : "s"} filled by the best runners-up)` : ""}.`
+                          : `${q} qualifiers is too many (max 32).`}
+                      </p>
+                    );
+                  })()}
+                  {newStyle === "groups_classic" && (
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13 }}>
+                      <input type="checkbox" checked={modUsePots} onChange={e => setModUsePots(e.target.checked)} />
+                      <span>Use pots (one player from each pot per group)</span>
+                    </label>
+                  )}
+                </>
+              )}
+              {(newStyle === "league_ko" || newStyle === "knockout") && (
                 <div style={{ marginTop: 10 }}>
-                  <label className="admin-label">New Tournament Knockout Round</label>
+                  <label className="admin-label">Knockout Starting Round</label>
                   <AdminPillSelect
                     value={modKoSize}
                     onChange={val => setModKoSize(Number(val))}
@@ -1685,6 +1757,21 @@ async function handleParseEntrantsWithAi() {
                       { value: 8, label: "Quarter-Finals (QF) · 8 teams", badge: "8" },
                       { value: 4, label: "Semi-Finals (SF) · 4 teams", badge: "4" },
                       { value: 2, label: "Final · 2 teams", badge: "2" },
+                    ]}
+                  />
+                </div>
+              )}
+              {newStyle !== "league" && (
+                <div style={{ marginTop: 10 }}>
+                  <label className="admin-label">Knockout Legs per Tie</label>
+                  <AdminPillSelect
+                    value={modKoLegs}
+                    onChange={val => setModKoLegs(Number(val))}
+                    placeholder="Select legs"
+                    menuZIndex={135}
+                    options={[
+                      { value: 1, label: "Single match", badge: "1" },
+                      { value: 2, label: "Two legs (home and away)", badge: "2" },
                     ]}
                   />
                 </div>
@@ -1722,7 +1809,9 @@ async function handleParseEntrantsWithAi() {
               const sFmt = normalizeFormat(s.format);
               const desc =
                 s.description ||
-                (sFmt === "knockout"
+                (isGroupFormat(sFmt)
+                  ? `${sFmt === "groups_teams" ? "Team groups" : "Classic groups"} session (${s.groupCount} ${sFmt === "groups_teams" ? "teams" : "groups"}, top ${s.groupQualifiers} qualify, ${s.replays || 1}x) · Status: ${s.status || "Active"}`
+                  : sFmt === "knockout"
                   ? `Knockout bracket session (${s.koSize || 16} entrants) · Status: ${s.status || "Active"}`
                   : (s.hasKnockout
                     ? `League + Knockout session (${s.replays || 1}x replays, top ${s.koSize} qualify) · Status: ${s.status || "Active"}`
@@ -1795,7 +1884,7 @@ async function handleParseEntrantsWithAi() {
             <div className="admin-card-head">
               <h2>{activeSessionObj?.name || "Session Workspace"}</h2>
               <span className="admin-side-tag" style={{ borderRadius: 6 }}>
-                {activeSessionFormat.toUpperCase()}
+                {formatLabel(activeSessionFormat)}
               </span>
             </div>
             <p className="muted">
@@ -1827,7 +1916,7 @@ async function handleParseEntrantsWithAi() {
           {[
             ["results", "Results", "Enter or fix a score"],
             ["entrants", "Players", `${players.length} in this session`],
-            activeSessionFormat !== "knockout" && ["fixtures", "Fixtures", "Generate matchdays"],
+            activeSessionFormat !== "knockout" && !activeSessionIsGroups && ["fixtures", "Fixtures", "Generate matchdays"],
             activeSessionHasKo && ["knockout", "Knockout", "Bracket and winners"],
             ["ratings", "Ratings", "Upload player ratings"],
             ["wipe", "Wipe", "Clear this session"],
@@ -2099,7 +2188,7 @@ async function handleParseEntrantsWithAi() {
       </section>
       </AdminPopup>
 
-      {activeSessionFormat !== "knockout" && (
+      {activeSessionFormat !== "knockout" && !activeSessionIsGroups && (
       <AdminPopup open={panel === "fixtures"} onClose={() => setPanel(null)}>
         <section className="admin-card">
         <div className="admin-card-head">

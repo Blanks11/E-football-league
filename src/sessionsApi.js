@@ -3,6 +3,7 @@ import { supabase } from './supabase.js'
 // Maps a row from the `sessions` table to the shape the UI already uses.
 export function rowToSession(r) {
   const isKo = r.format === 'knockout'
+  const isGroups = r.format === 'groups_teams' || r.format === 'groups_classic'
   return {
     id: r.id,
     name: r.name,
@@ -10,11 +11,15 @@ export function rowToSession(r) {
     status: r.status,
     replays: r.legs || 1,
     koSize: r.ko_size || 16,
-    hasKnockout: isKo || r.ko_size != null,
+    hasKnockout: isKo || isGroups || r.ko_size != null,
     koLegs: r.ko_legs || 1,
+    isGroups,
+    groupCount: r.group_count ?? null,
+    groupQualifiers: r.group_qualifiers ?? null,
+    usePots: !!r.use_pots,
     sortOrder: r.sort_order ?? 0,
     createdAt: r.created_at,
-    modules: { entrants: true, league: !isKo, knockout: isKo || r.ko_size != null },
+    modules: { entrants: true, league: !isKo, knockout: isKo || isGroups || r.ko_size != null },
   }
 }
 
@@ -28,18 +33,29 @@ export async function fetchSessions() {
   return (data || []).map(rowToSession)
 }
 
-export async function createSessionRow({ name, format, status, replays, koSize }) {
+export async function createSessionRow({
+  name, format, status, replays, koSize, koLegs, groupCount, groupQualifiers, usePots,
+}) {
   const isKo = format === 'knockout'
+  const isGroups = format === 'groups_teams' || format === 'groups_classic'
+  // Group stage meetings are 1x or 2x; league replays are 1x to 3x.
+  const maxLegs = isGroups ? 2 : 3
+  const row = {
+    name,
+    format,
+    status,
+    legs: isKo ? 1 : Math.min(maxLegs, Math.max(1, Number(replays) || 1)),
+    ko_size: koSize ? Number(koSize) : null,
+    ko_legs: Number(koLegs) === 2 ? 2 : 1,
+  }
+  if (isGroups) {
+    row.group_count = Number(groupCount)
+    row.group_qualifiers = Number(groupQualifiers)
+    row.use_pots = format === 'groups_classic' ? !!usePots : false
+  }
   const { data, error } = await supabase
     .from('sessions')
-    .insert({
-      name,
-      format,
-      status,
-      legs: isKo ? 1 : Math.min(3, Math.max(1, Number(replays) || 1)),
-      ko_size: koSize ? Number(koSize) : null,
-      ko_legs: 1,
-    })
+    .insert(row)
     .select()
     .single()
   if (error) throw error

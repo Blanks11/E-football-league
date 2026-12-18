@@ -1,12 +1,33 @@
-export const MAX_SESSIONS = 3
+export const MAX_SESSIONS = 4 // matches the database trigger sessions_max
 export const SESSIONS_STORAGE_KEY = "efh_admin_sessions_v1"
 export const ACTIVE_SESSION_STORAGE_KEY = "efh_active_admin_session_v1"
 export const PUBLIC_SESSION_STORAGE_KEY = "efh_public_selected_session_v1"
 
+export const GROUP_FORMATS = ["groups_teams", "groups_classic"]
+export const KO_SIZES = [2, 4, 8, 16, 32]
+
 export function normalizeFormat(input) {
   const val = String(input || "").toLowerCase().trim()
   if (val === "knockout" || val === "ko" || val === "cup") return "knockout"
+  if (GROUP_FORMATS.includes(val)) return val
   return "league"
+}
+
+export function isGroupFormat(input) {
+  return GROUP_FORMATS.includes(normalizeFormat(input))
+}
+
+// Short label for badges and menus.
+export function formatLabel(input) {
+  const f = normalizeFormat(input)
+  if (f === "groups_teams") return "TEAM GROUPS"
+  if (f === "groups_classic") return "GROUPS"
+  return f.toUpperCase()
+}
+
+// Smallest knockout bracket (2, 4, 8, 16, 32) that fits the qualifiers; 0 if more than 32.
+export function koSizeForQualifiers(count) {
+  return KO_SIZES.find((n) => n >= Number(count)) || 0
 }
 
 export function normalizeStatus(input) {
@@ -26,7 +47,7 @@ export function normalizeSession(raw, idx = 0) {
     format,
     status: normalizeStatus(raw?.status),
     replays: Math.max(1, Math.min(3, Number(raw?.replays) || 1)),
-    koSize: [4, 8, 16, 32].includes(Number(raw?.koSize)) ? Number(raw?.koSize) : 16,
+    koSize: KO_SIZES.includes(Number(raw?.koSize)) ? Number(raw?.koSize) : 16,
     createdAt: raw?.createdAt || new Date().toISOString(),
   }
 }

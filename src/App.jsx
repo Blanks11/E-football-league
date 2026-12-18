@@ -10,7 +10,7 @@ import PwaInstallWidget from './PwaInstallWidget.jsx'
 import NavIcon from './NavIcons.jsx'
 import H2HComparator from './H2HComparator.jsx'
 import { subscribeConnection } from './netGuard.js'
-import { normalizeFormat, normalizeStatus } from './sessionStore.js'
+import { normalizeFormat, normalizeStatus, formatLabel } from './sessionStore.js'
 import PublicHub from './PublicHub.jsx'
 
 // Inside a session page only that session's own notice shows.
@@ -1413,7 +1413,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                         }}
                       >
                         <span>{sess.name}</span>
-                        <span style={{ fontSize: 11, opacity: 0.75 }}>{fmt.toUpperCase()} · {st}</span>
+                        <span style={{ fontSize: 11, opacity: 0.75 }}>{formatLabel(fmt)} · {st}</span>
                       </button>
                     );
                   })}
