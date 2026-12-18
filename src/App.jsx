@@ -10,7 +10,8 @@ import PwaInstallWidget from './PwaInstallWidget.jsx'
 import NavIcon from './NavIcons.jsx'
 import H2HComparator from './H2HComparator.jsx'
 import { subscribeConnection } from './netGuard.js'
-import { normalizeFormat, normalizeStatus, formatLabel } from './sessionStore.js'
+import { normalizeFormat, normalizeStatus, formatLabel, isGroupFormat } from './sessionStore.js'
+import GroupsView from './GroupsView.jsx'
 import PublicHub from './PublicHub.jsx'
 
 // Inside a session page only that session's own notice shows.
@@ -353,6 +354,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
   const [players, setPlayers] = useState([])
   const [matches, setMatches] = useState([])
   const [ratings, setRatings] = useState([])
+  const [sessionGroups, setSessionGroups] = useState([])
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState("")
   const [annRows, setAnnRows] = useState([])
@@ -423,10 +425,11 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
       setLoading(true)
       setErr("")
       try {
-        const [pRes, mRes, rRes] = await Promise.all([
+        const [pRes, mRes, rRes, gRes] = await Promise.all([
           supabase.from("players").select("*").eq("session_id", session.id).order("seat"),
           supabase.from("matches").select("*").eq("session_id", session.id).order("matchday").order("id"),
           supabase.from("player_ratings").select("*").eq("session_id", session.id),
+          supabase.from("session_groups").select("id,name,position").eq("session_id", session.id).order("position"),
         ])
         if (!active) return
         if (pRes.error) throw pRes.error
@@ -434,6 +437,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
         setPlayers(pRes.data || [])
         setMatches(mRes.data || [])
         setRatings(rRes.error ? [] : (rRes.data || []))
+        setSessionGroups(gRes.error ? [] : (gRes.data || []))
       } catch (e) {
         if (active) setErr(e?.message || "Failed to load tournament data.")
       } finally {
@@ -454,6 +458,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
     ? normalizeFormat(activePublicSession.format)
     : "league"
   const isKnockoutFormat = activePublicFormat === "knockout"
+  const isGroupsFormat = isGroupFormat(activePublicFormat)
 
   // already limited to this session by the database queries above
   const scopedPlayers = players
@@ -1279,7 +1284,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
           { id: "home", label: "Home", icon: "home" },
           isKnockoutFormat
             ? { id: "knockout", label: "Bracket", icon: "bracket" }
-            : { id: "standings", label: "Standings", icon: "standings" },
+            : { id: "standings", label: isGroupsFormat ? "Groups" : "Standings", icon: "standings" },
           { id: "matchdays", label: "Matches", icon: "matches" },
           { id: "stats", label: "Stats", icon: "stats" },
         ].map((item) => {
@@ -1714,6 +1719,17 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                 </section>
 
                 <section className="bento-grid">
+                  {isGroupsFormat ? (
+                  <div className="section-card">
+                    <div className="card-header">
+                      <h2>{activePublicFormat === "groups_teams" ? "Teams" : "Groups"}</h2>
+                      <button type="button" className="link-btn" onClick={() => setTab('standings')}>
+                        Open Groups →
+                      </button>
+                    </div>
+                    <GroupsView session={session} groups={sessionGroups} players={scopedPlayers} standings={standings} CrestIcon={CrestIcon} />
+                  </div>
+                  ) : (
                   <div className="section-card">
                     <div className="card-header">
                       <h2>Tournament Standings</h2>
@@ -1743,6 +1759,7 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
                     </div>
                     {renderStandingsTable(8)}
                   </div>
+                  )}
 
                   <div className="side-stack">
                     <div className="section-card">
@@ -1849,7 +1866,16 @@ function VisitorHome({ session, sessions, onSelectSession, onShowAll }) {
               </>
             )}
 
-            {tab === 'standings' && (
+            {tab === 'standings' && isGroupsFormat && (
+              <section className="section-card">
+                <div className="card-header">
+                  <h2>{activePublicFormat === "groups_teams" ? "Teams" : "Groups"}</h2>
+                </div>
+                <GroupsView session={session} groups={sessionGroups} players={scopedPlayers} standings={standings} CrestIcon={CrestIcon} />
+              </section>
+            )}
+
+            {tab === 'standings' && !isGroupsFormat && (
               <section className="section-card">
                 <div className="card-header">
                   <h2>Full League Standings</h2>
