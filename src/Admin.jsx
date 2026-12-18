@@ -218,6 +218,11 @@ export default function Admin() {
   const [parsedEntrants, setParsedEntrants] = useState([])
   const [entrantMsg, setEntrantMsg] = useState("")
   const [entrantBusy, setEntrantBusy] = useState(false)
+  // Teams / groups of the active session (group styles only)
+  const [sessionGroups, setSessionGroups] = useState([])
+  const [teamDraft, setTeamDraft] = useState([])
+  const [teamMsg, setTeamMsg] = useState("")
+  const [teamBusy, setTeamBusy] = useState(false)
 
   const [ratingMatchId, setRatingMatchId] = useState('')
   const [homeTeamName, setHomeTeamName] = useState('')
@@ -255,6 +260,84 @@ export default function Admin() {
   }
 
   useEffect(() => { reloadSessions() }, [])
+
+  async function loadSessionGroups(sid = activeSessionId) {
+    if (!sid) { setSessionGroups([]); return [] }
+    const { data, error } = await supabase
+      .from("session_groups")
+      .select("id,name,position")
+      .eq("session_id", sid)
+      .order("position", { ascending: true })
+    if (error) { setTeamMsg("Could not load teams: " + error.message); return [] }
+    setSessionGroups(data || [])
+    return data || []
+  }
+
+  useEffect(() => {
+    setTeamMsg("")
+    if (activeSessionId && activeSessionIsGroups) loadSessionGroups(activeSessionId)
+    else setSessionGroups([])
+  }, [activeSessionId, activeSessionIsGroups])
+
+  // Keep the editable team name boxes in step with the database (or defaults).
+  useEffect(() => {
+    if (!activeSessionIsGroups) { setTeamDraft([]); return }
+    if (sessionGroups.length > 0) {
+      setTeamDraft(sessionGroups.map(g => ({ id: g.id, name: g.name, position: g.position })))
+      return
+    }
+    const count = Number(activeSessionObj?.groupCount) || 0
+    const prefix = activeSessionFormat === "groups_teams" ? "Team" : "Group"
+    setTeamDraft(Array.from({ length: count }, (_, i) => ({
+      id: null, name: `${prefix} ${String.fromCharCode(65 + i)}`, position: i + 1,
+    })))
+  }, [sessionGroups, activeSessionIsGroups, activeSessionObj?.groupCount, activeSessionFormat])
+
+  async function handleSaveTeams() {
+    if (!activeSessionId || !activeSessionIsGroups) return
+    const names = teamDraft.map(t => String(t.name || "").trim())
+    if (names.some(n => !n)) return setTeamMsg("Every team needs a name.")
+    if (new Set(names.map(n => n.toLowerCase())).size !== names.length) return setTeamMsg("Team names must be different.")
+    setTeamBusy(true)
+    setTeamMsg("Saving...")
+    try {
+      if (sessionGroups.length === 0) {
+        const rows = teamDraft.map((t, i) => ({ session_id: activeSessionId, name: names[i], position: i + 1 }))
+        const { error } = await supabase.from("session_groups").insert(rows)
+        if (error) throw error
+      } else {
+        for (let i = 0; i < teamDraft.length; i++) {
+          const t = teamDraft[i]
+          if (t.id && names[i] !== sessionGroups.find(g => g.id === t.id)?.name) {
+            const { error } = await supabase.from("session_groups").update({ name: names[i] }).eq("id", t.id)
+            if (error) throw error
+          }
+        }
+      }
+      await loadSessionGroups(activeSessionId)
+      setTeamMsg("Teams saved.")
+    } catch (e) {
+      setTeamMsg(e.message || "Could not save teams.")
+    } finally {
+      setTeamBusy(false)
+    }
+  }
+
+  // Lines that equal a saved team name (colon optional) become headings.
+  // Plain code, no AI: every player under a heading gets that team.
+  function splitTeamHeadings(raw) {
+    const byName = new Map(sessionGroups.map(g => [String(g.name).trim().toLowerCase(), g.id]))
+    let current = ""
+    const lines = []
+    for (const line of String(raw || "").split(/\r?\n/)) {
+      const t = line.trim()
+      if (!t) continue
+      const key = t.replace(/:\s*$/, "").trim().toLowerCase()
+      if (byName.has(key)) { current = byName.get(key); continue }
+      lines.push({ text: t, groupId: current ? String(current) : "" })
+    }
+    return { text: lines.map(l => l.text).join("\n"), lines }
+  }
 
   function annQuery() {
     const q = supabase.from("announcements").select("*")
@@ -790,11 +873,21 @@ function findPresetCrestByClub(clubName) {
 
 async function handleParseEntrantsWithAi() {
     if (!entrantRawText.trim()) return setEntrantMsg("Paste entrant sign-ups first.")
+    if (activeSessionIsGroups && sessionGroups.length === 0) return setEntrantMsg("Save the teams first (box above), then parse players.")
+    const split = activeSessionIsGroups ? splitTeamHeadings(entrantRawText) : { text: entrantRawText, lines: [] }
+    const textToParse = split.text
+    if (!textToParse.trim()) return setEntrantMsg("No player lines found, only team names.")
+    const teamForName = (name) => {
+      const n = String(name || "").trim().toLowerCase()
+      if (!n) return ""
+      const hit = split.lines.find(l => l.text.toLowerCase().includes(n))
+      return hit ? hit.groupId : ""
+    }
     setEntrantBusy(true)
     setEntrantMsg("Parsing entrants...")
     try {
       const { data, error } = await supabase.functions.invoke("parse-entrants", {
-        body: { text: entrantRawText },
+        body: { text: textToParse },
       })
       if (!error && Array.isArray(data?.entrants) && data.entrants.length > 0) {
         setParsedEntrants(
@@ -803,16 +896,17 @@ async function handleParseEntrantsWithAi() {
             name: String(item.name || item.player_name || "").trim(),
             club_name: String(item.club_name || item.club || item.team || "").trim(),
             crest_url: String(item.crest_url || item.crest || item.logo_url || "").trim() || findPresetCrestByClub(item.club_name || item.club || item.team || ""),
+            group_id: activeSessionIsGroups ? teamForName(item.name || item.player_name) : "",
           })).filter(x => x.name)
         )
         setEntrantMsg(`AI parsed ${data.entrants.length} entrants. Review & add to tournament.`)
       } else {
-        const localRows = parseEntrantsLocally(entrantRawText)
+        const localRows = parseEntrantsLocally(textToParse).map((r, i) => ({ ...r, group_id: split.lines[i]?.groupId || "" }))
         setParsedEntrants(localRows)
         setEntrantMsg(`Parsed ${localRows.length} entrants. Check names, clubs & crest URLs before adding.`)
       }
     } catch {
-      const localRows = parseEntrantsLocally(entrantRawText)
+      const localRows = parseEntrantsLocally(textToParse).map((r, i) => ({ ...r, group_id: split.lines[i]?.groupId || "" }))
       setParsedEntrants(localRows)
       setEntrantMsg(`Parsed ${localRows.length} entrants locally. Review & add to tournament.`)
     } finally {
@@ -823,6 +917,11 @@ async function handleParseEntrantsWithAi() {
   async function handleAddParsedEntrants() {
     const cleanRows = parsedEntrants.filter(r => String(r.name || "").trim())
     if (cleanRows.length === 0) return setEntrantMsg("No valid entrant rows to add.")
+    if (activeSessionIsGroups) {
+      if (sessionGroups.length === 0) return setEntrantMsg("Save the teams first.")
+      const missing = cleanRows.filter(r => !r.group_id)
+      if (missing.length > 0) return setEntrantMsg(`${missing.length} player(s) have no team. Pick a team for each red row.`)
+    }
     setEntrantBusy(true)
     try {
       if (!activeSessionId) throw new Error("Select a tournament session first.")
@@ -838,7 +937,9 @@ async function handleParseEntrantsWithAi() {
         crest_url: (r.crest_url || "").trim() || findPresetCrestByClub(r.club_name) || null,
         seat: startSeat + idx,
         ...(activeSessionId ? { session_id: activeSessionId } : {}),
+        ...(activeSessionIsGroups ? { group_id: sessionGroups.find(g => String(g.id) === String(r.group_id))?.id } : {}),
       }))
+      if (activeSessionIsGroups && rowsToInsert.some(r => !r.group_id)) throw new Error("A team could not be matched. Reload and try again.")
 
       // Retry by stripping any column name that Supabase reports missing in the schema cache
       for (let attempt = 0; attempt < 6; attempt++) {
@@ -848,6 +949,7 @@ async function handleParseEntrantsWithAi() {
         const missingColMatch = msg.match(/Could not find the '([^']+)' column of 'players'/i)
         if (missingColMatch && missingColMatch[1]) {
           const badCol = missingColMatch[1]
+          if (badCol === "group_id") throw error
           if (badCol === "club_name") {
             rowsToInsert = rowsToInsert.map(({ club_name, ...rest }) => ({ ...rest, ...(club_name ? { club: club_name } : {}) }))
           } else {
@@ -2084,6 +2186,34 @@ async function handleParseEntrantsWithAi() {
           <span className="admin-side-tag">AI INTAKE</span>
         </div>
         <p className="muted">Drop player names and clubs (one per line), then pick each player's club crest from the selector below before adding.</p>
+        {activeSessionIsGroups && (
+          <div style={{ display: "grid", gap: 8, padding: 10, marginBottom: 12, borderRadius: 8, border: "1px solid rgba(255,255,255,0.14)" }}>
+            <strong>{activeSessionFormat === "groups_teams" ? "Step 1: Name the teams" : "Step 1: Groups"}</strong>
+            <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+              {activeSessionFormat === "groups_teams"
+                ? "Rename the teams, then tap Save teams. After that, you can paste players under a team name like Team Lions: and they are placed for you."
+                : "Group names are fixed. Tap Save groups once, then assign each player to a group."}
+            </p>
+            {teamDraft.map((t, idx) => (
+              <input
+                key={t.id || `new-${idx}`}
+                className="admin-input"
+                value={t.name}
+                disabled={activeSessionFormat !== "groups_teams"}
+                onChange={e => {
+                  const next = [...teamDraft]; next[idx] = { ...next[idx], name: e.target.value }; setTeamDraft(next)
+                }}
+              />
+            ))}
+            <div className="admin-btn-row">
+              <button type="button" className="admin-btn-primary" disabled={teamBusy || teamDraft.length === 0} onClick={handleSaveTeams}>
+                {sessionGroups.length === 0 ? (activeSessionFormat === "groups_teams" ? "Save teams" : "Save groups") : "Update names"}
+              </button>
+            </div>
+            {teamMsg && <p className="warn" style={{ margin: 0 }}>{teamMsg}</p>}
+            <strong style={{ marginTop: 4 }}>Step 2: Paste players</strong>
+          </div>
+        )}
         <textarea
           className="admin-input"
           rows={4}
@@ -2104,7 +2234,7 @@ async function handleParseEntrantsWithAi() {
         {parsedEntrants.length > 0 && (
           <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
             {parsedEntrants.map((row, idx) => (
-              <div key={row.id} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, border: "1px solid rgba(255,255,255,0.14)" }}>
+              <div key={row.id} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, border: activeSessionIsGroups && !row.group_id ? "1px solid #ff5a5a" : "1px solid rgba(255,255,255,0.14)" }}>
                 <input
                   className="admin-input"
                   value={row.name}
@@ -2113,6 +2243,21 @@ async function handleParseEntrantsWithAi() {
                     const next = [...parsedEntrants]; next[idx] = { ...next[idx], name: e.target.value }; setParsedEntrants(next);
                   }}
                 />
+                {activeSessionIsGroups && (
+                  <select
+                    className="admin-input"
+                    style={{ borderRadius: 6 }}
+                    value={row.group_id || ""}
+                    onChange={e => {
+                      const next = [...parsedEntrants]; next[idx] = { ...next[idx], group_id: e.target.value }; setParsedEntrants(next);
+                    }}
+                  >
+                    <option value="">{activeSessionFormat === "groups_teams" ? "Pick a team" : "Pick a group"}</option>
+                    {sessionGroups.map(g => (
+                      <option key={g.id} value={String(g.id)}>{g.name}</option>
+                    ))}
+                  </select>
+                )}
                 <input
                   className="admin-input"
                   value={row.club_name}
