@@ -15,6 +15,7 @@ import {
 import { fetchSessions, createSessionRow, updateSessionStatus, deleteSessionRow } from './sessionsApi.js'
 import { planKnockoutChange, applyKnockoutChange, resetWarning, knockoutRounds, tieWinner, goalsFor, ROUND_NAMES, CLEARED } from './koBracket.js'
 import AdminPopup from './AdminPopup.jsx'
+import GroupDraw from './GroupDraw.jsx'
 import CrestFixer, { CrestCheck } from './CrestFixer.jsx'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
@@ -2018,6 +2019,7 @@ async function handleParseEntrantsWithAi() {
           {[
             ["results", "Results", "Enter or fix a score"],
             ["entrants", "Players", `${players.length} in this session`],
+            activeSessionIsGroups && ["groups", activeSessionFormat === "groups_teams" ? "Teams" : "Groups", "Draw and move players"],
             activeSessionFormat !== "knockout" && !activeSessionIsGroups && ["fixtures", "Fixtures", "Generate matchdays"],
             activeSessionHasKo && ["knockout", "Knockout", "Bracket and winners"],
             ["ratings", "Ratings", "Upload player ratings"],
@@ -2500,6 +2502,24 @@ async function handleParseEntrantsWithAi() {
         {ratingMsg && <p className="warn" style={{ marginTop: 10 }}>{ratingMsg}</p>}
       </section>
       </AdminPopup>
+
+      {activeSessionIsGroups && (
+      <AdminPopup open={panel === "groups"} onClose={() => setPanel(null)}>
+        <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>{activeSessionFormat === "groups_teams" ? "Draw Teams" : "Draw Groups"} ({activeSessionObj?.name || "Session"})</h2>
+          <span className="admin-side-tag">{activeSessionFormat === "groups_teams" ? "TEAMS" : "GROUPS"}</span>
+        </div>
+        <GroupDraw
+          session={activeSessionObj}
+          groups={sessionGroups}
+          players={players}
+          locked={(matches || []).some(m => m.status === 'played')}
+          onSaved={async () => { await load(activeSessionId); await loadSessionGroups(activeSessionId) }}
+        />
+        </section>
+      </AdminPopup>
+      )}
 
       <AdminPopup open={panel === "wipe"} onClose={() => setPanel(null)}>
         <section className="admin-card">
