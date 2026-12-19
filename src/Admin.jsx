@@ -875,8 +875,8 @@ function findPresetCrestByClub(clubName) {
 
 async function handleParseEntrantsWithAi() {
     if (!entrantRawText.trim()) return setEntrantMsg("Paste entrant sign-ups first.")
-    if (activeSessionIsGroups && sessionGroups.length === 0) return setEntrantMsg("Save the teams first (box above), then parse players.")
-    const split = activeSessionIsGroups ? splitTeamHeadings(entrantRawText) : { text: entrantRawText, lines: [] }
+    if (activeSessionFormat === "groups_teams" && sessionGroups.length === 0) return setEntrantMsg("Save the teams first (box above), then parse players.")
+    const split = activeSessionFormat === "groups_teams" ? splitTeamHeadings(entrantRawText) : { text: entrantRawText, lines: [] }
     const textToParse = split.text
     if (!textToParse.trim()) return setEntrantMsg("No player lines found, only team names.")
     const teamForName = (name) => {
@@ -898,7 +898,7 @@ async function handleParseEntrantsWithAi() {
             name: String(item.name || item.player_name || "").trim(),
             club_name: String(item.club_name || item.club || item.team || "").trim(),
             crest_url: String(item.crest_url || item.crest || item.logo_url || "").trim() || findPresetCrestByClub(item.club_name || item.club || item.team || ""),
-            group_id: activeSessionIsGroups ? teamForName(item.name || item.player_name) : "",
+            group_id: activeSessionFormat === "groups_teams" ? teamForName(item.name || item.player_name) : "",
           })).filter(x => x.name)
         )
         setEntrantMsg(`AI parsed ${data.entrants.length} entrants. Review & add to tournament.`)
@@ -919,7 +919,7 @@ async function handleParseEntrantsWithAi() {
   async function handleAddParsedEntrants() {
     const cleanRows = parsedEntrants.filter(r => String(r.name || "").trim())
     if (cleanRows.length === 0) return setEntrantMsg("No valid entrant rows to add.")
-    if (activeSessionIsGroups) {
+    if (activeSessionFormat === "groups_teams") {
       if (sessionGroups.length === 0) return setEntrantMsg("Save the teams first.")
       const missing = cleanRows.filter(r => !r.group_id)
       if (missing.length > 0) return setEntrantMsg(`${missing.length} player(s) have no team. Pick a team for each red row.`)
@@ -939,9 +939,9 @@ async function handleParseEntrantsWithAi() {
         crest_url: (r.crest_url || "").trim() || findPresetCrestByClub(r.club_name) || null,
         seat: startSeat + idx,
         ...(activeSessionId ? { session_id: activeSessionId } : {}),
-        ...(activeSessionIsGroups ? { group_id: sessionGroups.find(g => String(g.id) === String(r.group_id))?.id } : {}),
+        ...(activeSessionFormat === "groups_teams" ? { group_id: sessionGroups.find(g => String(g.id) === String(r.group_id))?.id } : {}),
       }))
-      if (activeSessionIsGroups && rowsToInsert.some(r => !r.group_id)) throw new Error("A team could not be matched. Reload and try again.")
+      if (activeSessionFormat === "groups_teams" && rowsToInsert.some(r => !r.group_id)) throw new Error("A team could not be matched. Reload and try again.")
 
       // Retry by stripping any column name that Supabase reports missing in the schema cache
       for (let attempt = 0; attempt < 6; attempt++) {
@@ -2189,7 +2189,12 @@ async function handleParseEntrantsWithAi() {
           <span className="admin-side-tag">AI INTAKE</span>
         </div>
         <p className="muted">Drop player names and clubs (one per line), then pick each player's club crest from the selector below before adding.</p>
-        {activeSessionIsGroups && (
+        {activeSessionFormat === "groups_classic" && (
+          <p className="muted" style={{ margin: "0 0 12px", fontSize: 12 }}>
+            Classic group draw: just add the players. No team is needed. You draw them into groups afterwards in the Groups screen.
+          </p>
+        )}
+        {activeSessionFormat === "groups_teams" && (
           <div style={{ display: "grid", gap: 8, padding: 10, marginBottom: 12, borderRadius: 8, border: "1px solid rgba(255,255,255,0.14)" }}>
             <strong>{activeSessionFormat === "groups_teams" ? "Step 1: Name the teams" : "Step 1: Groups"}</strong>
             <p className="muted" style={{ margin: 0, fontSize: 12 }}>
@@ -2237,7 +2242,7 @@ async function handleParseEntrantsWithAi() {
         {parsedEntrants.length > 0 && (
           <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
             {parsedEntrants.map((row, idx) => (
-              <div key={row.id} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, border: activeSessionIsGroups && !row.group_id ? "1px solid #ff5a5a" : "1px solid rgba(255,255,255,0.14)" }}>
+              <div key={row.id} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, border: activeSessionFormat === "groups_teams" && !row.group_id ? "1px solid #ff5a5a" : "1px solid rgba(255,255,255,0.14)" }}>
                 <input
                   className="admin-input"
                   value={row.name}
@@ -2246,7 +2251,7 @@ async function handleParseEntrantsWithAi() {
                     const next = [...parsedEntrants]; next[idx] = { ...next[idx], name: e.target.value }; setParsedEntrants(next);
                   }}
                 />
-                {activeSessionIsGroups && (
+                {activeSessionFormat === "groups_teams" && (
                   <select
                     className="admin-input"
                     style={{ borderRadius: 6 }}
