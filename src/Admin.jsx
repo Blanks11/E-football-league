@@ -640,8 +640,13 @@ export default function Admin() {
     const st = normalizeStatus(newTourneyStatus);
     const isKo = fmt === "knockout";
     let koSizeToSave = hasKo ? (Number(modKoSize) || 16) : null;
+    const autoGroups = isGroups && fmt === "groups_classic" && modGroupCount === "auto";
+    const autoQuals = isGroups && modGroupQuals === "auto";
+    const gCount = modGroupCount === "auto" ? 4 : Number(modGroupCount);
+    const gQuals = modGroupQuals === "auto" ? 2 : Number(modGroupQuals);
     if (isGroups) {
-      const qualifiers = Number(modGroupCount) * Number(modGroupQuals);
+      // Auto values are placeholders here; the Groups screen works out the real ones from the players.
+      const qualifiers = gCount * gQuals;
       koSizeToSave = koSizeForQualifiers(qualifiers);
       if (!koSizeToSave) return setSessionMsg(`${qualifiers} qualifiers is more than the biggest bracket (32). Use fewer groups or 1 qualifier per group.`);
     }
@@ -653,8 +658,10 @@ export default function Admin() {
         replays: isKo ? 1 : (Number(modReplays) || 1),
         koSize: koSizeToSave,
         koLegs: hasKo ? modKoLegs : 1,
-        groupCount: isGroups ? modGroupCount : null,
-        groupQualifiers: isGroups ? modGroupQuals : null,
+        groupCount: isGroups ? gCount : null,
+        groupQualifiers: isGroups ? gQuals : null,
+        groupCountAuto: autoGroups,
+        groupQualsAuto: autoQuals,
         usePots: isGroups && fmt === "groups_classic" ? modUsePots : false,
       });
       await reloadSessions(created.id);
@@ -1783,25 +1790,43 @@ export default function Admin() {
                   <div style={{ marginTop: 10 }}>
                     <label className="admin-label">{newStyle === "groups_teams" ? "Number of Teams (groups)" : "Number of Groups"}</label>
                     <AdminPillSelect
-                      value={modGroupCount}
-                      onChange={val => setModGroupCount(Number(val))}
+                      value={newStyle === "groups_teams" && modGroupCount === "auto" ? 4 : modGroupCount}
+                      onChange={val => setModGroupCount(val === "auto" ? "auto" : Number(val))}
                       placeholder="Select count"
                       menuZIndex={137}
-                      options={Array.from({ length: 15 }, (_, i) => i + 2).map(n => ({ value: n, label: `${n} ${newStyle === "groups_teams" ? "teams" : "groups"}`, badge: String(n) }))}
+                      options={[
+                        ...(newStyle === "groups_classic" ? [{ value: "auto", label: "Auto (about 4 per group)", badge: "AUTO" }] : []),
+                        ...Array.from({ length: 15 }, (_, i) => i + 2).map(n => ({ value: n, label: `${n} ${newStyle === "groups_teams" ? "teams" : "groups"}`, badge: String(n) })),
+                      ]}
                     />
                   </div>
                   <div style={{ marginTop: 10 }}>
                     <label className="admin-label">Qualifiers per {newStyle === "groups_teams" ? "Team" : "Group"}</label>
                     <AdminPillSelect
                       value={modGroupQuals}
-                      onChange={val => setModGroupQuals(Number(val))}
+                      onChange={val => setModGroupQuals(val === "auto" ? "auto" : Number(val))}
                       placeholder="Select qualifiers"
                       menuZIndex={136}
-                      options={[1, 2].map(n => ({ value: n, label: `Top ${n}`, badge: `T${n}` }))}
+                      options={[
+                        { value: "auto", label: "Auto (best fit for the players)", badge: "AUTO" },
+                        ...[1, 2].map(n => ({ value: n, label: `Top ${n}`, badge: `T${n}` })),
+                      ]}
                     />
                   </div>
                   {(() => {
-                    const q = Number(modGroupCount) * Number(modGroupQuals);
+                    const autoG = newStyle === "groups_classic" && modGroupCount === "auto";
+                    const autoQ = modGroupQuals === "auto";
+                    if (autoG || autoQ) {
+                      return (
+                        <p className="muted" style={{ marginTop: 8, fontSize: 12 }}>
+                          Auto: {autoG ? "the number of groups is worked out from the players you add (about 4 per group)" : ""}
+                          {autoG && autoQ ? ", and " : ""}
+                          {autoQ ? "the qualifiers and knockout size are chosen to fit the number of players" : ""}.
+                          You apply it in the Groups screen, before the draw.
+                        </p>
+                      );
+                    }
+                    const q = (modGroupCount === "auto" ? 4 : Number(modGroupCount)) * Number(modGroupQuals);
                     const size = koSizeForQualifiers(q);
                     return (
                       <p className="muted" style={{ marginTop: 8, fontSize: 12 }}>
@@ -2511,7 +2536,7 @@ export default function Admin() {
           groups={sessionGroups}
           players={players}
           locked={(matches || []).some(m => m.status === 'played')}
-          onSaved={async () => { await load(activeSessionId); await loadSessionGroups(activeSessionId) }}
+          onSaved={async () => { await load(activeSessionId); await loadSessionGroups(activeSessionId); await reloadSessions(activeSessionId) }}
         />
         </section>
       </AdminPopup>

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { supabase } from "./supabase.js"
+import { autoGroupCount, autoGroupSizes, autoKnockoutPlan } from "./autoGroups.js"
+import { updateSessionGroupSetup } from "./sessionsApi.js"
 
 // Admin screen: random draw into groups, manual moves, pots, editable via one Save.
 // Groups can change until the first result is saved (database trigger enforces it too).
@@ -57,6 +59,88 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
     }
     return false
   })
+
+  // ---- Auto option: work out groups and qualifiers from the number of players
+  const autoGroups = !isTeams && !!session?.groupCountAuto
+  const autoQuals = !!session?.groupQualsAuto
+  const isAuto = autoGroups || autoQuals
+  const n = (players || []).length
+
+  const plan = useMemo(() => {
+    if (!isAuto) return null
+    if (n < 4) return { tooFew: true }
+    const g = autoGroups ? autoGroupCount(n) : (groups?.length || Number(session?.groupCount) || 0)
+    const fixed = autoQuals ? null : Number(session?.groupQualifiers) || 2
+    const ko = autoKnockoutPlan(g, n, fixed)
+    return { g, sizes: autoGroupSizes(n, g || 1), ...ko }
+  }, [isAuto, autoGroups, autoQuals, n, groups?.length, session?.groupCount, session?.groupQualifiers])
+
+  const needsApply =
+    !!plan && !plan.tooFew && plan.koSize > 0 &&
+    ((autoGroups && (groups?.length !== plan.g || Number(session?.groupCount) !== plan.g)) ||
+      (autoQuals && Number(session?.groupQualifiers) !== plan.quals) ||
+      Number(session?.koSize) !== plan.koSize)
+
+  async function applyAutoSetup() {
+    if (!plan || plan.tooFew) return
+    setBusy(true)
+    setMsg("Applying...")
+    try {
+      const have = groups || []
+      if (autoGroups && have.length !== plan.g) {
+        if (have.length > plan.g) {
+          const removed = have.slice(plan.g).map((g) => g.id)
+          const r1 = await supabase.from("players").update({ group_id: null }).eq("session_id", session.id).in("group_id", removed)
+          if (r1.error) throw r1.error
+          const r2 = await supabase.from("session_groups").delete().in("id", removed)
+          if (r2.error) throw r2.error
+        } else {
+          const rows = []
+          for (let i = have.length + 1; i <= plan.g; i++) {
+            rows.push({ session_id: session.id, name: `${prefix} ${String.fromCharCode(64 + i)}`, position: i })
+          }
+          const r3 = await supabase.from("session_groups").insert(rows)
+          if (r3.error) throw r3.error
+        }
+      }
+      await updateSessionGroupSetup(session.id, {
+        groupCount: autoGroups ? plan.g : null,
+        groupQualifiers: autoQuals ? plan.quals : null,
+        koSize: plan.koSize,
+      })
+      setMsg("Auto setup applied. Now tap Random draw.")
+      await onSaved?.()
+    } catch (e) {
+      setMsg(e.message || "Could not apply the auto setup.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const autoPanel = plan ? (
+    <div style={{ display: "grid", gap: 8, padding: 10, borderRadius: 8, border: "1px solid rgba(255,255,255,0.14)" }}>
+      <strong>Auto setup</strong>
+      {plan.tooFew ? (
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Add at least 4 players first. Auto works out the {noun}s from the number of players.</p>
+      ) : plan.koSize === 0 ? (
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>This many {noun}s is too many for a knockout of 32 or less.</p>
+      ) : (
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          {n} players: {plan.g} {noun}s{autoGroups ? ` (${plan.sizes.join(", ")} players)` : ""}, top {plan.quals} from each {noun} qualify, knockout of {plan.koSize}
+          {plan.spare > 0 ? `, ${plan.spare} spare place${plan.spare === 1 ? "" : "s"} filled by the best next placed players` : ""}.
+        </p>
+      )}
+      {!plan.tooFew && plan.koSize > 0 && (
+        needsApply ? (
+          <div className="admin-btn-row">
+            <button type="button" className="admin-btn-primary" disabled={busy || locked} onClick={applyAutoSetup}>Apply auto setup</button>
+          </div>
+        ) : (
+          <p className="muted" style={{ margin: 0, fontSize: 12 }}>Auto setup is up to date. If you add or remove players, open this screen again.</p>
+        )
+      )}
+    </div>
+  ) : null
 
   async function createDefaultGroups() {
     const count = Number(session?.groupCount) || 0
@@ -147,15 +231,22 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
   if (!groups || groups.length === 0) {
     return (
       <div style={{ display: "grid", gap: 10 }}>
-        <p className="muted">
-          No {noun}s exist yet. {isTeams ? "You can name the teams in the Players panel first, or " : ""}
-          create them now with default names.
-        </p>
-        <div className="admin-btn-row">
-          <button type="button" className="admin-btn-primary" disabled={busy} onClick={createDefaultGroups}>
-            Create {Number(session?.groupCount) || 0} {noun}s
-          </button>
-        </div>
+        {autoGroups ? (
+          <p className="muted">No groups exist yet. Add your players first, then apply the auto setup to create them.</p>
+        ) : (
+          <>
+            <p className="muted">
+              No {noun}s exist yet. {isTeams ? "You can name the teams in the Players panel first, or " : ""}
+              create them now with default names.
+            </p>
+            <div className="admin-btn-row">
+              <button type="button" className="admin-btn-primary" disabled={busy} onClick={createDefaultGroups}>
+                Create {Number(session?.groupCount) || 0} {noun}s
+              </button>
+            </div>
+          </>
+        )}
+        {autoPanel}
         {msg && <p className="warn" style={{ margin: 0 }}>{msg}</p>}
       </div>
     )
@@ -171,6 +262,8 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
         </p>
       )}
 
+      {autoPanel}
+
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {groups.map((g) => (
           <span key={g.id} className="admin-side-tag">{g.name}: {counts[g.id] ?? 0}</span>
@@ -185,7 +278,7 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
       )}
 
       <div className="admin-btn-row">
-        <button type="button" className="admin-btn-primary" disabled={busy || locked} onClick={randomDraw}>
+        <button type="button" className="admin-btn-primary" disabled={busy || locked || (isAuto && (!plan || plan.tooFew || needsApply))} onClick={randomDraw}>
           Random draw
         </button>
         <button type="button" className="alt" disabled={busy || locked} onClick={clearAll}>

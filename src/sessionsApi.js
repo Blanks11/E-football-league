@@ -17,6 +17,8 @@ export function rowToSession(r) {
     groupCount: r.group_count ?? null,
     groupQualifiers: r.group_qualifiers ?? null,
     usePots: !!r.use_pots,
+    groupCountAuto: !!r.group_count_auto,
+    groupQualsAuto: !!r.group_quals_auto,
     sortOrder: r.sort_order ?? 0,
     createdAt: r.created_at,
     modules: { entrants: true, league: !isKo, knockout: isKo || isGroups || r.ko_size != null },
@@ -34,7 +36,7 @@ export async function fetchSessions() {
 }
 
 export async function createSessionRow({
-  name, format, status, replays, koSize, koLegs, groupCount, groupQualifiers, usePots,
+  name, format, status, replays, koSize, koLegs, groupCount, groupQualifiers, usePots, groupCountAuto, groupQualsAuto,
 }) {
   const isKo = format === 'knockout'
   const isGroups = format === 'groups_teams' || format === 'groups_classic'
@@ -52,6 +54,9 @@ export async function createSessionRow({
     row.group_count = Number(groupCount)
     row.group_qualifiers = Number(groupQualifiers)
     row.use_pots = format === 'groups_classic' ? !!usePots : false
+    // Only sent when on, so databases without the Auto columns keep working for normal sessions.
+    if (groupCountAuto && format === 'groups_classic') row.group_count_auto = true
+    if (groupQualsAuto) row.group_quals_auto = true
   }
   const { data, error } = await supabase
     .from('sessions')
@@ -60,6 +65,16 @@ export async function createSessionRow({
     .single()
   if (error) throw error
   return rowToSession(data)
+}
+
+// Used by the Auto option: saves the group count, qualifiers and knockout size that were worked out.
+export async function updateSessionGroupSetup(id, { groupCount, groupQualifiers, koSize }) {
+  const patch = {}
+  if (groupCount != null) patch.group_count = Number(groupCount)
+  if (groupQualifiers != null) patch.group_qualifiers = Number(groupQualifiers)
+  if (koSize != null) patch.ko_size = Number(koSize)
+  const { error } = await supabase.from('sessions').update(patch).eq('id', id)
+  if (error) throw error
 }
 
 export async function updateSessionStatus(id, status) {
