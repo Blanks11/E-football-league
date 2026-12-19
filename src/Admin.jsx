@@ -18,6 +18,7 @@ import AdminPopup from './AdminPopup.jsx'
 import GroupDraw from './GroupDraw.jsx'
 import GroupFixtures from './GroupFixtures.jsx'
 import CrestFixer, { CrestCheck } from './CrestFixer.jsx'
+import { CLUB_CREST_PRESETS, findPresetCrestByClub } from './crestPresets.js'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
   'free_kicks','passes','successful_passes','crosses','interceptions','tackles','saves']
@@ -844,36 +845,7 @@ export default function Admin() {
       })
   }
 
-  const CLUB_CREST_PRESETS = [
-  { label: "Arsenal", url: "https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg" },
-  { label: "Real Madrid", url: "https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg" },
-  { label: "Barcelona", url: "https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg" },
-  { label: "Manchester City", url: "https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg" },
-  { label: "Liverpool", url: "https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg" },
-  { label: "Bayern Munich", url: "https://upload.wikimedia.org/wikipedia/commons/1/1b/FC_Bayern_M%C3%BCnchen_logo_%282017%29.svg" },
-  { label: "Inter Milan", url: "https://upload.wikimedia.org/wikipedia/commons/0/05/FC_Internazionale_Milano_2021.svg" },
-  { label: "Paris Saint-Germain", url: "https://upload.wikimedia.org/wikipedia/en/a/a7/Paris_Saint-Germain_F.C..svg" },
-  { label: "Chelsea", url: "https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg" },
-  { label: "Manchester United", url: "https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg" },
-  { label: "AC Milan", url: "https://upload.wikimedia.org/wikipedia/commons/d/d0/Logo_of_AC_Milan.svg" },
-  { label: "Atletico Madrid", url: "https://upload.wikimedia.org/wikipedia/en/f/f9/Atletico_Madrid_2024_logo.svg" },
-  { label: "Juventus", url: "https://upload.wikimedia.org/wikipedia/commons/a/a8/Juventus_FC_-_logo_black_%28Italy%29.svg" },
-  { label: "Napoli", url: "https://upload.wikimedia.org/wikipedia/commons/2/2d/SSC_Neapel.svg" },
-  { label: "Borussia Dortmund", url: "https://upload.wikimedia.org/wikipedia/commons/6/67/Borussia_Dortmund_logo.svg" },
-];
-
-function findPresetCrestByClub(clubName) {
-  const q = String(clubName || "").trim().toLowerCase();
-  if (!q) return "";
-  const exact = CLUB_CREST_PRESETS.find(p => p.label.toLowerCase() === q);
-  if (exact) return exact.url;
-  const partial = CLUB_CREST_PRESETS.find(
-    p => p.label.toLowerCase().includes(q) || q.includes(p.label.toLowerCase())
-  );
-  return partial ? partial.url : "";
-}
-
-async function handleParseEntrantsWithAi() {
+  async function handleParseEntrantsWithAi() {
     if (!entrantRawText.trim()) return setEntrantMsg("Paste entrant sign-ups first.")
     if (activeSessionFormat === "groups_teams" && sessionGroups.length === 0) return setEntrantMsg("Save the teams first (box above), then parse players.")
     const split = activeSessionFormat === "groups_teams" ? splitTeamHeadings(entrantRawText) : { text: entrantRawText, lines: [] }
