@@ -16,6 +16,7 @@ import { fetchSessions, createSessionRow, updateSessionStatus, deleteSessionRow 
 import { planKnockoutChange, applyKnockoutChange, resetWarning, knockoutRounds, tieWinner, goalsFor, ROUND_NAMES, CLEARED } from './koBracket.js'
 import AdminPopup from './AdminPopup.jsx'
 import GroupDraw from './GroupDraw.jsx'
+import GroupFixtures from './GroupFixtures.jsx'
 import CrestFixer, { CrestCheck } from './CrestFixer.jsx'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
@@ -2020,7 +2021,7 @@ async function handleParseEntrantsWithAi() {
             ["results", "Results", "Enter or fix a score"],
             ["entrants", "Players", `${players.length} in this session`],
             activeSessionIsGroups && ["groups", activeSessionFormat === "groups_teams" ? "Teams" : "Groups", "Draw and move players"],
-            activeSessionFormat !== "knockout" && !activeSessionIsGroups && ["fixtures", "Fixtures", "Generate matchdays"],
+            activeSessionFormat !== "knockout" && ["fixtures", "Fixtures", activeSessionIsGroups ? "Generate group matches" : "Generate matchdays"],
             activeSessionHasKo && ["knockout", "Knockout", "Bracket and winners"],
             ["ratings", "Ratings", "Upload player ratings"],
             ["wipe", "Wipe", "Clear this session"],
@@ -2334,6 +2335,24 @@ async function handleParseEntrantsWithAi() {
         <CrestFixer players={players} sessionId={activeSessionId} presets={CLUB_CREST_PRESETS} onSaved={() => load(activeSessionId)} />
       </section>
       </AdminPopup>
+
+      {activeSessionIsGroups && (
+      <AdminPopup open={panel === "fixtures"} onClose={() => setPanel(null)}>
+        <section className="admin-card">
+        <div className="admin-card-head">
+          <h2>Group Stage Fixtures ({activeSessionObj?.name || "Session"})</h2>
+          <span className="admin-side-tag">{activeSessionFormat === "groups_teams" ? "TEAMS" : "GROUPS"}</span>
+        </div>
+        <GroupFixtures
+          session={activeSessionObj}
+          groups={sessionGroups}
+          players={players}
+          matches={matches}
+          onSaved={async () => { await load(activeSessionId) }}
+        />
+        </section>
+      </AdminPopup>
+      )}
 
       {activeSessionFormat !== "knockout" && !activeSessionIsGroups && (
       <AdminPopup open={panel === "fixtures"} onClose={() => setPanel(null)}>
