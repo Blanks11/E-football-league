@@ -118,7 +118,7 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
   }
 
   const autoPanel = plan ? (
-    <div style={{ display: "grid", gap: 8, padding: 10, borderRadius: 8, border: "1px solid rgba(255,255,255,0.14)" }}>
+    <div style={{ display: "grid", gap: 8, padding: 10, borderRadius: 0, border: "1px solid rgba(255,255,255,0.14)" }}>
       <strong>Auto setup</strong>
       {plan.tooFew ? (
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>Add at least 4 players first. Auto works out the {noun}s from the number of players.</p>
@@ -306,7 +306,7 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
               gap: 6,
               alignItems: "center",
               padding: 6,
-              borderRadius: 8,
+              borderRadius: 0,
               border: assign[pl.id] ? "1px solid rgba(255,255,255,0.14)" : "1px solid #ff5a5a",
             }}
           >
@@ -314,7 +314,7 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
             {usePots && (
               <select
                 className="admin-input"
-                style={{ borderRadius: 6 }}
+                style={{ borderRadius: 0 }}
                 disabled={busy || locked}
                 value={pots[pl.id] ?? ""}
                 onChange={(e) => setPots({ ...pots, [pl.id]: e.target.value })}
@@ -327,7 +327,7 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
             )}
             <select
               className="admin-input"
-              style={{ borderRadius: 6 }}
+              style={{ borderRadius: 0 }}
               disabled={busy || locked}
               value={assign[pl.id] ?? ""}
               onChange={(e) => setAssign({ ...assign, [pl.id]: e.target.value })}
