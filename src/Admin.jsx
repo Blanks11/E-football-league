@@ -19,6 +19,7 @@ import GroupDraw from './GroupDraw.jsx'
 import GroupFixtures from './GroupFixtures.jsx'
 import CrestFixer, { CrestCheck } from './CrestFixer.jsx'
 import { CLUB_CREST_PRESETS, findPresetCrestByClub } from './crestPresets.js'
+import './adminTheme.css'
 
 const KEYS = ['possession','shots','shots_on_target','fouls','offsides','corners',
   'free_kicks','passes','successful_passes','crosses','interceptions','tackles','saves']
@@ -1660,9 +1661,10 @@ export default function Admin() {
             {activeSessionObj?.name || "SESSION"} · {formatLabel(activeSessionFormat)}
           </span>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
+        <div className="admin-tabs" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginTop: 12 }}>
           <button
             type="button"
+            className={`admin-tab${adminArea === "create" ? " is-active" : ""}`}
             style={{ borderRadius: 8, background: (adminArea === "create") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (adminArea === "create") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
@@ -1673,6 +1675,7 @@ export default function Admin() {
           </button>
           <button
             type="button"
+            className={`admin-tab${adminArea === "sessions" ? " is-active" : ""}`}
             style={{ borderRadius: 8, background: (adminArea === "sessions") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (adminArea === "sessions") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
@@ -1683,6 +1686,7 @@ export default function Admin() {
           </button>
           <button
             type="button"
+            className={`admin-tab${adminArea === "announcements" ? " is-active" : ""}`}
             style={{ borderRadius: 8, background: (adminArea === "announcements") ? "#e3e5e8" : "rgba(255,255,255,0.06)", color: (adminArea === "announcements") ? "#181a1e" : "#f9fafb", border: "1px solid rgba(255,255,255,0.16)", padding: "10px 14px", fontWeight: 600 }}
             onClick={() => {
               setOpenedSessionId(null);
@@ -1716,7 +1720,7 @@ export default function Admin() {
                     key={s.id}
                     type="button"
                     onClick={() => handleSelectSession(s.id)}
-                    className="admin-btn-row"
+                    className={`admin-btn-row admin-session-row${isCurr ? " is-current" : ""}`}
                     style={{
                       justifyContent: "space-between",
                       alignItems: "center",
@@ -1920,6 +1924,7 @@ export default function Admin() {
                 return (
                   <div
                     key={s.id}
+                    className="admin-session-item"
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -1934,6 +1939,7 @@ export default function Admin() {
                   >
                     <button
                       type="button"
+                      className="admin-session-open"
                       onClick={() => {
                         handleSelectSession(s.id);
                         setAnnTargetSessionId(s.id);
@@ -1954,6 +1960,7 @@ export default function Admin() {
                     </button>
                     <button
                       type="button"
+                      className="admin-btn-danger"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleDeleteSession(s.id);
