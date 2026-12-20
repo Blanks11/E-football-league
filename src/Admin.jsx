@@ -1726,7 +1726,7 @@ export default function Admin() {
                       alignItems: "center",
                       padding: "10px 12px",
                       borderRadius: 10,
-                      border: isCurr ? "1px solid #e3e5e8" : "1px solid rgba(255,255,255,0.14)",
+                      border: isCurr ? "1px solid #e3e5e8" : "1px solid var(--a-rule, rgba(255,255,255,0.14))",
                       background: isCurr ? "rgba(227, 229, 232,0.12)" : "rgba(255,255,255,0.03)",
                       textAlign: "left",
                       width: "100%",
@@ -2008,7 +2008,7 @@ export default function Admin() {
                   borderRadius: 8,
                   padding: "8px 14px",
                   background: "rgba(255,255,255,0.08)",
-                  border: "1px solid rgba(255,255,255,0.18)",
+                  border: "1px solid var(--a-rule, rgba(255,255,255,0.18))",
                   color: "#f9fafb",
                   fontWeight: 600,
                 }}
@@ -2199,7 +2199,7 @@ export default function Admin() {
           </p>
         )}
         {activeSessionFormat === "groups_teams" && (
-          <div style={{ display: "grid", gap: 8, padding: 10, marginBottom: 12, borderRadius: 8, border: "1px solid rgba(255,255,255,0.14)" }}>
+          <div style={{ display: "grid", gap: 8, padding: 10, marginBottom: 12, borderRadius: 8, border: "1px solid var(--a-rule, rgba(255,255,255,0.14))" }}>
             <strong>{activeSessionFormat === "groups_teams" ? "Step 1: Name the teams" : "Step 1: Groups"}</strong>
             <p className="muted" style={{ margin: 0, fontSize: 12 }}>
               {activeSessionFormat === "groups_teams"
@@ -2246,7 +2246,7 @@ export default function Admin() {
         {parsedEntrants.length > 0 && (
           <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
             {parsedEntrants.map((row, idx) => (
-              <div key={row.id} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, border: activeSessionFormat === "groups_teams" && !row.group_id ? "1px solid #ff5a5a" : "1px solid rgba(255,255,255,0.14)" }}>
+              <div key={row.id} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, border: activeSessionFormat === "groups_teams" && !row.group_id ? "1px solid #ff5a5a" : "1px solid var(--a-rule, rgba(255,255,255,0.14))" }}>
                 <input
                   className="admin-input"
                   value={row.name}

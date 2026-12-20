@@ -1,0 +1,579 @@
+/*
+  Admin skin: football TV broadcast. Dark only.
+  Loaded after the older admin styles, so it uses stronger selectors on purpose
+  (the main page sits inside #root, which has its own button rules).
+  Palette: grey, white, black and red. To change the red, change --a-accent and --a-accent-hi below.
+  The light theme keeps its older admin look.
+*/
+~@@IMPORT@@
+
+~html {
+  --a-bar: #14161a;
+  --a-overlay: rgba(17, 19, 24, 0.985);
+  --a-msg-bg: rgba(255, 255, 255, 0.07);
+  --a-ink: #14161a;
+  --a-panel: #2b2f37;
+  --a-deck: #373c46;
+  --a-deck-hi: #444a56;
+  --a-rule: #4a505c;
+  --a-rule-strong: #7a8190;
+  --a-chalk: #ffffff;
+  --a-mist: #b4bac6;
+  --a-accent: #d71f2d;
+  --a-accent-hi: #ef3a47;
+  --a-accent-ink: #ffffff;
+  --a-accent-weak: rgba(215, 31, 45, 0.18);
+  --a-accent-line: rgba(255, 255, 255, 0.45);
+  --a-danger: #ff5964;
+  --a-warn: #d71f2d;
+  --a-display: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --a-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+~html[data-theme="light"] {
+  --a-bar: #14161a;
+  --a-overlay: rgba(213, 216, 222, 0.985);
+  --a-msg-bg: rgba(20, 22, 26, 0.06);
+  --a-ink: #ffffff;
+  --a-panel: #f3f4f6;
+  --a-deck: #e6e8ec;
+  --a-deck-hi: #d9dce2;
+  --a-rule: #c2c7d0;
+  --a-rule-strong: #8b93a2;
+  --a-chalk: #14161a;
+  --a-mist: #566070;
+  --a-accent: #d71f2d;
+  --a-accent-hi: #b9151f;
+  --a-accent-ink: #ffffff;
+  --a-accent-weak: rgba(215, 31, 45, 0.12);
+  --a-accent-line: rgba(20, 22, 26, 0.45);
+  --a-danger: #c4162a;
+  --a-warn: #d71f2d;
+}
+
+
+/* ---------- shell and cards ---------- */
+& {
+  max-width: 780px !important;
+  padding: 14px 12px 72px !important;
+  gap: 14px !important;
+  font-family: var(--a-body);
+  color: var(--a-chalk);
+}
+& > * { animation: none !important; }
+
+.admin-card {
+  position: relative !important;
+  background: var(--a-panel) !important;
+  border: 1px solid var(--a-rule) !important;
+  border-radius: 0 !important;
+  padding: 16px 14px 18px !important;
+  margin-bottom: 0 !important;
+  gap: 14px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+.admin-card::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 56px;
+  height: 3px;
+  background: var(--a-accent);
+}
+.admin-card-head {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1px solid var(--a-rule) !important;
+}
+.admin-card h1,
+.admin-card h2 {
+  margin: 0 !important;
+  font-family: var(--a-display) !important;
+  font-weight: 800 !important;
+  font-size: 26px !important;
+  line-height: 1.02 !important;
+  letter-spacing: 0.005em !important;
+  color: var(--a-chalk) !important;
+}
+.admin-card-head h2 { flex: 1 1 auto; min-width: 0; }
+.admin-card-head .admin-side-tag {
+  white-space: normal !important;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.25 !important;
+}
+.admin-card h3,
+.admin-subcard h3,
+.admin-subcard-head h3 {
+  margin: 0 0 6px !important;
+  font-family: var(--a-display) !important;
+  font-weight: 700 !important;
+  font-size: 20px !important;
+  line-height: 1.1 !important;
+  color: var(--a-chalk) !important;
+}
+.muted { color: var(--a-mist) !important; }
+p.muted, .admin-card p { font-size: 14px; line-height: 1.45; }
+
+.admin-subcard {
+  margin-top: 6px !important;
+  padding: 4px 0 4px 12px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 2px solid var(--a-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  animation: none !important;
+  transform: none !important;
+  color: var(--a-chalk) !important;
+}
+.admin-subcard-head { margin: 0 0 4px !important; }
+
+/* ---------- tags: the only round things ---------- */
+.admin-side-tag,
+.admin-pill-active,
+.admin-side-pill,
+.admin-vs-badge,
+.fx-badge {
+  border-radius: 999px !important;
+  font-family: var(--a-body) !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
+  padding: 6px 11px !important;
+  white-space: nowrap;
+  text-transform: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.admin-side-tag,
+.admin-side-pill,
+.fx-badge {
+  background: transparent !important;
+  color: var(--a-chalk) !important;
+  border: 1px solid var(--a-accent-line) !important;
+}
+.admin-pill-active,
+.admin-vs-badge {
+  background: var(--a-accent) !important;
+  color: var(--a-accent-ink) !important;
+  border: 1px solid var(--a-accent) !important;
+}
+.fx-badge { padding: 4px 9px !important; font-size: 11px !important; }
+
+/* ---------- labels, messages ---------- */
+.admin-label,
+.admin-inline-label {
+  display: block !important;
+  margin: 14px 0 6px !important;
+  font-family: var(--a-body) !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  letter-spacing: 0 !important;
+  color: var(--a-mist) !important;
+}
+.warn,
+.admin-status-msg,
+.admin-notice-msg,
+.admin-detected-msg {
+  margin: 4px 0 0 !important;
+  padding: 8px 10px !important;
+  font-size: 13.5px !important;
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+  color: var(--a-chalk) !important;
+  background: var(--a-msg-bg) !important;
+  border-left: 3px solid var(--a-accent) !important;
+}
+.admin-status-msg,
+.admin-notice-msg {
+  color: var(--a-chalk) !important;
+  background: var(--a-msg-bg) !important;
+  border-left-color: var(--a-accent) !important;
+}
+
+/* ---------- fields ---------- */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+select,
+textarea,
+.admin-input,
+.admin-text-input,
+.admin-num-input,
+.admin-textarea,
+.admin-stat-input {
+  background: var(--a-ink) !important;
+  color: var(--a-chalk) !important;
+  border: 1px solid var(--a-rule) !important;
+  border-bottom: 2px solid var(--a-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--a-body) !important;
+  font-weight: 500 !important;
+  font-size: 15px !important;
+  outline: none !important;
+}
+.admin-input,
+.admin-text-input,
+select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 10px 12px !important;
+}
+.admin-textarea,
+textarea { padding: 10px 12px !important; line-height: 1.45 !important; }
+input::placeholder,
+textarea::placeholder { color: #8c93a1 !important; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):hover,
+select:hover,
+textarea:hover { border-color: var(--a-rule-strong) !important; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
+select:focus,
+textarea:focus,
+.admin-stat-input:focus {
+  border-color: var(--a-accent) !important;
+  border-bottom-color: var(--a-accent) !important;
+  box-shadow: 0 0 0 3px var(--a-accent-weak) !important;
+}
+input[type="checkbox"],
+input[type="radio"] { accent-color: var(--a-accent); }
+
+.admin-file-box {
+  background: var(--a-ink) !important;
+  border: 1px dashed var(--a-accent-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.admin-file-box input[type="file"]::file-selector-button {
+  background: var(--a-accent) !important;
+  color: var(--a-accent-ink) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  font-family: var(--a-display) !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+}
+
+/* ---------- buttons ---------- */
+button {
+  font-family: var(--a-display) !important;
+  font-weight: 700 !important;
+  font-size: 17px !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.1 !important;
+  min-height: 44px;
+  padding: 10px 16px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--a-chalk) !important;
+  border: 1px solid var(--a-rule-strong) !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  animation: none !important;
+  transform: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+button:hover { border-color: var(--a-accent) !important; }
+button:active { transform: translateY(1px); }
+button:focus-visible {
+  outline: 2px solid var(--a-chalk) !important;
+  outline-offset: 2px !important;
+}
+button:disabled { opacity: 0.4 !important; cursor: not-allowed !important; transform: none; }
+
+/* main actions: plain buttons, .admin-btn-primary, and the old "active" inline colour */
+.admin-btn-primary,
+.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row),
+button[style*="#e3e5e8"],
+button[style*="227, 229, 232"] {
+  background: var(--a-accent) !important;
+  background-image: none !important;
+  color: var(--a-accent-ink) !important;
+  border: 1px solid var(--a-accent) !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+.admin-card button::before,
+.admin-card button::after,
+.admin-btn-primary::after { content: none !important; animation: none !important; background: none !important; }
+.admin-btn-primary:hover,
+.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row):hover,
+button[style*="#e3e5e8"]:hover,
+button[style*="227, 229, 232"]:hover {
+  background: var(--a-accent-hi) !important;
+  border-color: var(--a-accent-hi) !important;
+  transform: none !important;
+}
+.admin-btn-primary *,
+button[style*="#e3e5e8"] *,
+button[style*="227, 229, 232"] *,
+.admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row) * {
+  color: var(--a-accent-ink) !important;
+}
+
+.admin-btn-danger,
+.admin-card button.admin-btn-danger {
+  background: transparent !important;
+  color: var(--a-danger) !important;
+  border: 1px solid var(--a-danger) !important;
+}
+.admin-btn-danger:hover { background: rgba(255, 89, 100, 0.16) !important; border-color: var(--a-danger) !important; }
+.admin-btn-ghost,
+.admin-card button.alt {
+  background: transparent !important;
+  color: var(--a-chalk) !important;
+  border: 1px solid var(--a-rule-strong) !important;
+}
+.admin-btn-row { gap: 10px !important; }
+
+/* ---------- top tabs ---------- */
+.admin-tabs {
+  display: flex !important;
+  gap: 0 !important;
+  margin-top: 4px !important;
+  border-bottom: 1px solid var(--a-rule);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.admin-tabs::-webkit-scrollbar { display: none; }
+.admin-card button.admin-tab {
+  flex: 1 0 auto;
+  min-height: 52px;
+  padding: 8px 14px !important;
+  white-space: nowrap;
+  background: transparent !important;
+  color: var(--a-mist) !important;
+  border: 0 !important;
+  border-bottom: 3px solid transparent !important;
+  font-size: 17px !important;
+  line-height: 1.1 !important;
+  text-align: center;
+}
+.admin-card button.admin-tab:hover { color: var(--a-chalk) !important; }
+.admin-card button.admin-tab.is-active {
+  color: var(--a-chalk) !important;
+  border-bottom-color: var(--a-accent) !important;
+}
+
+/* ---------- panel tiles: the memorable part ---------- */
+.admin-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.admin-card button.alt.admin-tile {
+  position: relative;
+  display: grid !important;
+  align-content: center;
+  justify-items: start;
+  gap: 4px !important;
+  min-height: 82px;
+  padding: 12px 12px 12px 16px !important;
+  text-align: left;
+  background: var(--a-deck) !important;
+  border: 1px solid var(--a-rule) !important;
+  border-left: 4px solid var(--a-rule-strong) !important;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+.admin-card button.alt.admin-tile:hover,
+.admin-card button.alt.admin-tile:focus-visible { background: var(--a-deck-hi) !important; border-color: var(--a-rule-strong) !important; border-left-color: var(--a-accent) !important; }
+.admin-card button.alt.admin-tile strong {
+  font-family: var(--a-display);
+  font-weight: 800;
+  font-size: 23px;
+  line-height: 1;
+  color: var(--a-chalk) !important;
+}
+.admin-card button.alt.admin-tile span {
+  font-family: var(--a-body);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--a-mist) !important;
+  opacity: 1;
+}
+.admin-card button.alt.admin-tile.is-danger { border-left-color: var(--a-danger) !important; }
+.admin-card button.alt.admin-tile.is-danger strong { color: var(--a-danger) !important; }
+
+/* ---------- session rows ---------- */
+.admin-card button.admin-session-row,
+.admin-session-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100%;
+  min-height: 62px;
+  padding: 12px 14px !important;
+  text-align: left;
+  background: var(--a-deck) !important;
+  color: var(--a-chalk) !important;
+  border: 1px solid var(--a-rule) !important;
+  border-left: 4px solid var(--a-rule-strong) !important;
+  border-radius: 0 !important;
+  font-family: var(--a-body) !important;
+  font-size: 15px !important;
+}
+.admin-card button.admin-session-row.is-current {
+  background: var(--a-deck-hi) !important;
+  border-left-color: var(--a-accent) !important;
+}
+.admin-card button.admin-session-row.is-current .admin-side-tag {
+  background: var(--a-accent) !important;
+  color: var(--a-accent-ink) !important;
+  border-color: var(--a-accent) !important;
+}
+.admin-card button.admin-session-row * { color: inherit !important; }
+.admin-card button.admin-session-row .muted { color: var(--a-mist) !important; }
+.admin-card button.admin-session-open {
+  min-height: 0;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  text-align: left;
+  font-family: var(--a-body) !important;
+  font-weight: 500 !important;
+  font-size: 15px !important;
+  color: var(--a-chalk) !important;
+}
+.admin-session-item > button.admin-btn-danger { min-height: 40px; padding: 8px 14px !important; }
+
+/* ---------- toggles, legs, ties ---------- */
+.admin-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.admin-card .admin-toggle button.alt { padding: 10px !important; background: var(--a-ink) !important; border: 1px solid var(--a-rule) !important; }
+.admin-card .admin-toggle button.alt.is-on {
+  background: var(--a-accent) !important;
+  color: var(--a-accent-ink) !important;
+  border-color: var(--a-accent) !important;
+}
+.admin-tie { border: 1px solid var(--a-rule) !important; border-radius: 0 !important; background: var(--a-ink); }
+.admin-card button.alt.admin-leg { background: var(--a-ink) !important; border: 1px solid var(--a-rule) !important; font-family: var(--a-body) !important; font-size: 14px !important; }
+
+/* ---------- dropdown fields (the old pill selects) ---------- */
+.admin-card button.fx-trigger {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 50px;
+  padding: 8px 12px !important;
+  background: var(--a-ink) !important;
+  color: var(--a-chalk) !important;
+  border: 1px solid var(--a-rule) !important;
+  border-bottom: 2px solid var(--a-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--a-body) !important;
+  font-weight: 600 !important;
+  font-size: 16px !important;
+  letter-spacing: 0 !important;
+  transform: none !important;
+}
+.admin-card button.fx-trigger:hover { border-color: var(--a-rule-strong) !important; border-bottom-color: var(--a-accent) !important; box-shadow: none !important; transform: none !important; }
+.admin-card button.fx-trigger.is-open {
+  border-color: var(--a-accent) !important;
+  border-bottom-color: var(--a-accent) !important;
+  box-shadow: 0 0 0 3px var(--a-accent-weak) !important;
+}
+.fx-placeholder { color: var(--a-mist) !important; font-weight: 600 !important; }
+.fx-chevron { color: var(--a-chalk) !important; }
+.fx-menu {
+  border-radius: 0 !important;
+  background: var(--a-panel) !important;
+  border: 1px solid var(--a-rule-strong) !important;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.7) !important;
+  padding: 0 !important;
+}
+.fx-menu-inner { gap: 0 !important; max-height: 300px !important; }
+.admin-card button.fx-option {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 50px;
+  padding: 12px 14px !important;
+  background: transparent !important;
+  color: var(--a-chalk) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--a-rule) !important;
+  border-radius: 0 !important;
+  font-family: var(--a-body) !important;
+  font-weight: 600 !important;
+  font-size: 15px !important;
+  letter-spacing: 0 !important;
+  text-align: left;
+  transform: none !important;
+}
+.admin-card button.fx-option:hover { background: var(--a-deck) !important; color: var(--a-chalk) !important; transform: none !important; }
+.admin-card button.fx-option.is-selected {
+  background: var(--a-deck) !important;
+  color: var(--a-chalk) !important;
+  box-shadow: inset 4px 0 0 var(--a-accent) !important;
+}
+
+/* ---------- match editor ---------- */
+.admin-match-teams-bar {
+  background: var(--a-ink) !important;
+  border: 1px solid var(--a-rule) !important;
+  border-left: 4px solid var(--a-accent) !important;
+  border-radius: 0 !important;
+}
+.admin-team-heading {
+  font-family: var(--a-display) !important;
+  font-weight: 800 !important;
+  font-size: 22px !important;
+  line-height: 1.05 !important;
+  color: var(--a-chalk) !important;
+}
+.admin-stat-row { border-radius: 0 !important; }
+.admin-stat-row.is-highlight { background: var(--a-accent-weak) !important; }
+.admin-stat-label { color: var(--a-mist) !important; }
+
+/* ---------- popup overlay (rendered outside #root) ---------- */
+~html .efh-pop.is-open {
+  background: var(--a-overlay) !important;
+  animation: aWipe 0.22s ease-out;
+}
+~html .efh-pop-bar {
+  background: var(--a-bar) !important;
+  border-bottom: 2px solid var(--a-accent) !important;
+  padding: 8px 12px !important;
+}
+~html .efh-pop-bar button {
+  min-height: 42px;
+  padding: 8px 16px !important;
+  background: transparent !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border-radius: 0 !important;
+  font-family: var(--a-display) !important;
+  font-weight: 700 !important;
+  font-size: 17px !important;
+}
+~html .efh-pop-bar button:hover { border-color: var(--a-accent) !important; background: var(--a-accent) !important; }
+~@keyframes aWipe {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+~@media (prefers-reduced-motion: reduce) {
+  html .efh-pop.is-open { animation: none; }
+  html .admin-shell button { transition: none; }
+}
+@media (max-width: 380px) {
+  .admin-card h1, .admin-card h2 { font-size: 23px !important; }
+  .admin-card button.alt.admin-tile strong { font-size: 21px; }
+}
+
+/* the older light theme forces navy text on inline coloured text and on tile labels */
+[style*="rgb(249, 250, 251)"], [style*="#f9fafb"] { color: var(--a-chalk) !important; }
+.admin-card button.alt.admin-tile strong,
+.admin-card button.alt.admin-tile span { -webkit-text-fill-color: currentColor !important; }
+.admin-card button.alt.admin-tile.is-danger strong { color: var(--a-danger) !important; }

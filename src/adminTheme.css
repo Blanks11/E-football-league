@@ -7,7 +7,10 @@
 */
 @import url("https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap");
 
-html:not([data-theme="light"]) {
+html {
+  --a-bar: #14161a;
+  --a-overlay: rgba(17, 19, 24, 0.985);
+  --a-msg-bg: rgba(255, 255, 255, 0.07);
   --a-ink: #14161a;
   --a-panel: #2b2f37;
   --a-deck: #373c46;
@@ -26,21 +29,42 @@ html:not([data-theme="light"]) {
   --a-display: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --a-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+html[data-theme="light"] {
+  --a-bar: #14161a;
+  --a-overlay: rgba(213, 216, 222, 0.985);
+  --a-msg-bg: rgba(20, 22, 26, 0.06);
+  --a-ink: #ffffff;
+  --a-panel: #f3f4f6;
+  --a-deck: #e6e8ec;
+  --a-deck-hi: #d9dce2;
+  --a-rule: #c2c7d0;
+  --a-rule-strong: #8b93a2;
+  --a-chalk: #14161a;
+  --a-mist: #566070;
+  --a-accent: #d71f2d;
+  --a-accent-hi: #b9151f;
+  --a-accent-ink: #ffffff;
+  --a-accent-weak: rgba(215, 31, 45, 0.12);
+  --a-accent-line: rgba(20, 22, 26, 0.45);
+  --a-danger: #c4162a;
+  --a-warn: #d71f2d;
+}
+
 
 /* ---------- shell and cards ---------- */
-html:not([data-theme="light"]) #root .admin-shell,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell {
+html #root .admin-shell,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell {
   max-width: 780px !important;
   padding: 14px 12px 72px !important;
   gap: 14px !important;
   font-family: var(--a-body);
   color: var(--a-chalk);
 }
-html:not([data-theme="light"]) #root .admin-shell > *,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell > * { animation: none !important; }
+html #root .admin-shell > *,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell > * { animation: none !important; }
 
-html:not([data-theme="light"]) #root .admin-shell .admin-card,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card {
+html #root .admin-shell .admin-card,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card {
   position: relative !important;
   background: var(--a-panel) !important;
   border: 1px solid var(--a-rule) !important;
@@ -54,8 +78,8 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   animation: none !important;
   transition: none !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card::before,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card::before {
+html #root .admin-shell .admin-card::before,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card::before {
   content: "";
   position: absolute;
   left: -1px;
@@ -64,8 +88,8 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   height: 3px;
   background: var(--a-accent);
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card-head,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card-head {
+html #root .admin-shell .admin-card-head,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card-head {
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
@@ -75,10 +99,10 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   padding-bottom: 12px !important;
   border-bottom: 1px solid var(--a-rule) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card h1,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h1,
-html:not([data-theme="light"]) #root .admin-shell .admin-card h2,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h2 {
+html #root .admin-shell .admin-card h1,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h1,
+html #root .admin-shell .admin-card h2,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h2 {
   margin: 0 !important;
   font-family: var(--a-display) !important;
   font-weight: 800 !important;
@@ -87,21 +111,21 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   letter-spacing: 0.005em !important;
   color: var(--a-chalk) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card-head h2,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card-head h2 { flex: 1 1 auto; min-width: 0; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card-head .admin-side-tag,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card-head .admin-side-tag {
+html #root .admin-shell .admin-card-head h2,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card-head h2 { flex: 1 1 auto; min-width: 0; }
+html #root .admin-shell .admin-card-head .admin-side-tag,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card-head .admin-side-tag {
   white-space: normal !important;
   max-width: 100%;
   text-align: center;
   line-height: 1.25 !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card h3,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h3,
-html:not([data-theme="light"]) #root .admin-shell .admin-subcard h3,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-subcard h3,
-html:not([data-theme="light"]) #root .admin-shell .admin-subcard-head h3,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-subcard-head h3 {
+html #root .admin-shell .admin-card h3,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h3,
+html #root .admin-shell .admin-subcard h3,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-subcard h3,
+html #root .admin-shell .admin-subcard-head h3,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-subcard-head h3 {
   margin: 0 0 6px !important;
   font-family: var(--a-display) !important;
   font-weight: 700 !important;
@@ -109,15 +133,15 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   line-height: 1.1 !important;
   color: var(--a-chalk) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .muted,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .muted { color: var(--a-mist) !important; }
-html:not([data-theme="light"]) #root .admin-shell p.muted,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell p.muted,
-html:not([data-theme="light"]) #root .admin-shell .admin-card p,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card p { font-size: 14px; line-height: 1.45; }
+html #root .admin-shell .muted,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .muted { color: var(--a-mist) !important; }
+html #root .admin-shell p.muted,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell p.muted,
+html #root .admin-shell .admin-card p,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card p { font-size: 14px; line-height: 1.45; }
 
-html:not([data-theme="light"]) #root .admin-shell .admin-subcard,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-subcard {
+html #root .admin-shell .admin-subcard,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-subcard {
   margin-top: 6px !important;
   padding: 4px 0 4px 12px !important;
   background: transparent !important;
@@ -129,20 +153,20 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   transform: none !important;
   color: var(--a-chalk) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-subcard-head,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-subcard-head { margin: 0 0 4px !important; }
+html #root .admin-shell .admin-subcard-head,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-subcard-head { margin: 0 0 4px !important; }
 
 /* ---------- tags: the only round things ---------- */
-html:not([data-theme="light"]) #root .admin-shell .admin-side-tag,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-side-tag,
-html:not([data-theme="light"]) #root .admin-shell .admin-pill-active,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-pill-active,
-html:not([data-theme="light"]) #root .admin-shell .admin-side-pill,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-side-pill,
-html:not([data-theme="light"]) #root .admin-shell .admin-vs-badge,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-vs-badge,
-html:not([data-theme="light"]) #root .admin-shell .fx-badge,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-badge {
+html #root .admin-shell .admin-side-tag,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-side-tag,
+html #root .admin-shell .admin-pill-active,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-pill-active,
+html #root .admin-shell .admin-side-pill,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-side-pill,
+html #root .admin-shell .admin-vs-badge,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-vs-badge,
+html #root .admin-shell .fx-badge,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-badge {
   border-radius: 999px !important;
   font-family: var(--a-body) !important;
   font-weight: 700 !important;
@@ -156,32 +180,32 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   box-shadow: none !important;
   transform: none !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-side-tag,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-side-tag,
-html:not([data-theme="light"]) #root .admin-shell .admin-side-pill,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-side-pill,
-html:not([data-theme="light"]) #root .admin-shell .fx-badge,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-badge {
+html #root .admin-shell .admin-side-tag,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-side-tag,
+html #root .admin-shell .admin-side-pill,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-side-pill,
+html #root .admin-shell .fx-badge,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-badge {
   background: transparent !important;
   color: var(--a-chalk) !important;
   border: 1px solid var(--a-accent-line) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-pill-active,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-pill-active,
-html:not([data-theme="light"]) #root .admin-shell .admin-vs-badge,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-vs-badge {
+html #root .admin-shell .admin-pill-active,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-pill-active,
+html #root .admin-shell .admin-vs-badge,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-vs-badge {
   background: var(--a-accent) !important;
   color: var(--a-accent-ink) !important;
   border: 1px solid var(--a-accent) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .fx-badge,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-badge { padding: 4px 9px !important; font-size: 11px !important; }
+html #root .admin-shell .fx-badge,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-badge { padding: 4px 9px !important; font-size: 11px !important; }
 
 /* ---------- labels, messages ---------- */
-html:not([data-theme="light"]) #root .admin-shell .admin-label,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-label,
-html:not([data-theme="light"]) #root .admin-shell .admin-inline-label,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-inline-label {
+html #root .admin-shell .admin-label,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-label,
+html #root .admin-shell .admin-inline-label,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-inline-label {
   display: block !important;
   margin: 14px 0 6px !important;
   font-family: var(--a-body) !important;
@@ -190,49 +214,49 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   letter-spacing: 0 !important;
   color: var(--a-mist) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .warn,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .warn,
-html:not([data-theme="light"]) #root .admin-shell .admin-status-msg,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-status-msg,
-html:not([data-theme="light"]) #root .admin-shell .admin-notice-msg,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-notice-msg,
-html:not([data-theme="light"]) #root .admin-shell .admin-detected-msg,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-detected-msg {
+html #root .admin-shell .warn,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .warn,
+html #root .admin-shell .admin-status-msg,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-status-msg,
+html #root .admin-shell .admin-notice-msg,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-notice-msg,
+html #root .admin-shell .admin-detected-msg,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-detected-msg {
   margin: 4px 0 0 !important;
   padding: 8px 10px !important;
   font-size: 13.5px !important;
   line-height: 1.4 !important;
   font-weight: 600 !important;
   color: var(--a-chalk) !important;
-  background: rgba(255, 255, 255, 0.07) !important;
+  background: var(--a-msg-bg) !important;
   border-left: 3px solid var(--a-accent) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-status-msg,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-status-msg,
-html:not([data-theme="light"]) #root .admin-shell .admin-notice-msg,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-notice-msg {
+html #root .admin-shell .admin-status-msg,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-status-msg,
+html #root .admin-shell .admin-notice-msg,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-notice-msg {
   color: var(--a-chalk) !important;
-  background: rgba(255, 255, 255, 0.07) !important;
+  background: var(--a-msg-bg) !important;
   border-left-color: var(--a-accent) !important;
 }
 
 /* ---------- fields ---------- */
-html:not([data-theme="light"]) #root .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
-html:not([data-theme="light"]) #root .admin-shell select,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell select,
-html:not([data-theme="light"]) #root .admin-shell textarea,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea,
-html:not([data-theme="light"]) #root .admin-shell .admin-input,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-input,
-html:not([data-theme="light"]) #root .admin-shell .admin-text-input,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-text-input,
-html:not([data-theme="light"]) #root .admin-shell .admin-num-input,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-num-input,
-html:not([data-theme="light"]) #root .admin-shell .admin-textarea,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-textarea,
-html:not([data-theme="light"]) #root .admin-shell .admin-stat-input,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-input {
+html #root .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+html #root .admin-shell select,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell select,
+html #root .admin-shell textarea,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea,
+html #root .admin-shell .admin-input,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-input,
+html #root .admin-shell .admin-text-input,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-text-input,
+html #root .admin-shell .admin-num-input,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-num-input,
+html #root .admin-shell .admin-textarea,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-textarea,
+html #root .admin-shell .admin-stat-input,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-input {
   background: var(--a-ink) !important;
   color: var(--a-chalk) !important;
   border: 1px solid var(--a-rule) !important;
@@ -244,57 +268,57 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   font-size: 15px !important;
   outline: none !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-input,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-input,
-html:not([data-theme="light"]) #root .admin-shell .admin-text-input,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-text-input,
-html:not([data-theme="light"]) #root .admin-shell select,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell select {
+html #root .admin-shell .admin-input,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-input,
+html #root .admin-shell .admin-text-input,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-text-input,
+html #root .admin-shell select,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell select {
   width: 100%;
   box-sizing: border-box;
   min-height: 46px;
   padding: 10px 12px !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-textarea,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-textarea,
-html:not([data-theme="light"]) #root .admin-shell textarea,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea { padding: 10px 12px !important; line-height: 1.45 !important; }
-html:not([data-theme="light"]) #root .admin-shell input::placeholder,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input::placeholder,
-html:not([data-theme="light"]) #root .admin-shell textarea::placeholder,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea::placeholder { color: #8c93a1 !important; }
-html:not([data-theme="light"]) #root .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):hover,
-html:not([data-theme="light"]) #root .admin-shell select:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell select:hover,
-html:not([data-theme="light"]) #root .admin-shell textarea:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea:hover { border-color: var(--a-rule-strong) !important; }
-html:not([data-theme="light"]) #root .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
-html:not([data-theme="light"]) #root .admin-shell select:focus,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell select:focus,
-html:not([data-theme="light"]) #root .admin-shell textarea:focus,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea:focus,
-html:not([data-theme="light"]) #root .admin-shell .admin-stat-input:focus,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-input:focus {
+html #root .admin-shell .admin-textarea,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-textarea,
+html #root .admin-shell textarea,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea { padding: 10px 12px !important; line-height: 1.45 !important; }
+html #root .admin-shell input::placeholder,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input::placeholder,
+html #root .admin-shell textarea::placeholder,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea::placeholder { color: #8c93a1 !important; }
+html #root .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):hover,
+html #root .admin-shell select:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell select:hover,
+html #root .admin-shell textarea:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea:hover { border-color: var(--a-rule-strong) !important; }
+html #root .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
+html #root .admin-shell select:focus,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell select:focus,
+html #root .admin-shell textarea:focus,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell textarea:focus,
+html #root .admin-shell .admin-stat-input:focus,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-input:focus {
   border-color: var(--a-accent) !important;
   border-bottom-color: var(--a-accent) !important;
   box-shadow: 0 0 0 3px var(--a-accent-weak) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell input[type="checkbox"],
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input[type="checkbox"],
-html:not([data-theme="light"]) #root .admin-shell input[type="radio"],
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input[type="radio"] { accent-color: var(--a-accent); }
+html #root .admin-shell input[type="checkbox"],
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input[type="checkbox"],
+html #root .admin-shell input[type="radio"],
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell input[type="radio"] { accent-color: var(--a-accent); }
 
-html:not([data-theme="light"]) #root .admin-shell .admin-file-box,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-file-box {
+html #root .admin-shell .admin-file-box,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-file-box {
   background: var(--a-ink) !important;
   border: 1px dashed var(--a-accent-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-file-box input[type="file"]::file-selector-button,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-file-box input[type="file"]::file-selector-button {
+html #root .admin-shell .admin-file-box input[type="file"]::file-selector-button,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-file-box input[type="file"]::file-selector-button {
   background: var(--a-accent) !important;
   color: var(--a-accent-ink) !important;
   border: 0 !important;
@@ -305,8 +329,8 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
 }
 
 /* ---------- buttons ---------- */
-html:not([data-theme="light"]) #root .admin-shell button,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button {
+html #root .admin-shell button,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button {
   font-family: var(--a-display) !important;
   font-weight: 700 !important;
   font-size: 17px !important;
@@ -324,27 +348,27 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   transform: none;
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
-html:not([data-theme="light"]) #root .admin-shell button:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button:hover { border-color: var(--a-accent) !important; }
-html:not([data-theme="light"]) #root .admin-shell button:active,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button:active { transform: translateY(1px); }
-html:not([data-theme="light"]) #root .admin-shell button:focus-visible,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button:focus-visible {
+html #root .admin-shell button:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button:hover { border-color: var(--a-accent) !important; }
+html #root .admin-shell button:active,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button:active { transform: translateY(1px); }
+html #root .admin-shell button:focus-visible,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button:focus-visible {
   outline: 2px solid var(--a-chalk) !important;
   outline-offset: 2px !important;
 }
-html:not([data-theme="light"]) #root .admin-shell button:disabled,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button:disabled { opacity: 0.4 !important; cursor: not-allowed !important; transform: none; }
+html #root .admin-shell button:disabled,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button:disabled { opacity: 0.4 !important; cursor: not-allowed !important; transform: none; }
 
 /* main actions: plain buttons, .admin-btn-primary, and the old "active" inline colour */
-html:not([data-theme="light"]) #root .admin-shell .admin-btn-primary,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-primary,
-html:not([data-theme="light"]) #root .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row),
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row),
-html:not([data-theme="light"]) #root .admin-shell button[style*="#e3e5e8"],
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="#e3e5e8"],
-html:not([data-theme="light"]) #root .admin-shell button[style*="227, 229, 232"],
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="227, 229, 232"] {
+html #root .admin-shell .admin-btn-primary,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-primary,
+html #root .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row),
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row),
+html #root .admin-shell button[style*="#e3e5e8"],
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="#e3e5e8"],
+html #root .admin-shell button[style*="227, 229, 232"],
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="227, 229, 232"] {
   background: var(--a-accent) !important;
   background-image: none !important;
   color: var(--a-accent-ink) !important;
@@ -352,59 +376,59 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   box-shadow: none !important;
   overflow: visible !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button::before,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button::before,
-html:not([data-theme="light"]) #root .admin-shell .admin-card button::after,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button::after,
-html:not([data-theme="light"]) #root .admin-shell .admin-btn-primary::after,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-primary::after { content: none !important; animation: none !important; background: none !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-btn-primary:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-primary:hover,
-html:not([data-theme="light"]) #root .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row):hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row):hover,
-html:not([data-theme="light"]) #root .admin-shell button[style*="#e3e5e8"]:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="#e3e5e8"]:hover,
-html:not([data-theme="light"]) #root .admin-shell button[style*="227, 229, 232"]:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="227, 229, 232"]:hover {
+html #root .admin-shell .admin-card button::before,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button::before,
+html #root .admin-shell .admin-card button::after,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button::after,
+html #root .admin-shell .admin-btn-primary::after,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-primary::after { content: none !important; animation: none !important; background: none !important; }
+html #root .admin-shell .admin-btn-primary:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-primary:hover,
+html #root .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row):hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row):hover,
+html #root .admin-shell button[style*="#e3e5e8"]:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="#e3e5e8"]:hover,
+html #root .admin-shell button[style*="227, 229, 232"]:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="227, 229, 232"]:hover {
   background: var(--a-accent-hi) !important;
   border-color: var(--a-accent-hi) !important;
   transform: none !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-btn-primary *,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-primary *,
-html:not([data-theme="light"]) #root .admin-shell button[style*="#e3e5e8"] *,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="#e3e5e8"] *,
-html:not([data-theme="light"]) #root .admin-shell button[style*="227, 229, 232"] *,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="227, 229, 232"] *,
-html:not([data-theme="light"]) #root .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row) *,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row) * {
+html #root .admin-shell .admin-btn-primary *,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-primary *,
+html #root .admin-shell button[style*="#e3e5e8"] *,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="#e3e5e8"] *,
+html #root .admin-shell button[style*="227, 229, 232"] *,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell button[style*="227, 229, 232"] *,
+html #root .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row) *,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button:not(.alt):not(.admin-btn-danger):not(.admin-btn-ghost):not(.fx-trigger):not(.fx-option):not([role="option"]):not([aria-haspopup]):not(.admin-tab):not(.admin-session-open):not(.admin-session-row) * {
   color: var(--a-accent-ink) !important;
 }
 
-html:not([data-theme="light"]) #root .admin-shell .admin-btn-danger,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-danger,
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-btn-danger,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-btn-danger {
+html #root .admin-shell .admin-btn-danger,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-danger,
+html #root .admin-shell .admin-card button.admin-btn-danger,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-btn-danger {
   background: transparent !important;
   color: var(--a-danger) !important;
   border: 1px solid var(--a-danger) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-btn-danger:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-danger:hover { background: rgba(255, 89, 100, 0.16) !important; border-color: var(--a-danger) !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-btn-ghost,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-ghost,
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt {
+html #root .admin-shell .admin-btn-danger:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-danger:hover { background: rgba(255, 89, 100, 0.16) !important; border-color: var(--a-danger) !important; }
+html #root .admin-shell .admin-btn-ghost,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-ghost,
+html #root .admin-shell .admin-card button.alt,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt {
   background: transparent !important;
   color: var(--a-chalk) !important;
   border: 1px solid var(--a-rule-strong) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-btn-row,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-row { gap: 10px !important; }
+html #root .admin-shell .admin-btn-row,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-btn-row { gap: 10px !important; }
 
 /* ---------- top tabs ---------- */
-html:not([data-theme="light"]) #root .admin-shell .admin-tabs,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-tabs {
+html #root .admin-shell .admin-tabs,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-tabs {
   display: flex !important;
   gap: 0 !important;
   margin-top: 4px !important;
@@ -412,10 +436,10 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   overflow-x: auto;
   scrollbar-width: none;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-tabs::-webkit-scrollbar,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-tabs::-webkit-scrollbar { display: none; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-tab,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-tab {
+html #root .admin-shell .admin-tabs::-webkit-scrollbar,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-tabs::-webkit-scrollbar { display: none; }
+html #root .admin-shell .admin-card button.admin-tab,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-tab {
   flex: 1 0 auto;
   min-height: 52px;
   padding: 8px 14px !important;
@@ -428,19 +452,19 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   line-height: 1.1 !important;
   text-align: center;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-tab:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-tab:hover { color: var(--a-chalk) !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-tab.is-active,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-tab.is-active {
+html #root .admin-shell .admin-card button.admin-tab:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-tab:hover { color: var(--a-chalk) !important; }
+html #root .admin-shell .admin-card button.admin-tab.is-active,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-tab.is-active {
   color: var(--a-chalk) !important;
   border-bottom-color: var(--a-accent) !important;
 }
 
 /* ---------- panel tiles: the memorable part ---------- */
-html:not([data-theme="light"]) #root .admin-shell .admin-tiles,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt.admin-tile,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile {
+html #root .admin-shell .admin-tiles,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html #root .admin-shell .admin-card button.alt.admin-tile,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile {
   position: relative;
   display: grid !important;
   align-content: center;
@@ -454,20 +478,20 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   border-left: 4px solid var(--a-rule-strong) !important;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt.admin-tile:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile:hover,
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt.admin-tile:focus-visible,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile:focus-visible { background: var(--a-deck-hi) !important; border-color: var(--a-rule-strong) !important; border-left-color: var(--a-accent) !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt.admin-tile strong,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile strong {
+html #root .admin-shell .admin-card button.alt.admin-tile:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile:hover,
+html #root .admin-shell .admin-card button.alt.admin-tile:focus-visible,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile:focus-visible { background: var(--a-deck-hi) !important; border-color: var(--a-rule-strong) !important; border-left-color: var(--a-accent) !important; }
+html #root .admin-shell .admin-card button.alt.admin-tile strong,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile strong {
   font-family: var(--a-display);
   font-weight: 800;
   font-size: 23px;
   line-height: 1;
   color: var(--a-chalk) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt.admin-tile span,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile span {
+html #root .admin-shell .admin-card button.alt.admin-tile span,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile span {
   font-family: var(--a-body);
   font-weight: 500;
   font-size: 12.5px;
@@ -475,16 +499,16 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   color: var(--a-mist) !important;
   opacity: 1;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt.admin-tile.is-danger,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile.is-danger { border-left-color: var(--a-danger) !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt.admin-tile.is-danger strong,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile.is-danger strong { color: var(--a-danger) !important; }
+html #root .admin-shell .admin-card button.alt.admin-tile.is-danger,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile.is-danger { border-left-color: var(--a-danger) !important; }
+html #root .admin-shell .admin-card button.alt.admin-tile.is-danger strong,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile.is-danger strong { color: var(--a-danger) !important; }
 
 /* ---------- session rows ---------- */
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-session-row,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row,
-html:not([data-theme="light"]) #root .admin-shell .admin-session-item,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-session-item {
+html #root .admin-shell .admin-card button.admin-session-row,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row,
+html #root .admin-shell .admin-session-item,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-session-item {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -501,23 +525,23 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   font-family: var(--a-body) !important;
   font-size: 15px !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-session-row.is-current,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row.is-current {
+html #root .admin-shell .admin-card button.admin-session-row.is-current,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row.is-current {
   background: var(--a-deck-hi) !important;
   border-left-color: var(--a-accent) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-session-row.is-current .admin-side-tag,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row.is-current .admin-side-tag {
+html #root .admin-shell .admin-card button.admin-session-row.is-current .admin-side-tag,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row.is-current .admin-side-tag {
   background: var(--a-accent) !important;
   color: var(--a-accent-ink) !important;
   border-color: var(--a-accent) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-session-row *,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row * { color: inherit !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-session-row .muted,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row .muted { color: var(--a-mist) !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.admin-session-open,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-open {
+html #root .admin-shell .admin-card button.admin-session-row *,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row * { color: inherit !important; }
+html #root .admin-shell .admin-card button.admin-session-row .muted,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-row .muted { color: var(--a-mist) !important; }
+html #root .admin-shell .admin-card button.admin-session-open,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.admin-session-open {
   min-height: 0;
   padding: 0 !important;
   background: transparent !important;
@@ -528,28 +552,28 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   font-size: 15px !important;
   color: var(--a-chalk) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-session-item > button.admin-btn-danger,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-session-item > button.admin-btn-danger { min-height: 40px; padding: 8px 14px !important; }
+html #root .admin-shell .admin-session-item > button.admin-btn-danger,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-session-item > button.admin-btn-danger { min-height: 40px; padding: 8px 14px !important; }
 
 /* ---------- toggles, legs, ties ---------- */
-html:not([data-theme="light"]) #root .admin-shell .admin-toggle,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card .admin-toggle button.alt,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card .admin-toggle button.alt { padding: 10px !important; background: var(--a-ink) !important; border: 1px solid var(--a-rule) !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card .admin-toggle button.alt.is-on,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card .admin-toggle button.alt.is-on {
+html #root .admin-shell .admin-toggle,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html #root .admin-shell .admin-card .admin-toggle button.alt,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card .admin-toggle button.alt { padding: 10px !important; background: var(--a-ink) !important; border: 1px solid var(--a-rule) !important; }
+html #root .admin-shell .admin-card .admin-toggle button.alt.is-on,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card .admin-toggle button.alt.is-on {
   background: var(--a-accent) !important;
   color: var(--a-accent-ink) !important;
   border-color: var(--a-accent) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-tie,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-tie { border: 1px solid var(--a-rule) !important; border-radius: 0 !important; background: var(--a-ink); }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt.admin-leg,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-leg { background: var(--a-ink) !important; border: 1px solid var(--a-rule) !important; font-family: var(--a-body) !important; font-size: 14px !important; }
+html #root .admin-shell .admin-tie,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-tie { border: 1px solid var(--a-rule) !important; border-radius: 0 !important; background: var(--a-ink); }
+html #root .admin-shell .admin-card button.alt.admin-leg,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-leg { background: var(--a-ink) !important; border: 1px solid var(--a-rule) !important; font-family: var(--a-body) !important; font-size: 14px !important; }
 
 /* ---------- dropdown fields (the old pill selects) ---------- */
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.fx-trigger,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-trigger {
+html #root .admin-shell .admin-card button.fx-trigger,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-trigger {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -569,30 +593,30 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   letter-spacing: 0 !important;
   transform: none !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.fx-trigger:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-trigger:hover { border-color: var(--a-rule-strong) !important; border-bottom-color: var(--a-accent) !important; box-shadow: none !important; transform: none !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.fx-trigger.is-open,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-trigger.is-open {
+html #root .admin-shell .admin-card button.fx-trigger:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-trigger:hover { border-color: var(--a-rule-strong) !important; border-bottom-color: var(--a-accent) !important; box-shadow: none !important; transform: none !important; }
+html #root .admin-shell .admin-card button.fx-trigger.is-open,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-trigger.is-open {
   border-color: var(--a-accent) !important;
   border-bottom-color: var(--a-accent) !important;
   box-shadow: 0 0 0 3px var(--a-accent-weak) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .fx-placeholder,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-placeholder { color: var(--a-mist) !important; font-weight: 600 !important; }
-html:not([data-theme="light"]) #root .admin-shell .fx-chevron,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-chevron { color: var(--a-chalk) !important; }
-html:not([data-theme="light"]) #root .admin-shell .fx-menu,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-menu {
+html #root .admin-shell .fx-placeholder,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-placeholder { color: var(--a-mist) !important; font-weight: 600 !important; }
+html #root .admin-shell .fx-chevron,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-chevron { color: var(--a-chalk) !important; }
+html #root .admin-shell .fx-menu,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-menu {
   border-radius: 0 !important;
   background: var(--a-panel) !important;
   border: 1px solid var(--a-rule-strong) !important;
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.7) !important;
   padding: 0 !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .fx-menu-inner,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-menu-inner { gap: 0 !important; max-height: 300px !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.fx-option,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-option {
+html #root .admin-shell .fx-menu-inner,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .fx-menu-inner { gap: 0 !important; max-height: 300px !important; }
+html #root .admin-shell .admin-card button.fx-option,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-option {
   display: flex !important;
   align-items: center !important;
   gap: 10px !important;
@@ -611,73 +635,85 @@ html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-s
   text-align: left;
   transform: none !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.fx-option:hover,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-option:hover { background: var(--a-deck) !important; color: var(--a-chalk) !important; transform: none !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-card button.fx-option.is-selected,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-option.is-selected {
+html #root .admin-shell .admin-card button.fx-option:hover,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-option:hover { background: var(--a-deck) !important; color: var(--a-chalk) !important; transform: none !important; }
+html #root .admin-shell .admin-card button.fx-option.is-selected,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.fx-option.is-selected {
   background: var(--a-deck) !important;
   color: var(--a-chalk) !important;
   box-shadow: inset 4px 0 0 var(--a-accent) !important;
 }
 
 /* ---------- match editor ---------- */
-html:not([data-theme="light"]) #root .admin-shell .admin-match-teams-bar,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-match-teams-bar {
+html #root .admin-shell .admin-match-teams-bar,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-match-teams-bar {
   background: var(--a-ink) !important;
   border: 1px solid var(--a-rule) !important;
   border-left: 4px solid var(--a-accent) !important;
   border-radius: 0 !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-team-heading,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-team-heading {
+html #root .admin-shell .admin-team-heading,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-team-heading {
   font-family: var(--a-display) !important;
   font-weight: 800 !important;
   font-size: 22px !important;
   line-height: 1.05 !important;
   color: var(--a-chalk) !important;
 }
-html:not([data-theme="light"]) #root .admin-shell .admin-stat-row,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-row { border-radius: 0 !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-stat-row.is-highlight,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-row.is-highlight { background: var(--a-accent-weak) !important; }
-html:not([data-theme="light"]) #root .admin-shell .admin-stat-label,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-label { color: var(--a-mist) !important; }
+html #root .admin-shell .admin-stat-row,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-row { border-radius: 0 !important; }
+html #root .admin-shell .admin-stat-row.is-highlight,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-row.is-highlight { background: var(--a-accent-weak) !important; }
+html #root .admin-shell .admin-stat-label,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-stat-label { color: var(--a-mist) !important; }
 
 /* ---------- popup overlay (rendered outside #root) ---------- */
-html:not([data-theme="light"]) .efh-pop.is-open {
-  background: rgba(17, 19, 24, 0.985) !important;
+html .efh-pop.is-open {
+  background: var(--a-overlay) !important;
   animation: aWipe 0.22s ease-out;
 }
-html:not([data-theme="light"]) .efh-pop-bar {
-  background: var(--a-ink) !important;
+html .efh-pop-bar {
+  background: var(--a-bar) !important;
   border-bottom: 2px solid var(--a-accent) !important;
   padding: 8px 12px !important;
 }
-html:not([data-theme="light"]) .efh-pop-bar button {
+html .efh-pop-bar button {
   min-height: 42px;
   padding: 8px 16px !important;
   background: transparent !important;
-  color: var(--a-chalk) !important;
-  border: 1px solid var(--a-rule-strong) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
   border-radius: 0 !important;
   font-family: var(--a-display) !important;
   font-weight: 700 !important;
   font-size: 17px !important;
 }
-html:not([data-theme="light"]) .efh-pop-bar button:hover { border-color: var(--a-accent) !important; }
+html .efh-pop-bar button:hover { border-color: var(--a-accent) !important; background: var(--a-accent) !important; }
 @keyframes aWipe{
   from { clip-path: inset(0 0 100% 0); }
   to { clip-path: inset(0 0 0 0); }
 }
 @media (prefers-reduced-motion: reduce){
-  html:not([data-theme="light"]) .efh-pop.is-open { animation: none; }
-  html:not([data-theme="light"]) .admin-shell button { transition: none; }
+  html .efh-pop.is-open { animation: none; }
+  html .admin-shell button { transition: none; }
 }
 @media (max-width: 380px){
-  html:not([data-theme="light"]) #root .admin-shell .admin-card h1,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h1,
-html:not([data-theme="light"]) #root .admin-shell .admin-card h2,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h2 { font-size: 23px !important; }
-  html:not([data-theme="light"]) #root .admin-shell .admin-card button.alt.admin-tile strong,
-html:not([data-theme="light"]) .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile strong { font-size: 21px; }
+  html #root .admin-shell .admin-card h1,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h1,
+html #root .admin-shell .admin-card h2,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card h2 { font-size: 23px !important; }
+  html #root .admin-shell .admin-card button.alt.admin-tile strong,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile strong { font-size: 21px; }
 }
+
+/* the older light theme forces navy text on inline coloured text and on tile labels */
+html #root .admin-shell [style*="rgb(249, 250, 251)"],
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell [style*="rgb(249, 250, 251)"],
+html #root .admin-shell [style*="#f9fafb"],
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell [style*="#f9fafb"] { color: var(--a-chalk) !important; }
+html #root .admin-shell .admin-card button.alt.admin-tile strong,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile strong,
+html #root .admin-shell .admin-card button.alt.admin-tile span,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile span { -webkit-text-fill-color: currentColor !important; }
+html #root .admin-shell .admin-card button.alt.admin-tile.is-danger strong,
+html .efh-pop.efh-pop.efh-pop.efh-pop.efh-pop .admin-shell .admin-card button.alt.admin-tile.is-danger strong { color: var(--a-danger) !important; }

@@ -1,0 +1,533 @@
+/*
+  Public site skin: football TV broadcast. Grey, white, black and red.
+  Dark theme is the default; the light theme is set by html[data-theme="light"].
+  Loaded after the older styles, so the rules use stronger selectors on purpose
+  (#root#root beats the older single #root rules and the old light theme rules).
+  To change the red, change --p-accent and --p-accent-hi below.
+*/
+@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap");
+
+html:root {
+  --p-page: #111318;
+  --p-bar: #0b0c0f;
+  --p-head: #1f2329;
+  --p-head-ink: #ffffff;
+  --p-panel: #2b2f37;
+  --p-deck: #373c46;
+  --p-deck-hi: #444a56;
+  --p-ink: #14161a;
+  --p-rule: #4a505c;
+  --p-rule-strong: #7a8190;
+  --p-chalk: #ffffff;
+  --p-mist: #b4bac6;
+  --p-accent: #d71f2d;
+  --p-accent-hi: #ef3a47;
+  --p-accent-ink: #ffffff;
+  --p-display: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --p-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--p-display);
+  --font-body: var(--p-body);
+  --font-mono: var(--p-display);
+  --font-editorial: var(--p-display);
+  /* the older styles read these variables, so the whole site follows the new palette */
+  --bg: var(--p-page);
+  --surface: var(--p-panel);
+  --surface-soft: var(--p-deck);
+  --ink: var(--p-chalk);
+  --muted: var(--p-mist);
+  --ct-muted: var(--p-mist);
+  --blue: var(--p-deck);
+  --blue-dark: var(--p-bar);
+  --navy: var(--p-ink);
+  --accent: var(--p-accent-hi);
+  --accent-ink: #ffffff;
+  --border: var(--p-rule);
+  --qual: var(--p-chalk);
+  --rel: var(--p-accent-hi);
+  --kb-lit: var(--p-accent-hi);
+}
+html[data-theme="light"]:root {
+  --p-page: #d5d8de;
+  --p-bar: #14161a;
+  --p-head: #14161a;
+  --p-head-ink: #ffffff;
+  --p-panel: #f3f4f6;
+  --p-deck: #e6e8ec;
+  --p-deck-hi: #d9dce2;
+  --p-ink: #ffffff;
+  --p-rule: #c2c7d0;
+  --p-rule-strong: #8b93a2;
+  --p-chalk: #14161a;
+  --p-mist: #566070;
+  --p-accent: #d71f2d;
+  --p-accent-hi: #b9151f;
+  --p-accent-ink: #ffffff;
+  --blue: var(--p-bar);
+  --navy: var(--p-deck);
+  --accent: var(--p-accent);
+  --rel: var(--p-accent);
+  --kb-lit: var(--p-accent);
+  color-scheme: light;
+}
+
+html:root:root:root body {
+  background: var(--p-page) !important;
+  color: var(--p-chalk) !important;
+  font-family: var(--p-body) !important;
+}
+html #root#root { font-family: var(--p-body); color: var(--p-chalk); }
+html #root#root h1,
+html #root#root h2,
+html #root#root h3,
+html #root#root h4 { font-family: var(--p-display) !important; }
+html #root#root .muted { color: var(--p-mist) !important; }
+
+/* the older light theme sets a navy text colour on these containers */
+html #root#root .section-card,
+html #root#root .spotlight-row,
+html #root#root .fixture-slide-item,
+html #root#root .fixture-matchup-row,
+html #root#root .match-item,
+html #root#root .table-wrap,
+html #root#root .nav-pills,
+html #root#root .spotlight-metric,
+html #root#root .fixtures-marquee-viewport,
+html #root#root .ct-hero-block,
+html #root#root .ct-spotlight,
+html #root#root .tab-stage {
+  color: var(--p-chalk) !important;
+}
+html #root#root .match-vs-line,
+html #root#root .fixture-vs-badge { color: var(--p-mist) !important; }
+html #root#root .trend-up i,
+html #root#root .trend-up .a1,
+html #root#root .trend-up .a2 { color: var(--p-chalk) !important; border-color: var(--p-chalk) !important; }
+html #root#root .trend-down i,
+html #root#root .trend-down .a1,
+html #root#root .trend-down .a2 { color: var(--p-accent-hi) !important; border-color: var(--p-accent-hi) !important; }
+html #root#root .trend-flat i { color: var(--p-mist) !important; border-color: var(--p-mist) !important; }
+
+/* the older light theme paints every element inside a card navy; this puts the text back */
+html #root#root .section-card :where(div, span, p, h1, h2, h3, h4, b, strong, em, td, th, small, label) { color: var(--p-chalk); }
+
+/* numbers and small labels use the condensed face */
+html #root#root .num,
+html #root#root td.num,
+html #root#root th.num,
+html #root#root .pos-num,
+html #root#root .score-chip,
+html #root#root .pill-tag,
+html #root#root .mv,
+html #root#root .fixture-md-chip,
+html #root#root .ticker-v,
+html #root#root .spotlight-val {
+  font-family: var(--p-display) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- top bar ---------- */
+html #root#root .ct-topbar {
+  background: var(--p-bar) !important;
+  border-bottom: 2px solid var(--p-accent) !important;
+  padding: 10px 12px !important;
+  box-shadow: none !important;
+}
+html #root#root .efh-theme-btn {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  box-shadow: none !important;
+}
+html #root#root .efh-theme-btn svg { color: #ffffff !important; stroke: currentColor !important; }
+html #root#root .ct-session-pill {
+  border-radius: 999px !important;
+  background: var(--p-accent) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 16px !important;
+  letter-spacing: 0.02em !important;
+  padding: 8px 15px !important;
+}
+
+/* ---------- search ---------- */
+html #root#root .efh-search-box {
+  background: var(--p-ink) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-bottom: 2px solid var(--p-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .efh-search-box:focus-within {
+  border-color: var(--p-accent) !important;
+  border-bottom-color: var(--p-accent) !important;
+}
+html #root#root .efh-search-input {
+  background: transparent !important;
+  color: var(--p-chalk) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--p-body) !important;
+  font-weight: 500 !important;
+  font-size: 15px !important;
+}
+html #root#root .efh-search-input::placeholder { color: var(--p-mist) !important; opacity: 1; }
+html #root#root .efh-search-icon { color: var(--p-mist) !important; }
+
+/* ---------- live stats ticker ---------- */
+html #root#root .ticker-bar {
+  background: var(--p-bar) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--p-rule) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .ticker-card {
+  background: transparent !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .live-tag {
+  background: var(--p-accent) !important;
+  color: #ffffff !important;
+  border-radius: 0 !important;
+  font-family: var(--p-display) !important;
+  font-weight: 800 !important;
+  font-size: 15px !important;
+  box-shadow: none !important;
+}
+html #root#root .live-dot { background: #ffffff !important; box-shadow: none !important; }
+html #root#root .ticker-k { font-family: var(--p-display) !important; font-style: normal !important; font-weight: 600 !important; font-size: 15px !important; color: #b4bac6 !important; }
+html #root#root .ticker-v { font-weight: 800 !important; font-size: 17px !important; color: #ffffff !important; }
+html #root#root .ticker-m { font-family: var(--p-display) !important; font-weight: 600 !important; font-size: 14px !important; color: #b4bac6 !important; }
+
+/* ---------- hero ---------- */
+html #root#root .ct-hero-title {
+  font-family: var(--p-display) !important;
+  font-weight: 800 !important;
+  font-size: 42px !important;
+  line-height: 1 !important;
+  letter-spacing: 0.005em !important;
+  color: var(--p-chalk) !important;
+}
+html #root#root .ct-hero-sub { color: var(--p-mist) !important; font-size: 15px !important; }
+html #root#root .ct-spotlight {
+  background: var(--p-panel) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-left: 5px solid var(--p-accent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .ct-spotlight-title {
+  font-family: var(--p-display) !important;
+  font-style: normal !important;
+  font-weight: 800 !important;
+  font-size: 25px !important;
+  line-height: 1.1 !important;
+  color: var(--p-chalk) !important;
+}
+
+/* ---------- buttons ---------- */
+html #root#root .ct-cta-btn {
+  background: var(--p-accent) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--p-accent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 18px !important;
+  letter-spacing: 0.02em !important;
+  padding: 11px 18px !important;
+}
+html #root#root .ct-cta-btn:hover { background: var(--p-accent-hi) !important; border-color: var(--p-accent-hi) !important; }
+html #root#root .link-btn {
+  background: transparent !important;
+  color: var(--p-chalk) !important;
+  border: 1px solid var(--p-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 16px !important;
+  letter-spacing: 0.02em !important;
+  padding: 8px 13px !important;
+}
+html #root#root .link-btn:hover { border-color: var(--p-accent) !important; }
+html #root#root button:focus-visible { outline: 2px solid var(--p-accent) !important; outline-offset: 2px !important; }
+
+/* ---------- cards ---------- */
+html #root#root .section-card {
+  position: relative;
+  background: var(--p-panel) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .section-card::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 56px;
+  height: 3px;
+  background: var(--p-accent);
+  z-index: 2;
+}
+html #root#root .card-header:not(:first-child) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 0 10px !important;
+}
+html #root#root .card-header:not(:first-child) :not(button):not(button *) { color: var(--p-chalk) !important; }
+html #root#root .card-header:not(:first-child) button {
+  background: transparent !important;
+  color: var(--p-chalk) !important;
+  border: 1px solid var(--p-rule-strong) !important;
+}
+html #root#root .section-card > .card-header:first-child {
+  width: calc(100% + 28px) !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+  margin: -14px -14px 14px !important;
+  padding: 13px 14px !important;
+  background: var(--p-head) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--p-rule) !important;
+  border-radius: 0 !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 8px 10px !important;
+}
+html #root#root .card-header :not(button):not(button *) { color: var(--p-head-ink) !important; }
+html #root#root .card-header h2,
+html #root#root .card-header h3 {
+  margin: 0 !important;
+  font-family: var(--p-display) !important;
+  font-weight: 800 !important;
+  font-size: 22px !important;
+  line-height: 1.05 !important;
+  letter-spacing: 0.005em !important;
+}
+html #root#root .card-header button,
+html #root#root .card-header .link-btn {
+  background: transparent !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  border-radius: 0 !important;
+  min-height: 0;
+}
+html #root#root .card-header button:hover { border-color: #ffffff !important; background: var(--p-accent) !important; }
+
+/* ---------- tags and chips ---------- */
+html #root#root .pill-tag,
+html #root#root .fixture-md-chip {
+  background: transparent !important;
+  color: var(--p-chalk) !important;
+  border: 1px solid var(--p-rule-strong) !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.03em !important;
+  padding: 3px 10px !important;
+  box-shadow: none !important;
+}
+html #root#root .fixture-vs-badge,
+html #root#root .match-vs-line {
+  background: var(--p-deck-hi) !important;
+  color: var(--p-chalk) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-family: var(--p-display) !important;
+  font-weight: 800 !important;
+}
+html #root#root .zone-tag-g,
+html #root#root .ct-crown-badge,
+html #root#root .qual-tag { color: var(--p-accent-hi) !important; background: transparent !important; border: 0 !important; }
+html #root#root .nav-pill,
+html #root#root .category-nav-btn {
+  background: transparent !important;
+  color: var(--p-chalk) !important;
+  border: 1px solid var(--p-rule-strong) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 16px !important;
+  letter-spacing: 0.02em !important;
+  padding: 8px 15px !important;
+}
+html #root#root .nav-pill.active,
+html #root#root .category-nav-btn.active {
+  background: var(--p-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--p-accent) !important;
+}
+html #root#root .nav-pill.active::after,
+html #root#root .nav-pill.active::before { display: none !important; }
+
+/* ---------- score blocks and match rows ---------- */
+html #root#root .score-chip {
+  background: var(--p-bar) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-weight: 800 !important;
+  font-size: 17px !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  padding: 4px 7px !important;
+  min-width: 44px;
+  text-align: center;
+}
+html #root#root .match-item { border-bottom: 1px solid var(--p-rule) !important; border-radius: 0 !important; background: transparent !important; }
+html #root#root .match-item:last-child { border-bottom: 0 !important; }
+html #root#root .team-name-bold,
+html #root#root .match-side-name {
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 19px !important;
+  letter-spacing: 0.01em !important;
+  color: var(--p-chalk) !important;
+}
+html #root#root .match-item .team-name-bold,
+html #root#root .match-item .match-side-name { font-size: 16px !important; }
+html #root#root .pill-tag.match-slot-pill { font-size: 11.5px !important; padding: 2px 7px !important; letter-spacing: 0.01em !important; }
+html #root#root .fixture-slide-item {
+  background: var(--p-deck) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-left: 4px solid var(--p-accent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .fixture-team-label {
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 18px !important;
+  color: var(--p-chalk) !important;
+}
+
+/* ---------- tables ---------- */
+html #root#root .table-wrap {
+  background: var(--p-ink) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .section-card thead th,
+html #root#root .section-card thead th.sticky-col,
+html #root#root thead th {
+  background: var(--p-bar) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-bottom: 2px solid var(--p-accent) !important;
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  letter-spacing: 0.05em !important;
+  padding: 9px 8px !important;
+}
+html #root#root tbody td,
+html #root#root tbody td.sticky-col {
+  border: 0 !important;
+  border-bottom: 1px solid var(--p-rule) !important;
+  color: var(--p-chalk) !important;
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 18px !important;
+}
+html #root#root tbody tr:nth-child(odd) td,
+html #root#root tbody tr:nth-child(odd) td.sticky-col { background: var(--p-panel) !important; }
+html #root#root tbody tr:nth-child(even) td,
+html #root#root tbody tr:nth-child(even) td.sticky-col { background: var(--p-deck) !important; }
+html #root#root tbody tr.ct-leader-row td,
+html #root#root tbody tr.ct-leader-row td.sticky-col { background: var(--p-deck-hi) !important; }
+html #root#root tbody tr.ct-leader-row td:first-child { box-shadow: inset 4px 0 0 var(--p-accent) !important; }
+html #root#root .pos-num { font-weight: 800 !important; font-size: 19px !important; }
+html #root#root .trend-up { color: var(--p-chalk) !important; }
+html #root#root .trend-down { color: var(--p-accent-hi) !important; }
+html #root#root .trend-flat { color: var(--p-mist) !important; }
+html #root#root .efh-form i { color: #ffffff !important; font-family: var(--p-display) !important; }
+html #root#root .efh-form-W { background: var(--p-chalk) !important; color: var(--p-ink) !important; }
+html #root#root .efh-form-D { background: var(--p-rule-strong) !important; color: #ffffff !important; }
+html #root#root .efh-form-L { background: var(--p-accent) !important; color: #ffffff !important; }
+
+/* ---------- leaders ---------- */
+html #root#root .spotlight-row {
+  background: var(--p-deck) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-left: 4px solid var(--p-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .spotlight-name { font-family: var(--p-display) !important; font-weight: 800 !important; font-size: 21px !important; color: var(--p-chalk) !important; }
+html #root#root .spotlight-sub { font-family: var(--p-display) !important; font-style: normal !important; font-weight: 600 !important; font-size: 15px !important; color: var(--p-mist) !important; }
+html #root#root .spotlight-val { font-weight: 800 !important; font-size: 30px !important; color: var(--p-chalk) !important; }
+html #root#root .spotlight-lbl { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 14px !important; color: var(--p-mist) !important; }
+
+/* ---------- bottom navigation ---------- */
+html #root#root .efh-bottom-nav {
+  background: var(--p-bar) !important;
+  border: 0 !important;
+  border-top: 2px solid var(--p-accent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .efh-bn-item {
+  background: transparent !important;
+  color: #aeb4c0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+html #root#root .efh-bn-item::before,
+html #root#root .efh-bn-item::after { display: none !important; }
+html #root#root .efh-bn-item.is-active {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  box-shadow: inset 0 3px 0 var(--p-accent) !important;
+}
+html #root#root .efh-bn-label { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 14px !important; letter-spacing: 0.03em !important; }
+
+/* ---------- popups opened from the public pages ---------- */
+html #root#root .ct-nav-modal,
+html #root#root .leader-modal-card {
+  background: var(--p-panel) !important;
+  color: var(--p-chalk) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-top: 3px solid var(--p-accent) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5) !important;
+}
+html #root#root .ct-nav-modal-title,
+html #root#root .leader-modal-title {
+  font-family: var(--p-display) !important;
+  font-weight: 800 !important;
+  font-size: 24px !important;
+  color: var(--p-chalk) !important;
+}
+html #root#root .ct-drawer-group-label { font-family: var(--p-body) !important; font-weight: 600 !important; color: var(--p-mist) !important; }
+html #root#root .ct-drawer-item {
+  background: var(--p-deck) !important;
+  color: var(--p-chalk) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-left: 4px solid var(--p-rule-strong) !important;
+  border-radius: 0 !important;
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 18px !important;
+}
+html #root#root .ct-drawer-item.is-active { border-left-color: var(--p-accent) !important; background: var(--p-deck-hi) !important; }
