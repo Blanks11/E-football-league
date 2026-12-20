@@ -42,8 +42,6 @@ html:root {
   --accent: var(--p-accent-hi);
   --accent-ink: #ffffff;
   --border: var(--p-rule);
-  --qual: var(--p-chalk);
-  --rel: var(--p-accent-hi);
   --kb-lit: var(--p-accent-hi);
 }
 html[data-theme="light"]:root {
@@ -65,7 +63,6 @@ html[data-theme="light"]:root {
   --blue: var(--p-bar);
   --navy: var(--p-deck);
   --accent: var(--p-accent);
-  --rel: var(--p-accent);
   --kb-lit: var(--p-accent);
   color-scheme: light;
 }
@@ -99,13 +96,6 @@ html #root#root .tab-stage {
 }
 html #root#root .match-vs-line,
 html #root#root .fixture-vs-badge { color: var(--p-mist) !important; }
-html #root#root .trend-up i,
-html #root#root .trend-up .a1,
-html #root#root .trend-up .a2 { color: var(--p-chalk) !important; border-color: var(--p-chalk) !important; }
-html #root#root .trend-down i,
-html #root#root .trend-down .a1,
-html #root#root .trend-down .a2 { color: var(--p-accent-hi) !important; border-color: var(--p-accent-hi) !important; }
-html #root#root .trend-flat i { color: var(--p-mist) !important; border-color: var(--p-mist) !important; }
 
 /* the older light theme paints every element inside a card navy; this puts the text back */
 html #root#root .section-card :where(div, span, p, h1, h2, h3, h4, b, strong, em, td, th, small, label) { color: var(--p-chalk); }
@@ -133,8 +123,8 @@ html #root#root .ct-topbar {
   box-shadow: none !important;
 }
 html #root#root .efh-theme-btn {
-  width: 42px !important;
-  height: 42px !important;
+  width: 38px !important;
+  height: 38px !important;
   border-radius: 0 !important;
   background: transparent !important;
   color: #ffffff !important;
@@ -150,9 +140,9 @@ html #root#root .ct-session-pill {
   box-shadow: none !important;
   font-family: var(--p-display) !important;
   font-weight: 700 !important;
-  font-size: 16px !important;
+  font-size: 14px !important;
   letter-spacing: 0.02em !important;
-  padding: 8px 15px !important;
+  padding: 6px 12px !important;
 }
 
 /* ---------- search ---------- */
@@ -175,7 +165,7 @@ html #root#root .efh-search-input {
   box-shadow: none !important;
   font-family: var(--p-body) !important;
   font-weight: 500 !important;
-  font-size: 15px !important;
+  font-size: 14px !important;
 }
 html #root#root .efh-search-input::placeholder { color: var(--p-mist) !important; opacity: 1; }
 html #root#root .efh-search-icon { color: var(--p-mist) !important; }
@@ -201,24 +191,24 @@ html #root#root .live-tag {
   border-radius: 0 !important;
   font-family: var(--p-display) !important;
   font-weight: 800 !important;
-  font-size: 15px !important;
+  font-size: 13px !important;
   box-shadow: none !important;
 }
 html #root#root .live-dot { background: #ffffff !important; box-shadow: none !important; }
-html #root#root .ticker-k { font-family: var(--p-display) !important; font-style: normal !important; font-weight: 600 !important; font-size: 15px !important; color: #b4bac6 !important; }
-html #root#root .ticker-v { font-weight: 800 !important; font-size: 17px !important; color: #ffffff !important; }
-html #root#root .ticker-m { font-family: var(--p-display) !important; font-weight: 600 !important; font-size: 14px !important; color: #b4bac6 !important; }
+html #root#root .ticker-k { font-family: var(--p-display) !important; font-style: normal !important; font-weight: 600 !important; font-size: 13px !important; color: #b4bac6 !important; }
+html #root#root .ticker-v { font-weight: 800 !important; font-size: 15px !important; color: #ffffff !important; }
+html #root#root .ticker-m { font-family: var(--p-display) !important; font-weight: 600 !important; font-size: 12px !important; color: #b4bac6 !important; }
 
 /* ---------- hero ---------- */
 html #root#root .ct-hero-title {
   font-family: var(--p-display) !important;
   font-weight: 800 !important;
-  font-size: 42px !important;
+  font-size: 33px !important;
   line-height: 1 !important;
   letter-spacing: 0.005em !important;
   color: var(--p-chalk) !important;
 }
-html #root#root .ct-hero-sub { color: var(--p-mist) !important; font-size: 15px !important; }
+html #root#root .ct-hero-sub { color: var(--p-mist) !important; font-size: 13.5px !important; }
 html #root#root .ct-spotlight {
   background: var(--p-panel) !important;
   border: 1px solid var(--p-rule) !important;
@@ -230,7 +220,7 @@ html #root#root .ct-spotlight-title {
   font-family: var(--p-display) !important;
   font-style: normal !important;
   font-weight: 800 !important;
-  font-size: 25px !important;
+  font-size: 20px !important;
   line-height: 1.1 !important;
   color: var(--p-chalk) !important;
 }
@@ -244,9 +234,9 @@ html #root#root .ct-cta-btn {
   box-shadow: none !important;
   font-family: var(--p-display) !important;
   font-weight: 700 !important;
-  font-size: 18px !important;
+  font-size: 15px !important;
   letter-spacing: 0.02em !important;
-  padding: 11px 18px !important;
+  padding: 9px 15px !important;
 }
 html #root#root .ct-cta-btn:hover { background: var(--p-accent-hi) !important; border-color: var(--p-accent-hi) !important; }
 html #root#root .link-btn {
@@ -257,9 +247,9 @@ html #root#root .link-btn {
   box-shadow: none !important;
   font-family: var(--p-display) !important;
   font-weight: 700 !important;
-  font-size: 16px !important;
+  font-size: 14px !important;
   letter-spacing: 0.02em !important;
-  padding: 8px 13px !important;
+  padding: 6px 11px !important;
 }
 html #root#root .link-btn:hover { border-color: var(--p-accent) !important; }
 html #root#root button:focus-visible { outline: 2px solid var(--p-accent) !important; outline-offset: 2px !important; }
@@ -316,7 +306,7 @@ html #root#root .card-header h3 {
   margin: 0 !important;
   font-family: var(--p-display) !important;
   font-weight: 800 !important;
-  font-size: 22px !important;
+  font-size: 19px !important;
   line-height: 1.05 !important;
   letter-spacing: 0.005em !important;
 }
@@ -338,10 +328,10 @@ html #root#root .fixture-md-chip {
   border: 1px solid var(--p-rule-strong) !important;
   border-radius: 999px !important;
   font-weight: 700 !important;
-  font-size: 13px !important;
+  font-size: 11.5px !important;
   line-height: 1.1 !important;
   letter-spacing: 0.03em !important;
-  padding: 3px 10px !important;
+  padding: 2px 8px !important;
   box-shadow: none !important;
 }
 html #root#root .fixture-vs-badge,
@@ -365,9 +355,9 @@ html #root#root .category-nav-btn {
   box-shadow: none !important;
   font-family: var(--p-display) !important;
   font-weight: 700 !important;
-  font-size: 16px !important;
+  font-size: 14px !important;
   letter-spacing: 0.02em !important;
-  padding: 8px 15px !important;
+  padding: 6px 12px !important;
 }
 html #root#root .nav-pill.active,
 html #root#root .category-nav-btn.active {
@@ -386,11 +376,11 @@ html #root#root .score-chip {
   border-radius: 0 !important;
   box-shadow: none !important;
   font-weight: 800 !important;
-  font-size: 17px !important;
+  font-size: 15px !important;
   line-height: 1 !important;
   letter-spacing: 0.01em !important;
   padding: 4px 7px !important;
-  min-width: 44px;
+  min-width: 40px;
   text-align: center;
 }
 html #root#root .match-item { border-bottom: 1px solid var(--p-rule) !important; border-radius: 0 !important; background: transparent !important; }
@@ -399,12 +389,12 @@ html #root#root .team-name-bold,
 html #root#root .match-side-name {
   font-family: var(--p-display) !important;
   font-weight: 700 !important;
-  font-size: 19px !important;
+  font-size: 16px !important;
   letter-spacing: 0.01em !important;
   color: var(--p-chalk) !important;
 }
 html #root#root .match-item .team-name-bold,
-html #root#root .match-item .match-side-name { font-size: 16px !important; }
+html #root#root .match-item .match-side-name { font-size: 15px !important; }
 html #root#root .pill-tag.match-slot-pill { font-size: 11.5px !important; padding: 2px 7px !important; letter-spacing: 0.01em !important; }
 html #root#root .fixture-slide-item {
   background: var(--p-deck) !important;
@@ -416,7 +406,7 @@ html #root#root .fixture-slide-item {
 html #root#root .fixture-team-label {
   font-family: var(--p-display) !important;
   font-weight: 700 !important;
-  font-size: 18px !important;
+  font-size: 15.5px !important;
   color: var(--p-chalk) !important;
 }
 
@@ -436,9 +426,9 @@ html #root#root thead th {
   border-bottom: 2px solid var(--p-accent) !important;
   font-family: var(--p-display) !important;
   font-weight: 700 !important;
-  font-size: 15px !important;
+  font-size: 13px !important;
   letter-spacing: 0.05em !important;
-  padding: 9px 8px !important;
+  padding: 7px 7px !important;
 }
 html #root#root tbody td,
 html #root#root tbody td.sticky-col {
@@ -447,7 +437,7 @@ html #root#root tbody td.sticky-col {
   color: var(--p-chalk) !important;
   font-family: var(--p-display) !important;
   font-weight: 700 !important;
-  font-size: 18px !important;
+  font-size: 15.5px !important;
 }
 html #root#root tbody tr:nth-child(odd) td,
 html #root#root tbody tr:nth-child(odd) td.sticky-col { background: var(--p-panel) !important; }
@@ -456,14 +446,8 @@ html #root#root tbody tr:nth-child(even) td.sticky-col { background: var(--p-dec
 html #root#root tbody tr.ct-leader-row td,
 html #root#root tbody tr.ct-leader-row td.sticky-col { background: var(--p-deck-hi) !important; }
 html #root#root tbody tr.ct-leader-row td:first-child { box-shadow: inset 4px 0 0 var(--p-accent) !important; }
-html #root#root .pos-num { font-weight: 800 !important; font-size: 19px !important; }
-html #root#root .trend-up { color: var(--p-chalk) !important; }
-html #root#root .trend-down { color: var(--p-accent-hi) !important; }
-html #root#root .trend-flat { color: var(--p-mist) !important; }
+html #root#root .pos-num { font-weight: 800 !important; font-size: 16px !important; }
 html #root#root .efh-form i { color: #ffffff !important; font-family: var(--p-display) !important; }
-html #root#root .efh-form-W { background: var(--p-chalk) !important; color: var(--p-ink) !important; }
-html #root#root .efh-form-D { background: var(--p-rule-strong) !important; color: #ffffff !important; }
-html #root#root .efh-form-L { background: var(--p-accent) !important; color: #ffffff !important; }
 
 /* ---------- leaders ---------- */
 html #root#root .spotlight-row {
@@ -473,10 +457,10 @@ html #root#root .spotlight-row {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-html #root#root .spotlight-name { font-family: var(--p-display) !important; font-weight: 800 !important; font-size: 21px !important; color: var(--p-chalk) !important; }
-html #root#root .spotlight-sub { font-family: var(--p-display) !important; font-style: normal !important; font-weight: 600 !important; font-size: 15px !important; color: var(--p-mist) !important; }
-html #root#root .spotlight-val { font-weight: 800 !important; font-size: 30px !important; color: var(--p-chalk) !important; }
-html #root#root .spotlight-lbl { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 14px !important; color: var(--p-mist) !important; }
+html #root#root .spotlight-name { font-family: var(--p-display) !important; font-weight: 800 !important; font-size: 18px !important; color: var(--p-chalk) !important; }
+html #root#root .spotlight-sub { font-family: var(--p-display) !important; font-style: normal !important; font-weight: 600 !important; font-size: 13px !important; color: var(--p-mist) !important; }
+html #root#root .spotlight-val { font-weight: 800 !important; font-size: 24px !important; color: var(--p-chalk) !important; }
+html #root#root .spotlight-lbl { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 12.5px !important; color: var(--p-mist) !important; }
 
 /* ---------- bottom navigation ---------- */
 html #root#root .efh-bottom-nav {
@@ -500,7 +484,7 @@ html #root#root .efh-bn-item.is-active {
   background: rgba(255, 255, 255, 0.07) !important;
   box-shadow: inset 0 3px 0 var(--p-accent) !important;
 }
-html #root#root .efh-bn-label { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 14px !important; letter-spacing: 0.03em !important; }
+html #root#root .efh-bn-label { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 12.5px !important; letter-spacing: 0.03em !important; }
 
 /* ---------- popups opened from the public pages ---------- */
 html #root#root .ct-nav-modal,
@@ -516,7 +500,7 @@ html #root#root .ct-nav-modal-title,
 html #root#root .leader-modal-title {
   font-family: var(--p-display) !important;
   font-weight: 800 !important;
-  font-size: 24px !important;
+  font-size: 21px !important;
   color: var(--p-chalk) !important;
 }
 html #root#root .ct-drawer-group-label { font-family: var(--p-body) !important; font-weight: 600 !important; color: var(--p-mist) !important; }
@@ -528,6 +512,175 @@ html #root#root .ct-drawer-item {
   border-radius: 0 !important;
   font-family: var(--p-display) !important;
   font-weight: 700 !important;
-  font-size: 18px !important;
+  font-size: 16px !important;
 }
 html #root#root .ct-drawer-item.is-active { border-left-color: var(--p-accent) !important; background: var(--p-deck-hi) !important; }
+
+/* ---------- every other button is sharp; only tags and chips stay round ---------- */
+html #root#root button { border-radius: 0 !important; }
+html #root#root .nav-pill,
+html #root#root .category-nav-btn,
+html #root#root .ct-session-pill { border-radius: 999px !important; }
+
+/* ---------- stat tiles on the Stats page ---------- */
+html #root#root .stat-tile {
+  background: var(--p-deck) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-left: 4px solid var(--p-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 10px 12px !important;
+}
+html #root#root .stat-tile-btn:hover,
+html #root#root .stat-tile-btn:focus-visible {
+  transform: none !important;
+  background: var(--p-deck-hi) !important;
+  border-color: var(--p-rule-strong) !important;
+  border-left-color: var(--p-accent) !important;
+}
+html #root#root .stat-tile-k { font-family: var(--p-display) !important; font-style: normal !important; font-weight: 600 !important; font-size: 13px !important; color: var(--p-mist) !important; }
+html #root#root .stat-tile-v { font-family: var(--p-display) !important; font-weight: 800 !important; font-size: 19px !important; color: var(--p-chalk) !important; }
+html #root#root .stat-tile-s { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 14px !important; color: var(--p-chalk) !important; }
+html #root#root .stat-tile-hint { font-family: var(--p-body) !important; font-weight: 600 !important; font-size: 11.5px !important; color: var(--p-mist) !important; opacity: 1 !important; }
+
+/* ---------- stat category popup and full ranking popup ---------- */
+html #root#root .leader-modal-backdrop { background: rgba(8, 9, 12, 0.72) !important; backdrop-filter: none !important; }
+html #root#root .leader-modal-card { padding: 16px 14px !important; }
+html #root#root .leader-modal-eyebrow {
+  font-family: var(--p-body) !important;
+  font-weight: 600 !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  color: var(--p-accent-hi) !important;
+}
+html #root#root .leader-modal-desc { font-family: var(--p-body) !important; font-size: 13.5px !important; color: var(--p-mist) !important; }
+html #root#root .leader-modal-close {
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: var(--p-chalk) !important;
+  border: 1px solid var(--p-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .leader-modal-close:hover { background: var(--p-accent) !important; border-color: var(--p-accent) !important; color: #ffffff !important; }
+html #root#root .category-modal-grid { display: grid !important; gap: 8px !important; }
+html #root#root .category-modal-stat-card {
+  display: block !important;
+  width: 100% !important;
+  text-align: left !important;
+  padding: 10px 12px !important;
+  background: var(--p-deck) !important;
+  color: var(--p-chalk) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-left: 4px solid var(--p-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html #root#root .category-modal-stat-card:hover,
+html #root#root .category-modal-stat-card:focus-visible {
+  background: var(--p-deck-hi) !important;
+  border-left-color: var(--p-accent) !important;
+  transform: none !important;
+}
+html #root#root .category-modal-stat-name { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 13px !important; letter-spacing: 0.04em !important; text-transform: none !important; color: var(--p-mist) !important; }
+html #root#root .category-modal-stat-val { font-family: var(--p-display) !important; font-weight: 800 !important; font-size: 22px !important; line-height: 1.1 !important; color: var(--p-chalk) !important; }
+html #root#root .category-modal-stat-sub { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 15px !important; color: var(--p-chalk) !important; }
+html #root#root .category-modal-stat-desc { font-family: var(--p-body) !important; font-weight: 500 !important; font-size: 12.5px !important; color: var(--p-mist) !important; }
+html #root#root .leader-modal-row {
+  background: var(--p-deck) !important;
+  border: 1px solid var(--p-rule) !important;
+  border-left: 4px solid var(--p-rule-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html #root#root .leader-modal-row.is-top { border-left-color: var(--p-accent) !important; background: var(--p-deck-hi) !important; }
+html #root#root .leader-modal-rank { font-family: var(--p-display) !important; font-weight: 800 !important; font-size: 18px !important; color: var(--p-chalk) !important; background: transparent !important; border-radius: 0 !important; }
+html #root#root .leader-modal-name { font-family: var(--p-display) !important; font-weight: 700 !important; font-size: 17px !important; color: var(--p-chalk) !important; }
+html #root#root .leader-modal-meta { font-family: var(--p-body) !important; font-size: 12.5px !important; color: var(--p-mist) !important; }
+html #root#root .leader-modal-val { font-family: var(--p-display) !important; font-weight: 800 !important; font-size: 20px !important; color: var(--p-chalk) !important; }
+
+/* ---------- Ask the AI panel (rules for anywhere on the page) ---------- */
+html button.ai-ball.ai-ball {
+  background: var(--p-accent) !important;
+  border: 3px solid #ffffff !important;
+  border-radius: 50% !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4) !important;
+}
+html .ai-chat.ai-chat.ai-chat {
+  background: var(--p-panel);
+  color: var(--p-chalk);
+  border: 1px solid var(--p-rule);
+  border-top: 3px solid var(--p-accent);
+  border-radius: 0;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+html .ai-chat.ai-chat.ai-chat header { background: var(--p-bar); color: #ffffff; border-bottom: 1px solid var(--p-rule); }
+html .ai-chat.ai-chat.ai-chat header strong { font-family: var(--p-display); font-weight: 800; font-size: 19px; letter-spacing: 0.01em; }
+html .ai-chat.ai-chat.ai-chat header strong small { font-family: var(--p-body); font-weight: 500; font-size: 12px; color: #b4bac6; }
+html .ai-chat.ai-chat.ai-chat .ai-x { background: transparent; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 0 !important; }
+html .ai-chat.ai-chat.ai-chat .ai-x:hover { background: var(--p-accent); border-color: var(--p-accent); }
+html .ai-chat.ai-chat.ai-chat .ai-list p { border-radius: 0; font-family: var(--p-body); font-size: 14px; }
+html .ai-chat.ai-chat.ai-chat .ai-list p.bot { background: var(--p-deck); color: var(--p-chalk); border-left: 3px solid var(--p-rule-strong); border-radius: 0; }
+html .ai-chat.ai-chat.ai-chat .ai-list p.me { background: var(--p-accent); color: #ffffff; border-radius: 0; }
+html .ai-chat.ai-chat.ai-chat .ai-ideas button {
+  background: transparent;
+  color: var(--p-chalk);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: 999px !important;
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 5px 11px;
+}
+html .ai-chat.ai-chat.ai-chat .ai-ideas button:hover { border-color: var(--p-accent); }
+html .ai-chat.ai-chat.ai-chat .ai-row input {
+  background: var(--p-ink);
+  color: var(--p-chalk);
+  border: 1px solid var(--p-rule);
+  border-bottom: 2px solid var(--p-rule-strong);
+  border-radius: 0;
+  font-family: var(--p-body);
+  font-size: 15px;
+}
+html .ai-chat.ai-chat.ai-chat .ai-row button { background: var(--p-accent); color: #ffffff; border-radius: 0 !important; font-family: var(--p-display); font-weight: 700; font-size: 16px; }
+html .ai-chat.ai-chat.ai-chat .ai-row button:disabled { opacity: 0.45; }
+
+/* ---------- Stats page leftovers ---------- */
+html #root#root .leader-group-title {
+  font-family: var(--p-display) !important;
+  font-weight: 800 !important;
+  font-size: 17px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  color: var(--p-chalk) !important;
+}
+html #root#root .category-badge {
+  background: transparent !important;
+  color: var(--p-mist) !important;
+  border: 1px solid var(--p-rule-strong) !important;
+  border-radius: 999px !important;
+  font-family: var(--p-body) !important;
+  font-weight: 600 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.02em !important;
+  padding: 2px 8px !important;
+}
+html #root#root .category-full-btn {
+  background: transparent !important;
+  color: var(--p-chalk) !important;
+  border: 1px solid var(--p-rule-strong) !important;
+  border-radius: 0 !important;
+  font-family: var(--p-display) !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  letter-spacing: 0.02em !important;
+  padding: 8px 12px !important;
+}
+html #root#root .category-full-btn:hover { border-color: var(--p-accent) !important; }
+html #root#root .category-dot { background: var(--p-rule) !important; border-radius: 0 !important; border: 0 !important; }
+html #root#root .category-dot.is-active { background: var(--p-accent) !important; }
+html #root#root tbody tr { color: var(--p-chalk) !important; }
