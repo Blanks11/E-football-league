@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { supabase } from "./supabase.js"
 import { autoGroupCount, autoGroupSizes, autoKnockoutPlan } from "./autoGroups.js"
-import { updateSessionGroupSetup } from "./sessionsApi.js"
+import { updateSessionGroupSetup, updateSessionTableMode } from "./sessionsApi.js"
 
 // Admin screen: random draw into groups, manual moves, pots, editable via one Save.
 // Groups can change until the first result is saved (database trigger enforces it too).
@@ -116,6 +116,31 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
       setBusy(false)
     }
   }
+
+  async function setTableMode(single) {
+    setBusy(true)
+    setMsg("Saving...")
+    try {
+      await updateSessionTableMode(session.id, single)
+      setMsg(single ? "The public Groups tab now opens on one combined table." : "The public Groups tab now opens on one table per team.")
+      await onSaved?.()
+    } catch (e) {
+      setMsg(e.message || "Could not save this setting. Has the database change been run?")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const tableModePanel = isTeams ? (
+    <div style={{ display: "grid", gap: 6 }}>
+      <strong>Public table</strong>
+      <div className="admin-toggle">
+        <button type="button" className={`alt${session?.groupSingleTable ? "" : " is-on"}`} disabled={busy} onClick={() => setTableMode(false)}>One table per team</button>
+        <button type="button" className={`alt${session?.groupSingleTable ? " is-on" : ""}`} disabled={busy} onClick={() => setTableMode(true)}>One table for all players</button>
+      </div>
+      <p className="muted" style={{ margin: 0, fontSize: 12 }}>This is what visitors see first. They can switch between the two views on the page.</p>
+    </div>
+  ) : null
 
   const autoPanel = plan ? (
     <div style={{ display: "grid", gap: 8, padding: 10, borderRadius: 0, border: "1px solid var(--a-rule, rgba(255,255,255,0.14))" }}>
@@ -262,6 +287,7 @@ export default function GroupDraw({ session, groups, players, locked, onSaved })
         </p>
       )}
 
+      {tableModePanel}
       {autoPanel}
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

@@ -679,3 +679,33 @@ button.ai-ball {
   font-size: 15px !important;
   box-shadow: none !important;
 }
+
+/* ---------- Groups tab: switch, legend and the combined team table ---------- */
+.gv-switch { display: flex; gap: 8px; flex-wrap: wrap; }
+.gv-legend { display: flex; gap: 6px 14px; flex-wrap: wrap; }
+.gv-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--p-display);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--p-chalk);
+}
+.gv-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50% !important; flex: 0 0 auto; box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.55); }
+.gv-name { display: grid; gap: 1px; min-width: 0; }
+.gv-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--p-body);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--p-mist);
+  white-space: nowrap;
+  max-width: 150px;
+}
+.gv-team-name { overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.gv-qual { margin-left: 4px; font-weight: 800; color: var(--p-accent-hi); }
+tbody tr.qual-row td:first-child { box-shadow: inset 4px 0 0 var(--p-accent) !important; }

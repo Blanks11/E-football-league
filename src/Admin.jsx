@@ -198,6 +198,7 @@ export default function Admin() {
   const [modGroupCount, setModGroupCount] = useState(4);
   const [modGroupQuals, setModGroupQuals] = useState(2);
   const [modUsePots, setModUsePots] = useState(false);
+  const [modSingleTable, setModSingleTable] = useState(false);
   const [sessionMsg, setSessionMsg] = useState("");
   const [adminView, setAdminView] = useState("dashboard");
   const [adminArea, setAdminArea] = useState("sessions"); // "create" | "sessions" | "announcements"
@@ -664,6 +665,7 @@ export default function Admin() {
         groupCountAuto: autoGroups,
         groupQualsAuto: autoQuals,
         usePots: isGroups && fmt === "groups_classic" ? modUsePots : false,
+        groupSingleTable: isGroups && fmt === "groups_teams" ? modSingleTable : false,
       });
       await reloadSessions(created.id);
       setActiveAdminSessionId(created.id);
@@ -1844,6 +1846,12 @@ export default function Admin() {
                     <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13 }}>
                       <input type="checkbox" checked={modUsePots} onChange={e => setModUsePots(e.target.checked)} />
                       <span>Use pots (one player from each pot per group)</span>
+                    </label>
+                  )}
+                  {newStyle === "groups_teams" && (
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13 }}>
+                      <input type="checkbox" checked={modSingleTable} onChange={e => setModSingleTable(e.target.checked)} />
+                      <span>Show one combined table for all players (each row has a team tag)</span>
                     </label>
                   )}
                 </>

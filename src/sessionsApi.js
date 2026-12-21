@@ -18,6 +18,7 @@ export function rowToSession(r) {
     groupQualifiers: r.group_qualifiers ?? null,
     usePots: !!r.use_pots,
     groupCountAuto: !!r.group_count_auto,
+    groupSingleTable: !!r.group_single_table,
     groupQualsAuto: !!r.group_quals_auto,
     sortOrder: r.sort_order ?? 0,
     createdAt: r.created_at,
@@ -36,7 +37,7 @@ export async function fetchSessions() {
 }
 
 export async function createSessionRow({
-  name, format, status, replays, koSize, koLegs, groupCount, groupQualifiers, usePots, groupCountAuto, groupQualsAuto,
+  name, format, status, replays, koSize, koLegs, groupCount, groupQualifiers, usePots, groupCountAuto, groupQualsAuto, groupSingleTable,
 }) {
   const isKo = format === 'knockout'
   const isGroups = format === 'groups_teams' || format === 'groups_classic'
@@ -57,6 +58,7 @@ export async function createSessionRow({
     // Only sent when on, so databases without the Auto columns keep working for normal sessions.
     if (groupCountAuto && format === 'groups_classic') row.group_count_auto = true
     if (groupQualsAuto) row.group_quals_auto = true
+    if (groupSingleTable && format === 'groups_teams') row.group_single_table = true
   }
   const { data, error } = await supabase
     .from('sessions')
@@ -74,6 +76,12 @@ export async function updateSessionGroupSetup(id, { groupCount, groupQualifiers,
   if (groupQualifiers != null) patch.group_qualifiers = Number(groupQualifiers)
   if (koSize != null) patch.ko_size = Number(koSize)
   const { error } = await supabase.from('sessions').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+// Team groups: show one combined table of all players on the public Groups tab (true) or one table per team (false).
+export async function updateSessionTableMode(id, single) {
+  const { error } = await supabase.from('sessions').update({ group_single_table: !!single }).eq('id', id)
   if (error) throw error
 }
 
